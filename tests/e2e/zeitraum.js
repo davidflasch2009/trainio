@@ -3,7 +3,11 @@ const path = require('path');
 const { check, appErrors, ROOT } = require('../lib/harness');
 
 module.exports = async function zeitraum(page) {
-  await page.evaluate(() => App.go('progress', { instant: true }));
+  await page.evaluate(() => {
+    Store.saveSettings({ progPeriod: 'all' });
+    Store.flushLocal();
+    App.go('progress', { instant: true });
+  });
   const period = page.locator('.prog-period');
   const dialog = page.locator('.modal-wrap.open .modal');
   const choose = async key => {
@@ -32,6 +36,13 @@ module.exports = async function zeitraum(page) {
   await dialog.locator('#cfTo').fill('2025-02-10');
   await dialog.getByText('Anwenden', { exact: true }).click();
   check((await period.innerText()).includes('01.02.25 – 10.02.25'), 'Eigener Zeitraum zeigt beide Daten');
+  await page.getByRole('tab', { name: 'Körper', exact: true }).click();
+  await page.evaluate(() => { App.go('start'); App.go('progress'); });
+  check((await period.innerText()).includes('01.02.25 – 10.02.25'), 'Körper behält die Auswahl beim erneuten Öffnen');
+  await page.reload();
+  await period.waitFor({ state: 'visible' });
+  check((await period.innerText()).includes('01.02.25 – 10.02.25') && await page.evaluate(() => Analytics.range().len === 10),
+    'Nach dem Neustart gelten die zuletzt gewählten Datumsgrenzen trotz früherer Voreinstellung „Alles“');
   await choose('custom');
   await dialog.getByText('Abbrechen', { exact: true }).click();
   check(await page.evaluate(() => Analytics.range().len === 10), 'Abbrechen behält die gesetzten Datumsgrenzen');

@@ -61,7 +61,7 @@ function applyDefaultPeriod() {
   const v = defaultPeriod();
   if (v && UI.period !== v) { UI.period = v; saveUI(); }
 }
-Views.progress.leave = () => { bodyHistoryMonths = 1; applyDefaultPeriod(); };   // beim nächsten Öffnen wieder Standard-Zeitraum und aktueller Monat
+Views.progress.leave = () => { bodyHistoryMonths = 1; };
 Actions.progSub = el => { UI.progSub = el.dataset.v; saveUI(); App.renderCurrent(); };
 const phaseDates = ph => ph.to ? `${fmtDate(ph.from)} – ${fmtDate(ph.to)}` : `seit ${fmtDate(ph.from)}`;
 Actions.choosePeriod = async () => {

@@ -89,7 +89,7 @@ function moreGroups() {
           mRow(navRowInline('openWarmupCfg', 'flame', 'Aufwärmsätze', (S().warmupSteps || []).map(([p, r]) => `${p} %×${r}`).join(' · ') + (S().warmupBar !== false ? ' · leere Stange' : '')), 'Aufwärmsätze', 'Prozent und Wdh. pro Aufwärmsatz', 'aufwärmen warmup')]],
         ['Auswertung', [
           mi('1RM-Formel', 'Für geschätztes Maximum, Diagramme, PRs und Score', selectCtl('e1rmFormula', E1RM_FORMULAS), 'e1rm maximum epley brzycki'),
-          mi('Zeitraum im Fortschritt', 'Ist beim Öffnen des Fortschritts ausgewählt', selectCtl('progPeriod', [['last', 'Zuletzt gewählter'], ['4w', '4 Wochen'], ['3m', '3 Monate'], ['6m', '6 Monate'], ['1y', '1 Jahr'], ['all', 'Alles'], ...phases().map(ph => ['ph:' + ph.id, `Phase: ${ph.name}`]),
+          mi('Zeitraum im Fortschritt', 'Gilt, bis du im Fortschritt einen anderen Zeitraum wählst', selectCtl('progPeriod', [['last', 'Zuletzt gewählter'], ['4w', '4 Wochen'], ['3m', '3 Monate'], ['6m', '6 Monate'], ['1y', '1 Jahr'], ['all', 'Alles'], ...phases().map(ph => ['ph:' + ph.id, `Phase: ${ph.name}`]),
             ...(String(s.progPeriod).startsWith('ph:') && !phaseById(s.progPeriod.slice(3)) ? [[s.progPeriod, 'Alles (Phase gelöscht)']] : [])]), 'zeitraum standard periode phase fortschritt vorausgewählt')]]
       ] },
     { id: 'workout', title: 'Workout', ic: 'list',

@@ -10,12 +10,12 @@ const UI = (() => {
   let s = {};
   try { s = JSON.parse(localStorage.getItem(LS.ui)) || {}; } catch (e) {}
   return Object.assign({
-    tab: 'start', trainSub: 'plans', progSub: 'overview', period: '3m', customFrom: null, customTo: null,
+    tab: 'start', trainSub: 'plans', progSub: 'overview', period: null, customFrom: null, customTo: null,
     exCat: 'all', exEq: 'all', exSort: 'az', kraftEx: 'ex_bankdruecken', volScope: 'total', volEx: 'ex_bankdruecken',
     volMuscle: 'Brust', muscleSel: 'Brust', kraftScope: 'total', kraftMuscle: 'Brust', calMonth: null, exChart: 'e1rm'
   }, s, { exQ: '' });
 })();
-const saveUI = debounce(() => { try { localStorage.setItem(LS.ui, JSON.stringify(UI)); } catch (e) {} }, 250);
+function saveUI() { try { localStorage.setItem(LS.ui, JSON.stringify(UI)); } catch (e) {} }
 
 /* ---------- Scrollen: nur die Inhaltsspalte scrollt, nie das Dokument (siehe CSS „App-Rahmen") ---------- */
 const Scroll = (() => {
