@@ -657,8 +657,8 @@ function confetti(o = {}) {
   c.width = W * dpr; c.height = H * dpr;
   const ctx = c.getContext('2d');
   ctx.scale(dpr, dpr);
-  // Fokus ist schwarz-weiß – auch das Konfetti
-  const colors = o.colors || (S().design === 'fokus' ? ['#ffffff', '#000000', '#8e8e8e', '#d6d6d6', '#4a4a4a'] : [cssVar('--accent'), '#ffffff', '#ffb020', '#5aa9ff', '#ff6fae']);
+  // Fokus und Schlicht sind schwarz-weiß – auch das Konfetti
+  const colors = o.colors || (['fokus', 'schlicht'].includes(S().design) ? ['#ffffff', '#000000', '#8e8e8e', '#d6d6d6', '#4a4a4a'] : [cssVar('--accent'), '#ffffff', '#ffb020', '#5aa9ff', '#ff6fae']);
   const parts = Array.from({ length: o.n || 130 }, () => ({
     x: (o.x != null ? o.x : W / 2) + (Math.random() - .5) * 60, y: o.y != null ? o.y : H * .32, vx: (Math.random() - .5) * 15, vy: -Math.random() * 13 - 4,
     s: Math.random() * 6 + 4, r: Math.random() * 6, vr: (Math.random() - .5) * .35, c: colors[Math.random() * colors.length | 0]
@@ -718,6 +718,7 @@ const DESIGNS = [
   { id: 'pure', name: 'Pure', desc: 'Reines Schwarz & Weiß, klare Flächen, Akzent nur wo nötig', surf: { dark: '#161618', light: '#f5f5f7' } },
   { id: 'plakat', name: 'Plakat', desc: 'Schweizer Sportplakat: Raster, große Grotesk-Zahlen, Schwarz-Weiß & Signalrot', nav: 'classic', surf: { dark: '#0b0b0b', light: '#ffffff' } },
   { id: 'fokus', name: 'Fokus', desc: 'Schwarz-weiß und ruhig – im Workout tritt alles außer der aktuellen Übung zurück', nav: 'classic', surf: { dark: '#0e0e0e', light: '#ffffff' } },
+  { id: 'schlicht', name: 'Schlicht', desc: 'Extrem schlicht: reines Schwarz & Weiß, Aktionen als Text, Linien statt Karten', nav: 'classic', surf: { dark: '#000000', light: '#ffffff' } },
   { id: 'sky', name: 'Tag & Nacht', desc: 'Der Himmel als Hintergrund: Dämmerung, Tag, Sonnenuntergang & Nacht – wechselt von selbst mit dem Sonnenstand', nav: 'floating', phased: true,
     surf: { dawn: '#f6eff4', day: '#f2f8fe', dusk: '#2e1b31', night: '#121a30', light: '#f2f8fe', dark: '#121a30' } }
 ];

@@ -274,6 +274,55 @@ h1, .topbar-title { text-transform: var(--title-transform); letter-spacing: var(
 [data-design="fokus"] .ex-cur .set-row.done { opacity: .5; }
 [data-design="fokus"] .ex-cur .set-row.set-next { box-shadow: inset 2px 0 0 var(--text); }
 
+/* ---------- Schlicht ----------
+   Extrem schlicht: Aktionen als Text, Gliederung durch Abstand und feine Linien – keine Flächen, keine Schatten.
+   Die Startseite zeigt Kennzahlen als Textzeilen und die letzten Workouts als Liste (js/start.js). */
+[data-design="schlicht"] :is(.btn-primary, .btn-secondary, .btn-hero, .btn-arrow) { color: var(--text); background: transparent; border-color: transparent; box-shadow: none; }
+[data-design="schlicht"] .btn:is(.btn-primary, .btn-secondary, .btn-hero, .btn-arrow):hover { background: var(--accent-soft); }
+/* Tab-Leiste: nur die Namen, der aktive fett */
+[data-design="schlicht"] .bottom-nav { background: var(--bg); border-top-color: transparent; }
+[data-design="schlicht"]:not([data-navlabels="off"]) .nav-btn svg { display: none; }
+[data-design="schlicht"] .nav-btn { font-size: calc(12px * var(--fs)); letter-spacing: 0; font-weight: 400; }
+[data-design="schlicht"] .nav-btn.active { font-weight: 650; }
+/* Startseite */
+[data-design="schlicht"] #tab-start { max-width: 720px; margin-inline: auto; padding-inline: clamp(4px, 2vw, 14px); }
+[data-design="schlicht"] #tab-start .start-date {
+  color: var(--text); font-size: calc(24px * var(--fs)); font-weight: 450;
+  letter-spacing: -.025em; text-transform: none; margin: 20px 0 24px;
+}
+[data-design="schlicht"] #tab-start .stat-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+[data-design="schlicht"] #tab-start .stat {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+  align-items: center; gap: 3px 12px; min-height: 42px; padding: 8px 0;
+  border: 0; border-radius: 0; background: transparent; color: var(--text); text-align: left;
+}
+[data-design="schlicht"] #tab-start :is(.stat-label, .stat-value) {
+  margin: 0; color: inherit; font: 400 calc(16px * var(--fs))/1.35 var(--font); letter-spacing: normal;
+}
+[data-design="schlicht"] #tab-start .stat-value { text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+[data-design="schlicht"] #tab-start .stat-sub { grid-column: 1 / -1; }
+[data-design="schlicht"] #tab-start .btn-hero {
+  justify-content: flex-start; min-height: 68px; padding: 10px 0; font-weight: 650;
+  border: 0; border-block: 1px solid var(--border-strong); border-radius: 0;
+}
+[data-design="schlicht"] #tab-start .btn-hero svg { width: 18px; height: 18px; }
+[data-design="schlicht"] #tab-start .section-head { margin: 18px 0 0; }
+[data-design="schlicht"] #tab-start :is(.section-head h2, .link-btn) { font-weight: 450; }
+[data-design="schlicht"] #tab-start .section-head:has([data-act="showHistory"]) { padding-top: 16px; border-top: 1px solid var(--border-strong); }
+[data-design="schlicht"] #tab-start .card { border: 0; box-shadow: none; padding-inline: 0; }
+[data-design="schlicht"] #tab-start [data-act="kgoalEdit"] .bold { font-weight: 400; }
+[data-design="schlicht"] #tab-start [data-act="kgoalEdit"] .bold svg { display: none; }
+[data-design="schlicht"] .home-workout {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  min-height: 44px; padding: 4px 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left;
+}
+[data-design="schlicht"] .home-workout span { overflow-wrap: anywhere; }
+[data-design="schlicht"] .home-workout time { flex: none; font-variant-numeric: tabular-nums; }
+/* Leisten oben deckend in der Seitenfarbe (ohne Weichzeichner auf dem Handy) */
+@media (hover: none), (pointer: coarse) {
+  [data-design="schlicht"] :is(.wo-head, .prog-controls) { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
 /* ---------- Tag & Nacht ----------
    Der Himmel (#sky, in index.html) liegt fest hinter allem; js/sky.js setzt die Farben und Positionen als --sk-*, --sun-*,
    --moon-* und --glow-* auf <body>. Karten scheinen leicht durch, Leisten und Fenster sind mattes Glas. */
@@ -519,6 +568,9 @@ h1, .topbar-title { text-transform: var(--title-transform); letter-spacing: var(
 .tp[data-design="plakat"] .tp-dot.on { background: var(--text); }
 /* Fokus: schlicht schwarz-weiß */
 .tp[data-design="fokus"] .tp-card { border-color: transparent; }
+/* Schlicht: keine Karte, nur Linien – die Aktion als Text zwischen zwei Linien */
+.tp[data-design="schlicht"] .tp-card { background: transparent; border: 0; border-top: 1px solid var(--border-strong); border-radius: 0; padding: 5px 0 0; }
+.tp[data-design="schlicht"] .tp-btn { background: transparent; border-block: 1px solid var(--border-strong); border-radius: 0; }
 /* Tag & Nacht: vier Himmel (Dämmerung, Tag, Sonnenuntergang, Nacht) mit Sonne bzw. Mond */
 .dt-pair.four { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; }
 .tp[data-design="sky"] { background: linear-gradient(180deg, var(--sk-top), var(--sk-up) 40%, var(--sk-low) 76%, var(--sk-hor)); padding: 5px 4px; justify-content: flex-end; }

@@ -71,7 +71,7 @@ function contrastChecks() {
     const ink = ratio(parse(v['--accent']).c, parse(v['--accent-ink']).c);
     if (ink < 4.5) low.push(`${design}·${state} Button-Schrift ${ink.toFixed(2)}`);
   }
-  check(n === 14 && !low.length, `T09: Text und Haupt-Buttons in allen ${n} Designzuständen mindestens 4,5:1`, low.slice(0, 6).join(', '));
+  check(n === 16 && !low.length, `T09: Text und Haupt-Buttons in allen ${n} Designzuständen mindestens 4,5:1`, low.slice(0, 6).join(', '));
   const sw = read('sw.js');
   check(/url\.hostname !== 'fonts\.googleapis\.com'/.test(sw) && sw.includes('if (bypass(url)) return;'), 'T17: Schrift-Stylesheets von Google Fonts landen im Offline-Cache');
   const boot = read('js/boot.js');

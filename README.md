@@ -124,7 +124,7 @@ Ruhig wie iOS. Alle Animationen folgen **Mehr → Darstellung → Animationen** 
 
 ## Designs & Darstellung
 
-Unter **Mehr → Darstellung** gibt es 6 Designs, jedes in **Hell und Dunkel**
+Unter **Mehr → Darstellung** gibt es 7 Designs, jedes in **Hell und Dunkel**
 (oder automatisch nach System / Uhrzeit) – nur „Tag & Nacht“ wechselt von selbst mit dem Sonnenstand:
 
 | Design | Look |
@@ -134,6 +134,7 @@ Unter **Mehr → Darstellung** gibt es 6 Designs, jedes in **Hell und Dunkel**
 | Pure | Reines Schwarz & Weiß, Systemschrift, Buttons schwarz/weiß, Akzent nur wo nötig |
 | Plakat | Schweizer Sportplakat: strenges Raster, große Grotesk-Zahlen (Helvetica Neue auf iPhone/Mac, sonst Archivo), Schwarz-Weiß & Signalrot. Linien statt Karten, eckig, keine Schatten, keine Verläufe; Auswahl schwarz, Rot nur für Aktionen. Auch das Teilen-Bild im Plakat-Stil. Ecken, Akzentfarbe, Schrift, Dichte, Kontrast und Tab-Leiste lassen sich trotzdem frei einstellen |
 | Fokus | Schwarz-weiß und ruhig: nur Schwarz, Weiß und Grau (auch Knöpfe, Diagramme und Konfetti), Systemschrift, keine Effekte – Farbe tragen nur Signale wie Rot/Grün für schlechter/besser und Fehler. Im Workout **Spotlight**: nur die aktuelle Übung ist voll da (die anderen treten zurück, antippen holt sie nach vorn), der nächste offene Satz hat eine feine Linie, erledigte Sätze sind gedimmt |
+| Schlicht | Extrem schlicht in reinem Schwarz & Weiß: Seite und Karten in einer Farbe, Gliederung nur durch Abstand und feine Linien, Aktionen als Text statt farbiger Knöpfe. Die Startseite zeigt die Kennzahlen als Textzeilen und die letzten Workouts als einfache Liste, die Tab-Leiste nur die Namen. Konfetti und Teilen-Bild ebenfalls schwarz-weiß |
 | Tag & Nacht | Der Himmel als Hintergrund, in vier Phasen: **Dämmerung** (Lavendel & Pfirsich), **Tag** (Himmelblau, Sonnengelb), **Sonnenuntergang** (Violett & Orange, dunkel) und **Nacht** (Nachtblau, Mondsilber, Sterne). Siehe unten |
 
 **Tag & Nacht** im Detail:

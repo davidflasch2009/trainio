@@ -331,8 +331,8 @@ async function shareImage(wo) {
   else if (design === 'glass') {
     (dark ? [[80, 120, 900, '#3a60ff', .38], [1040, 260, 760, '#a840c8', .26], [960, 1780, 900, '#10a0aa', .26], [40, 1860, 900, '#6440f0', .28]]
       : [[80, 120, 900, '#76b0ff', .55], [1040, 260, 760, '#ffa0cd', .5], [960, 1780, 900, '#96e8d0', .5], [40, 1860, 900, '#c4acff', .55]]).forEach(([cx, cy, r, col, a]) => glow(cx, cy, r, col, a));
-  } else if (design === 'fokus') {
-    // Fokus: schlicht – nur die Hintergrundfarbe
+  } else if (design === 'fokus' || design === 'schlicht') {
+    // Fokus und Schlicht: nur die Hintergrundfarbe
   } else if (design === 'plakat') {
     // Plakat: kein Leuchten – ein roter Block oben links und eine kräftige Linie wie auf einem Sportplakat
     x.fillStyle = C.accent; x.fillRect(0, 0, W, 28);
@@ -384,7 +384,7 @@ async function shareImage(wo) {
     x.strokeStyle = C.surf3; x.beginPath(); x.arc(cx, cy, R, 0, Math.PI * 2); x.stroke();
     let arcCol = C.accent;
     if (perfect) { const g = x.createLinearGradient(cx - R, cy - R, cx + R, cy + R); g.addColorStop(0, '#ffe9a8'); g.addColorStop(.45, '#f6bb2a'); g.addColorStop(1, '#d38800'); arcCol = g; }
-    x.save(); if (design !== 'plakat' && design !== 'fokus') { x.shadowColor = withA(perfect ? '#f6bb2a' : C.accent, .55); x.shadowBlur = 34; }
+    x.save(); if (design !== 'plakat' && design !== 'fokus' && design !== 'schlicht') { x.shadowColor = withA(perfect ? '#f6bb2a' : C.accent, .55); x.shadowBlur = 34; }
     x.strokeStyle = arcCol; x.beginPath(); x.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(.005, sc.score / 100)); x.stroke(); x.restore();
     x.textAlign = 'center'; x.fillStyle = perfect ? C.gold : C.text;
     font(fwx, Math.round(150 * k), FN.num); x.fillText(String(sc.score), cx, cy + 54 * k);
@@ -399,12 +399,14 @@ async function shareImage(wo) {
     : [['Dauer', fmtDur(wo.durationSec)], ['Volumen', fmtTon(row ? row.ton : 0)], ['Sätze', String(row ? row.sets : 0)],
        ...(F('f_prs') ? [['PRs', String(prIds.size)]] : row && row.avgRpe ? [['Ø RPE', nf(row.avgRpe, 1)]] : [])];
   const tw = (W - 2 * P - gap * (tiles.length - 1)) / tiles.length;
+  // Plakat und Schlicht: Linien statt Flächen (Plakat kräftig schwarz, Schlicht in Rahmenfarbe)
+  const ruled = design === 'plakat' || design === 'schlicht', lineCol = design === 'plakat' ? C.text : C.border;
   tiles.forEach(([l, val], i) => {
     const tx = P + i * (tw + gap);
-    if (design === 'plakat') { x.fillStyle = C.text; x.fillRect(tx, y, tw, 5); }
+    if (ruled) { x.fillStyle = lineCol; x.fillRect(tx, y, tw, 5); }
     else { rr(tx, y, tw, th, tr); x.fillStyle = C.surf; x.fill(); }
-    if (design !== 'pure' && design !== 'glass' && design !== 'plakat') { x.lineWidth = 2; x.strokeStyle = C.border; x.stroke(); }
-    const tpad = design === 'plakat' ? 0 : 24;
+    if (design !== 'pure' && design !== 'glass' && !ruled) { x.lineWidth = 2; x.strokeStyle = C.border; x.stroke(); }
+    const tpad = ruled ? 0 : 24;
     x.textAlign = 'left'; font(design === 'plakat' ? '700' : '600', 27, FN.body); x.fillStyle = C.dim; x.fillText(upper || design === 'plakat' ? l.toUpperCase() : l, tx + tpad, y + th * .32);
     x.fillStyle = l === 'PRs' && +val > 0 ? C.acc : C.text; shrink(val, fwx, design === 'plakat' ? 58 : 50, FN.num, tw - 2 * tpad - (tpad ? 0 : 8)); x.fillText(val, tx + tpad, y + th * .76);
   });
@@ -412,10 +414,10 @@ async function shareImage(wo) {
 
   // Übungen: bester Satz je Übung, PRs mit Pokal; was nicht passt → „+ N weitere“
   if (items.length) {
-    const li = design === 'plakat' ? 0 : 36;   // Einrückung der Liste (Plakat: bündig)
-    if (design === 'plakat') { x.fillStyle = C.text; x.fillRect(P, y, W - 2 * P, 5); }
+    const li = ruled ? 0 : 36;   // Einrückung der Liste (Plakat, Schlicht: bündig)
+    if (ruled) { x.fillStyle = lineCol; x.fillRect(P, y, W - 2 * P, 5); }
     else { rr(P, y, W - 2 * P, listH, Math.round(32 * rs)); x.fillStyle = C.surf; x.fill(); }
-    if (design !== 'pure' && design !== 'glass' && design !== 'plakat') { x.lineWidth = 2; x.strokeStyle = C.border; x.stroke(); }
+    if (design !== 'pure' && design !== 'glass' && !ruled) { x.lineWidth = 2; x.strokeStyle = C.border; x.stroke(); }
     let ry = y + pad;
     x.textAlign = 'left'; font('700', 27, FN.body); spacing('4px'); x.fillStyle = C.faint;
     x.fillText('ÜBUNGEN', P + li, ry + 34); spacing('0px');

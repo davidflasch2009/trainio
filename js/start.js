@@ -20,6 +20,8 @@ Views.start = {
     const dots = Array.from({ length: 7 }, (_, i) => `<i class="${st.days.has(cw + i) ? 'on' : ''} ${cw + i === t ? 'today' : ''}" title="${WD_SHORT[dowOfDN(cw + i)]}"></i>`).join('');
     const nRecent = S().homeRecent ?? 3;
     const recent = nRecent ? ix.rows.slice(-nRecent).reverse() : [];
+    // Design „Schlicht": Kennzahlen als Textzeilen ohne Symbole und Zusätze, letzte Workouts als einfache Liste
+    const plain = S().design === 'schlicht';
     el.innerHTML = `
       <div class="start-date">${esc(new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }))}</div>
       ${S().design === 'sky' ? Sky.startLine() : ''}
@@ -27,7 +29,16 @@ Views.start = {
           <div class="row"><span class="badge accent"><span class="pulse" style="width:8px;height:8px;border-radius:50%;background:currentColor;animation:pulse 1.4s infinite"></span> Live</span><span class="grow"></span><span class="wo-timer" data-tick="wo">${fmtClock((Date.now() - w.startedAt) / 1000)}</span></div>
           <h3 class="mt-8">${esc(w.name)}</h3>
         </button>` : ''}
-      ${S().homeStats === false ? '' : `<div class="stat-grid mt-16">${homeTileKeys().map(k => ({
+      ${S().homeStats === false ? '' : `<div class="stat-grid mt-16">${homeTileKeys().map(k => (plain ? {
+        streak: `<div class="stat"><div class="stat-label">Streak</div><div class="stat-value">${st.cur} ${st.cur === 1 ? 'Woche' : 'Wochen'}</div></div>`,
+        volume: `<div class="stat"><div class="stat-label">Volumen diese Woche</div><div class="stat-value">${fmtTon(volNow)}</div></div>`,
+        workouts: `<div class="stat"><div class="stat-label">Workouts</div><div class="stat-value">${ix.rows.length}</div></div>`,
+        score: k === 'score' ? scoreTile(ix, t) : '',
+        next: k !== 'next' ? '' : `<button class="stat clickable" data-act="startNext">
+          <div class="stat-label">${icon('calendar')} Nächstes Training</div>
+          <div class="stat-value">${next ? esc(next.day.name) : activePlan() ? 'Keine Tage geplant' : 'Plan erstellen'}</div>
+        </button>`
+      } : {
         streak: `<div class="stat">
           <div class="stat-label">${icon('flame')} Streak ${infoBtn('Aufeinanderfolgende Wochen mit mindestens einem Workout. Die Punkte zeigen deine Trainingstage dieser Woche.')}</div>
           <div class="stat-value">${st.cur}<small>${st.cur === 1 ? 'Woche' : 'Wochen'}</small></div>
@@ -57,7 +68,7 @@ Views.start = {
       ${Heart.startCard()}
       ${goalsCard()}
       ${nRecent ? `<div class="section-head"><h2>Letzte Workouts</h2>${ix.rows.length ? `<button class="link-btn" data-act="showHistory">Alle anzeigen</button>` : ''}</div>
-      ${recent.length ? `<div class="col">${recent.map(miniWorkoutCard).join('')}</div>`
+      ${recent.length ? `<div class="col">${recent.map(plain ? homeWorkoutRow : miniWorkoutCard).join('')}</div>`
         : `<div class="card">${emptyState('dumbbell', 'Noch keine Workouts', 'Starte dein erstes Training – oder importiere deine Arrow-History unter Mehr → Daten.', F('f_arrow') ? `<button class="btn btn-secondary" data-act="openArrow">${icon('upload')} Arrow-Import</button>` : '')}</div>`}` : ''}
     `;
   }
@@ -164,6 +175,8 @@ function miniWorkoutCard(r) {
     ${icon('chevR', 'li-chev')}
   </button>`;
 }
+/** Design „Schlicht": letztes Workout als Textzeile – Name links, Datum rechts */
+const homeWorkoutRow = r => `<button class="home-workout" data-act="openWorkout" data-id="${esc(r.id)}"><span>${esc(r.name)}</span><time datetime="${esc(r.date)}">${fmtDate(r.date, { day: '2-digit', month: 'short' })}</time></button>`;
 Actions.startNext = () => {
   if (Workout.cur()) return App.go('training');
   const n = Analytics.nextPlanDay();

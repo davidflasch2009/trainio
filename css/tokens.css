@@ -256,6 +256,31 @@
   --c1: #0a0a0a; --c2: #6e6e6e; --c3: #a8a8a8; --c4: #3d3d3d; --c5: #8a8a8a; --c6: #c6c6c6; --c7: #525252; --c8: #b3b3b3;
 }
 
+/* ---------- Schlicht: extrem schlicht in reinem Schwarz & Weiß ----------
+   Seite und Karten in derselben Farbe, Gliederung nur durch Abstand und feine Linien, Aktionen als Text (siehe designs.css). */
+[data-design="schlicht"][data-theme="dark"] {
+  --bg: #000000; --surface: #000000; --surface-2: #1a1a1a; --surface-3: #262626;
+  --border: #1c1c1c; --border-strong: #333333;
+  --text: #ffffff; --text-dim: #8e8e8e; --text-faint: #848484;
+  --accent: #ffffff; --accent-dim: #4a4a4a; --accent-text: #ffffff; --accent-ink: #000000; --accent-soft: rgba(255, 255, 255, .08);
+  --danger: #ff5a5a; --danger-soft: rgba(255, 90, 90, .14); --warning: #f2b23c; --warning-soft: rgba(242, 178, 60, .12);
+  --success: #3fcf86; --info: #d4d4d4;
+  --shadow: 0 24px 60px rgba(0, 0, 0, .8), 0 0 0 1px #262626; --grid: #161616;
+  --card-shadow: none;
+  --c1: #ffffff; --c2: #9e9e9e; --c3: #626262; --c4: #d6d6d6; --c5: #7d7d7d; --c6: #474747; --c7: #bdbdbd; --c8: #8c8c8c;
+}
+[data-design="schlicht"][data-theme="light"] {
+  --bg: #ffffff; --surface: #ffffff; --surface-2: #f0f0f0; --surface-3: #e2e2e2;
+  --border: #e6e6e6; --border-strong: #c4c4c4;
+  --text: #000000; --text-dim: #6b6b6b; --text-faint: #6b6b6b;
+  --accent: #000000; --accent-dim: #bdbdbd; --accent-text: #000000; --accent-ink: #ffffff; --accent-soft: rgba(0, 0, 0, .06);
+  --danger: #ce2929; --danger-soft: rgba(212, 42, 42, .08); --warning: #9a5a00; --warning-soft: rgba(154, 90, 0, .09);
+  --success: #157a46; --info: #3d3d3d;
+  --shadow: 0 24px 60px rgba(0, 0, 0, .16), 0 0 0 1px rgba(0, 0, 0, .06); --grid: #ededed;
+  --card-shadow: none;
+  --c1: #000000; --c2: #6e6e6e; --c3: #a8a8a8; --c4: #3d3d3d; --c5: #8a8a8a; --c6: #c6c6c6; --c7: #525252; --c8: #b3b3b3;
+}
+
 /* ---------- Tag & Nacht: der Himmel als Hintergrund – vier Phasen statt Hell/Dunkel ----------
    data-phase (dawn, day, dusk, night) setzt js/sky.js nach dem Sonnenstand, data-theme folgt (hell bei Dämmerung
    und Tag, dunkel bei Sonnenuntergang und Nacht). Flächen sind leicht durchscheinend, dahinter liegt der Himmel (#sky).

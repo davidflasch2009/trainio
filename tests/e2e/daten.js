@@ -69,7 +69,7 @@ async function dataFlow(page) {
   await page.evaluate(() => openMoreSub('look'));
   await pause(page, 600);
   const designs = await page.locator('#tab-more .design-tile').evaluateAll(tiles => tiles.map(t => t.dataset.v));
-  check(designs.join(',') === 'gymlog,glass,pure,plakat,fokus,sky', 'Darstellung zeigt die sechs verfügbaren Designs', designs.join(','));
+  check(designs.join(',') === 'gymlog,glass,pure,plakat,fokus,schlicht,sky', 'Darstellung zeigt die sieben verfügbaren Designs', designs.join(','));
   check(await page.evaluate(() => ['paper', 'iron', 'carbon'].every(design => lookAttrs({ design })['data-design'] === 'gymlog')), 'Entfernte Designs fallen auf Trainio zurück');
   // Trainio-Standard: Nachtblau & Kreide, Gold für Rekorde, Kreidestreifen, Sportschrift für Zahlen
   const tr = await page.evaluate(() => {
@@ -166,6 +166,31 @@ async function dataFlow(page) {
     return out; });
   check(fk.d === 'fokus' && fk.effects === 'nonenone' && ['#ffffff', '#0a0a0a'].includes(fk.accent) && !/Saira/.test(fk.font) && fk.cur && fk.nextSi === '1' && fk.otherOp < .8,
     'Design „Fokus": schwarz-weiß ohne Effekte, Spotlight auf aktuelle Übung und nächsten Satz', JSON.stringify(fk));
+  // Schlicht: reines Schwarz & Weiß, Kennzahlen als Zeilen, Aktion als Text zwischen Linien, Tab-Leiste nur mit Namen
+  await page.mouse.move(0, 0);   // keine Hover-Fläche auf der Startaktion
+  const sl = await page.evaluate(async () => {
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+    const out = {};
+    for (const m of ['dark', 'light']) {
+      setLook('design', 'schlicht'); setLook('theme', m); App.go('start', { instant: true }); await sleep(400);
+      out[m] = getComputedStyle(document.body).backgroundColor;
+    }
+    const tab = document.querySelector('#tab-start'), hero = tab.querySelector('.btn-hero'), hs = getComputedStyle(hero);
+    const rows = [...tab.querySelectorAll('.stat-grid > .stat')].map(r => r.offsetTop);
+    Object.assign(out, {
+      d: document.documentElement.dataset.design, rows: rows.length, stacked: rows.every((y, i) => !i || y > rows[i - 1]),
+      icons: tab.querySelectorAll('.stat-grid .stat:not([data-act]) svg').length, recent: tab.querySelectorAll('.home-workout').length, cards: tab.querySelectorAll('.mini-wo').length,
+      hero: `${hs.backgroundColor} ${hs.borderTopWidth} ${hs.borderTopStyle}`,
+      navIcon: getComputedStyle(document.querySelector('.bottom-nav .nav-btn svg')).display
+    });
+    setLook('design', 'gymlog'); setLook('theme', 'dark'); App.go('start', { instant: true }); await sleep(300);
+    out.back = { d: document.documentElement.dataset.design, cards: document.querySelectorAll('#tab-start .mini-wo').length, recent: document.querySelectorAll('#tab-start .home-workout').length,
+      navIcon: getComputedStyle(document.querySelector('.bottom-nav .nav-btn svg')).display };
+    return out; });
+  check(sl.d === 'schlicht' && sl.dark === 'rgb(0, 0, 0)' && sl.light === 'rgb(255, 255, 255)' && sl.rows >= 3 && sl.stacked && !sl.icons && sl.recent > 0 && !sl.cards
+    && sl.hero === 'rgba(0, 0, 0, 0) 1px solid' && sl.navIcon === 'none',
+    'Design „Schlicht": Schwarz & Weiß, Kennzahlen untereinander ohne Symbole, letzte Workouts als Liste, Aktion als Text mit Linie, Tabs ohne Symbole', JSON.stringify(sl));
+  check(sl.back.d === 'gymlog' && sl.back.cards > 0 && !sl.back.recent && sl.back.navIcon !== 'none', 'Zurück zu Trainio: Startseite und Tab-Leiste wieder wie vorher', JSON.stringify(sl.back));
   await page.evaluate(() => App.go('progress'));
   await pause(page, 600);
   const logged = await appErrors(page);
