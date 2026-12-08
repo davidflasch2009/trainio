@@ -82,11 +82,14 @@ async function dataFlow(page) {
   const primary = home.locator('[data-act="startSheet"]');
   // Der Mauszeiger kann nach dem Tabwechsel über der Aktion stehen und ihre Hover-Fläche auslösen.
   await page.mouse.move(0, 0);
-  await page.waitForFunction(() => {
-    const button = document.querySelector('#tab-start [data-act="startSheet"]');
-    return button && getComputedStyle(button).backgroundColor === 'rgba(0, 0, 0, 0)';
-  });
-  check(await primary.evaluate(el => getComputedStyle(el).borderTopWidth === '1px'), 'Workout starten als Textaktion mit Trennlinie');
+  // Warten, bis die Aktion ohne Fläche und mit Linie dasteht; sonst den gemessenen Stand melden
+  const textAction = () => {
+    const b = document.querySelector('#tab-start [data-act="startSheet"]'), c = b && getComputedStyle(b);
+    return !!c && c.backgroundColor === 'rgba(0, 0, 0, 0)' && c.borderTopWidth === '1px' && c.borderTopStyle === 'solid';
+  };
+  const lineOk = await page.waitForFunction(textAction, null, { timeout: 5000 }).then(() => true, () => false);
+  const line = await primary.evaluate(el => { const c = getComputedStyle(el); return `${c.backgroundColor} · ${c.borderTopWidth} ${c.borderTopStyle} · ${el.className}`; });
+  check(lineOk, 'Workout starten als Textaktion mit Trennlinie', line);
   await page.evaluate(() => App.go('progress'));
   await pause(page, 600);
   const logged = await appErrors(page);
