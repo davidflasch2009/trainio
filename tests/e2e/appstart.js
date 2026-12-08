@@ -9,12 +9,7 @@ module.exports = async function appstart(page) {
     applyTheme();
     Store.put('templates', 'startprobe', { name: 'Offline-Plan', exercises: [] });
     Store.flushLocal();
-    // Ein früherer Start mit Liquid Glass hat Farben für den ersten Paint hinterlegt.
-    localStorage.setItem(LS.look, JSON.stringify({
-      theme: 'light', attrs: { 'data-design': 'glass', 'data-wall': 'aurora' },
-      accent: { light: '--accent-text:#0071e3;' }, launch: { light: ['#eef1f8', '#0071e3'] }
-    }));
-    return [getComputedStyle(document.body).backgroundColor, getComputedStyle(document.body).color];
+    return launchColors();
   });
 
   // Eine notwendige Datei hängt im Netz. Die Figur muss davor sichtbar sein.
@@ -37,8 +32,8 @@ module.exports = async function appstart(page) {
   check(await page.evaluate(() => !!Store.raw('templates', 'startprobe') && !!document.querySelector('.tab.active')?.innerText.trim()),
     'Sobald die Startdateien bereit sind, erscheint die App mit den gespeicherten Daten');
 
-  // Dunkles Trainio-Design: Ladebildschirm schwarz mit weißer Figur – kein Farbsprung beim Erscheinen
-  const dark = await page.evaluate(() => { Store.saveSettings({ theme: 'dark' }); applyTheme(); return [getComputedStyle(document.body).backgroundColor, getComputedStyle(document.body).color]; });
+  // Dunkles Trainio-Design: Ladebildschirm nachtblau mit Figur in der Akzentfarbe – kein Farbsprung beim Erscheinen
+  const dark = await page.evaluate(() => { Store.saveSettings({ theme: 'dark', design: 'gymlog' }); applyTheme(); return launchColors(); });
   let free;
   const slow = new Promise(resolve => { free = resolve; });
   await page.route(css, async route => { await slow; await route.continue(); });

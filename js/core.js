@@ -8,7 +8,7 @@
    ========================================================================== */
 const APP = {
   name: 'Trainio',
-  version: '1.40.1',
+  version: '1.40.2',
   repo: 'https://github.com/davidflasch2009/trainio',
   contact: 'https://github.com/davidflasch2009/trainio/issues'
 };
@@ -104,7 +104,10 @@ const DEFAULT_SETTINGS = {
   platesKg: [25, 20, 15, 10, 5, 2.5, 1.25],
   platesLb: [45, 35, 25, 10, 5, 2.5],
   // Darstellung
-  design: 'schlicht',
+  design: 'gymlog',
+  accent: '',
+  wall: 'aurora',
+  glassBlur: 'normal',
   radius: 'auto',
   font: 'auto',
   textSize: 'm',
@@ -117,7 +120,7 @@ const DEFAULT_SETTINGS = {
   haptics: true,
   confetti: true,
   homeStats: true,
-  homeRecent: 1,
+  homeRecent: 3,
   // Workout-Ansicht
   woCollapse: true,
   simpleRPE: false,

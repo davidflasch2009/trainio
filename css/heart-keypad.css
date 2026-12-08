@@ -161,5 +161,13 @@ body.kp-open .fab { display: none; }
 .fc-big .stepper { transition: box-shadow .2s; }
 .fc-big .stepper:has(.kp-target) { box-shadow: 0 0 0 2px var(--accent); }
 @media (min-width: 900px) { .numpad { left: auto; right: 0; width: 420px; border-left: var(--bw) solid var(--border); border-top-left-radius: calc(18px * var(--rs)); } }
+/* Tastatur passend zum Design */
+[data-design="glass"] .numpad { background: linear-gradient(var(--glass-bar), var(--glass-bar)), var(--bg); }
+[data-design="sky"] .numpad { background: linear-gradient(var(--sheet), var(--sheet)), var(--sk-top); border-color: var(--edge); }
+[data-design="plakat"] .numpad { border-top: var(--rule) solid var(--text); box-shadow: none; }
+[data-design="plakat"] .kp-k.kp-pm { background: transparent; border: 1.5px solid var(--text); color: var(--text); }
+[data-design="plakat"] .kp-k { font-weight: 700; }
+[data-design="fokus"] .kp-k.kp-pm { background: transparent; border-color: var(--border-strong); color: var(--text); }
+[data-design="pure"] .numpad { box-shadow: none; }
 /* Niedriger Bildschirm (Handy quer): kompaktere Tastatur, damit der Satz darüber sichtbar bleibt */
 @media (max-height: 560px) { .kp-bar, .kp-close { min-height: 34px; } .kp-grid { grid-auto-rows: 40px; gap: 5px; } .kp-k { font-size: 21px; } }

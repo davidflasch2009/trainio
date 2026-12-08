@@ -163,16 +163,44 @@ function moreGroups() {
 }
 /* Darstellung (früher ein eigenes Fenster): Vorschau oben, darunter Design, Modus, Farben, Feinschliff … */
 function lookGroup(s) {
+  const D = designOf(s.design);
   const seg = (k, opts) => `<div class="seg sm">${opts.map(([v, l]) => `<button class="${String(s[k]) === String(v) ? 'active' : ''}" data-act="lookSet" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
   const sw = (k, label) => `<label class="switch"><input type="checkbox" switch data-ch="lookToggle" data-k="${k}" ${s[k] !== false ? 'checked' : ''} aria-label="${esc(label)}"><span></span></label>`;
   const st = (t, sub, ctl, kw = '') => ({ t, s: sub, kw, html: stackLine(sub ? t + infoBtn(plainText(sub)) : t, '', ctl) });
   const tg = (k, t, sub = '', kw = '') => mi(t, sub, sw(k, t), kw);
+  const accent = Color.valid(s.accent) ? s.accent.toLowerCase() : '';
+  const isPreset = ACCENTS.some(([h]) => h === accent);
   return { id: 'look', title: 'Darstellung', ic: 'sun',
+    head: `<div class="card look-preview">
+      <div class="stat-grid" style="grid-template-columns:1fr 1fr">
+        <div class="stat"><div class="stat-label">${icon('flame')} Streak</div><div class="stat-value">12<small>Wochen</small></div><div class="week-dots"><i class="on"></i><i class="on"></i><i></i><i class="on today"></i><i></i><i></i><i></i></div></div>
+        <div class="stat"><div class="stat-label">${icon('bolt')} Volumen</div><div class="stat-value">8,4 t</div><div class="stat-sub"><span class="delta up">${icon('arrowUp')}+12 %</span></div></div>
+      </div>
+      <div class="row mt-12"><span class="btn btn-primary grow">${icon('play')} Workout starten</span><span class="btn btn-secondary">${icon('layers')}</span></div>
+      <div class="chips mt-12"><span class="chip active">Push</span><span class="chip">Pull</span><span class="chip">Legs</span><span class="badge accent">${icon('trophy')} PR</span></div>
+    </div>`,
     sections: [
-      ['Farbschema', [st('Modus', '„Uhrzeit“ wechselt um 7 Uhr zu Hell und um 19 Uhr zu Dunkel.', seg('theme', [['light', 'Hell'], ['dark', 'Dunkel'], ['system', 'System'], ['time', 'Uhrzeit']]), 'farbe design hell dunkel nachtmodus')]],
+      ['Design', [mRow(`<button class="list-item" data-act="moreSub" data-v="look"><span class="li-icon">${icon('sun')}</span><span class="li-main"><span class="li-title">Design</span><div class="li-sub">${esc(D.name)}</div></span>${icon('chevR', 'li-chev')}</button>`,
+          'Design', D.name, 'theme ' + DESIGNS.map(d => d.name + ' ' + d.desc).join(' '), 'search')],
+        `<div class="design-grid hscroll" data-row="design">${DESIGNS.map(d => `
+          <button class="design-tile ${d.id === D.id ? 'active' : ''}" data-act="lookSet" data-k="design" data-v="${d.id}" aria-pressed="${d.id === D.id}">
+            ${designPair(d.id)}
+            <span class="dt-name">${esc(d.name)}${d.id === D.id ? icon('checkCircle') : ''}</span>
+          </button>`).join('')}</div>`],
       ['App-Icon', [mRow(`<button class="list-item" data-act="moreSub" data-v="look"><span class="li-icon"><img class="li-img" src="${iconSrc()}" alt=""></span><span class="li-main"><span class="li-title">App-Icon</span></span>${icon('chevR', 'li-chev')}</button>`,
           'App-Icon', 'Symbol auf dem Home-Bildschirm', 'icon logo symbol home bildschirm', 'search')],
         `<div class="icon-grid hscroll" data-row="icon">${APP_ICONS.map(id => `<button class="icon-tile ${id === iconId() ? 'active' : ''}" data-act="iconSet" data-v="${id}" aria-pressed="${id === iconId()}" aria-label="App-Icon ${id}"><img src="${iconSrc('icon-192.png', id)}" alt="" decoding="async"></button>`).join('')}</div>${iconHomeBtn()}`, iconHint()],
+      ['Farben & Modus', [
+        D.phased ? st('Tageszeit', Sky.settingsSub(), Sky.settingsHtml(), 'hell dunkel dark light nachtmodus tag nacht sonne mond dämmerung sonnenuntergang zeitraffer')
+          : st('Modus', '„Uhrzeit": hell von 7 bis 19 Uhr, danach dunkel. Jedes Design gibt es hell und dunkel – „Tag & Nacht" folgt von selbst dem Himmel.', seg('theme', [['light', 'Hell'], ['dark', 'Dunkel'], ['system', 'System'], ['time', 'Uhrzeit']]), 'hell dunkel dark light nachtmodus'),
+        st('Akzentfarbe', 'Buttons, Diagramme & Markierungen übernehmen die Farbe. Text-Varianten werden automatisch kontrastreich angepasst.', `<div class="swatches">
+          <button class="swatch def ${accent ? '' : 'active'}" data-act="lookSet" data-k="accent" data-v="" aria-label="Design-Standard" title="Design-Standard">${accent ? '' : icon('check')}</button>
+          ${ACCENTS.map(([h, n]) => `<button class="swatch ${accent === h ? 'active' : ''}" style="background:${h};color:${Color.contrast('#fff', h) > 2.2 ? '#fff' : '#111'}" data-act="lookSet" data-k="accent" data-v="${h}" aria-label="${n}" title="${n}">${accent === h ? icon('check') : ''}</button>`).join('')}
+          <label class="swatch custom ${accent && !isPreset ? 'active' : ''}" title="Eigene Farbe" ${accent && !isPreset ? `style="background:${accent};color:#fff"` : ''}>${icon('plus')}<input type="color" data-in="lookColor" data-ch="lookColor" value="${accent || '#39ff88'}" aria-label="Eigene Farbe"></label>
+        </div>`, 'farbe eigene farbe'),
+        ...(D.id === 'glass' ? [
+          st('Glas-Hintergrund', '', `<div class="wall-row">${WALLS.map(([k, n]) => `<button class="wall-tile ${s.wall === k ? 'active' : ''}" data-theme="${resolvedTheme()}" data-wall="${k}" data-act="lookSet" data-k="wall" data-v="${k}" aria-label="${n}"><span>${n}</span></button>`).join('')}</div>`, 'wallpaper liquid glass'),
+          st('Glas-Unschärfe', 'Stärker = mehr Glas, aber mehr Akku', seg('glassBlur', [['off', 'Aus'], ['light', 'Leicht'], ['normal', 'Normal'], ['strong', 'Stark']]), 'blur liquid glass')] : [])]],
       ['Feinschliff', [
         st('Ecken', '', seg('radius', [['auto', 'Design'], ['sharp', 'Eckig'], ['medium', 'Mittel'], ['round', 'Rund']]), 'rund eckig radius'),
         mi('Schrift', '', `<select class="select" data-ch="lookSelect" data-k="font">${[['auto', 'Design-Schrift'], ['system', 'System'], ['rounded', 'Abgerundet'], ['serif', 'Serif'], ['mono', 'Monospace'], ['condensed', 'Schmal (Condensed)']].map(([v, l]) => `<option value="${v}" ${s.font === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`, 'schriftart font'),
@@ -181,17 +209,17 @@ function lookGroup(s) {
         tg('contrast', 'Hoher Kontrast', 'Kräftigere Nebentexte & Rahmen')]],
       ['Navigation', [
         st('Tab-Leiste', 'Nur auf dem Handy', seg('navStyle', [['auto', 'Design'], ['classic', 'Klassisch'], ['floating', 'Schwebend']]), 'leiste unten schwebend'),
-        tg('navLabels', 'Tab-Namen anzeigen', '', 'tab leiste text'),
+        tg('navLabels', 'Beschriftung unter Icons', '', 'tab leiste text'),
         st('Beim Öffnen', 'Welcher Tab zuerst erscheint', seg('startTab', [['start', 'Start'], ['training', 'Training'], ['last', 'Zuletzt']]), 'start tab')]],
       ['Bewegung & Feedback', [
         st('Animationen', '', seg('motion', [['full', 'Voll'], ['reduced', 'Reduziert'], ['off', 'Aus']]), 'bewegung'),
         tg('haptics', 'Vibration', 'Kurzes Feedback bei Satz, Pause & Schaltern (iPhone ab iOS 18)', 'haptik vibrieren'),
         tg('confetti', 'Konfetti bei neuen PRs', '', 'rekord feiern')]],
       ['Startseite', [
-        tg('homeStats', 'Kennzahlen anzeigen', '', 'start'),
-        ...(s.homeStats !== false ? [st('Kennzahlen', 'Antippen schaltet ein oder aus, die Pfeile ändern die Reihenfolge', tileChooserHtml(), 'kacheln reihenfolge streak volumen score sätze trainingszeit monat letztes workout konsistenz prs kraft 1rm körpergewicht cardio ruhepuls vo2max herz startseite')] : []),
+        tg('homeStats', 'Statistik-Kacheln', '', 'start'),
+        ...(s.homeStats !== false ? [st('Kacheln', 'Antippen schaltet ein oder aus, die Pfeile ändern die Reihenfolge – je zwei stehen nebeneinander', tileChooserHtml(), 'kacheln reihenfolge streak volumen score sätze trainingszeit monat letztes workout konsistenz prs kraft 1rm körpergewicht cardio ruhepuls vo2max herz startseite')] : []),
         ...(F('f_heart') ? [tg('homeHeart', 'Herz diese Woche', 'Karte mit deinem Herz-Plan (nur wenn er aktiv ist)', 'herz plan karte start')] : []),
-        st('Letzte Workouts', 'Anzahl auf der Startseite', seg('homeRecent', [[0, 'Aus'], [1, '1'], [3, '3'], [5, '5'], [8, '8']]), 'start')]]
+        st('Letzte Workouts', 'Anzahl auf der Startseite', seg('homeRecent', [[0, 'Aus'], [3, '3'], [5, '5'], [8, '8']]), 'start')]]
     ],
     foot: `<button class="btn btn-secondary btn-block mt-24" data-act="lookReset">${icon('undo')} Darstellung zurücksetzen</button>` };
 }
@@ -221,7 +249,7 @@ function tileChooserHtml() {
       ${active ? `<button class="btn-icon" data-act="tileMove" data-k="${k}" data-d="-1" ${i === 0 ? 'disabled' : ''} aria-label="${name} nach oben">${icon('chevU')}</button><button class="btn-icon" data-act="tileMove" data-k="${k}" data-d="1" ${i === on.length - 1 ? 'disabled' : ''} aria-label="${name} nach unten">${icon('chevD')}</button>` : ''}
     </div>`;
   };
-  return `<div class="tile-list">${on.map(row).join('')}${off.length ? `<div class="tile-sep">Weitere Kennzahlen</div>${off.map(row).join('')}` : ''}</div>`;
+  return `<div class="tile-list">${on.map(row).join('')}${off.length ? `<div class="tile-sep">Weitere Kacheln</div>${off.map(row).join('')}` : ''}</div>`;
 }
 const pickLiftEx = async () => { const ids = await pickExercises({ multi: false, title: 'Übung für die Kachel' }); return ids && ids[0] ? ids[0] : null; };
 Actions.tileToggle = async el => {
@@ -275,6 +303,12 @@ Actions.iconHome = () => {
 Actions.lookSet = el => setLook(el.dataset.k, el.dataset.v);
 Changes.lookToggle = el => setLook(el.dataset.k, el.checked);
 Changes.lookSelect = el => setLook(el.dataset.k, el.value);
+Changes.lookColor = el => setLook('accent', el.value.toLowerCase());
+// Farbwähler live (ohne Speichern/Re-Render, sonst schließt sich der Picker)
+Inputs.lookColor = el => {
+  const D = designOf(S().design), mode = resolvedTheme();
+  document.documentElement.style.cssText = accentCss(el.value, mode, lookSurf(D)) + (D.id === 'glass' ? `--glass-blur:${cssVar('--glass-blur')};` : '');
+};
 Actions.lookReset = async () => {
   const patch = {}, prev = {};
   LOOK_KEYS.forEach(x => { patch[x] = DEFAULT_SETTINGS[x]; prev[x] = S()[x] === undefined ? DEFAULT_SETTINGS[x] : JSON.parse(JSON.stringify(S()[x])); });
@@ -329,6 +363,7 @@ Views.more = {
     const groups = moreGroups();
     const g = moreSub && groups.find(x => x.id === moreSub);
     if (moreSub && !g) moreSub = null;
+    if (g && g.id === 'look') Object.values(DESIGN_FONTS).forEach(ensureFont);   // Schriften für die Design-Kacheln
     const q = moreQ.trim();
     const html = g ? morePageHtml(g) : `
       <div class="search mt-8"><input class="input" id="moreQ" data-in="moreQ" type="search" placeholder="Einstellungen durchsuchen …" value="${esc(moreQ)}" autocomplete="off" enterkeyhint="search">${icon('search')}</div>
@@ -339,7 +374,7 @@ Views.more = {
       const keep = Object.fromEntries($$('.hscroll[data-row]', el).map(r => [r.dataset.row, r.scrollLeft]));
       el.innerHTML = html;
       el._html = html;
-      // Wisch-Reihe der App-Icons: Position halten, beim Öffnen die aktive Kachel in die Mitte
+      // Wisch-Reihen (Design, App-Icon): Position halten, beim Öffnen die aktive Kachel in die Mitte
       $$('.hscroll[data-row]', el).forEach(r => {
         const a = $('.active', r);
         r.scrollLeft = r.dataset.row in keep ? keep[r.dataset.row] : a ? a.offsetLeft - (r.clientWidth - a.offsetWidth) / 2 : 0;

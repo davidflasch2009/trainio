@@ -73,26 +73,30 @@ module.exports = async function zeitraum(page) {
   const errors = await page.evaluate(() => {
     const root = document.documentElement;
     const results = [];
-    for (const mode of ['light', 'dark']) {
-      root.dataset.theme = mode;
-      Views.progress.render(document.querySelector('#tab-progress'));
-      const bar = document.querySelector('.prog-controls');
-      const active = bar.querySelector('[aria-selected="true"]');
-      const box = bar.getBoundingClientRect(), tab = active.getBoundingClientRect();
-      const sheet = document.querySelector('.modal-wrap:not(.closing) .modal-body');
-      const presets = sheet.querySelector('.period-presets');
-      const rows = [...presets.querySelectorAll('button')].map(b => b.offsetTop);
-      if (sheet.scrollWidth > sheet.clientWidth || presets.scrollWidth > presets.clientWidth + 1 || rows.some(y => y !== rows[0])) {
-        results.push(mode + ': Zeitraumfenster');
+    for (const design of DESIGNS) {
+      for (const mode of design.phased ? Sky.PHASES : ['light', 'dark']) {
+        root.dataset.design = design.id;
+        root.dataset.theme = design.phased ? Sky.THEME[mode] : mode;
+        if (design.phased) root.dataset.phase = mode;
+        Views.progress.render(document.querySelector('#tab-progress'));
+        const bar = document.querySelector('.prog-controls');
+        const active = bar.querySelector('[aria-selected="true"]');
+        const box = bar.getBoundingClientRect(), tab = active.getBoundingClientRect();
+        const sheet = document.querySelector('.modal-wrap:not(.closing) .modal-body');
+        const presets = sheet.querySelector('.period-presets');
+        const rows = [...presets.querySelectorAll('button')].map(b => b.offsetTop);
+        if (sheet.scrollWidth > sheet.clientWidth || presets.scrollWidth > presets.clientWidth + 1 || rows.some(y => y !== rows[0])) {
+          results.push(design.id + '/' + mode + ': Zeitraumfenster');
+        }
+        if (getComputedStyle(bar).borderBottomWidth !== '1px' || getComputedStyle(bar).borderTopWidth !== '0px'
+          || getComputedStyle(active, '::after').height !== '3px' || active.dataset.v !== 'body'
+          || tab.left < box.left - 1 || tab.right > box.right + 1 || bar.scrollWidth > bar.clientWidth
+          || bar.querySelector('[data-act="unitSet"]')) results.push(design.id + '/' + mode);
       }
-      if (getComputedStyle(bar).borderBottomWidth !== '1px' || getComputedStyle(bar).borderTopWidth !== '0px'
-        || getComputedStyle(active, '::after').height !== '3px' || active.dataset.v !== 'body'
-        || tab.left < box.left - 1 || tab.right > box.right + 1 || bar.scrollWidth > bar.clientWidth
-        || bar.querySelector('[data-act="unitSet"]')) results.push(mode);
     }
     return results;
   });
-  check(!errors.length, 'Hell und Dunkel bei 320 px: aktiver Tab sichtbar, Linie unter der Auswahl', errors.join(', '));
+  check(!errors.length, 'Alle Designs und Himmelsphasen bei 320 px: aktiver Tab sichtbar, Linie unter der Auswahl', errors.join(', '));
   await dialog.getByRole('button', { name: 'Schließen' }).click();
   await page.evaluate(() => { UI.period = 'ph:geloescht'; App.renderCurrent(); });
   check((await period.innerText()).includes('Alles') && await page.evaluate(() => Analytics.range().all),
@@ -100,8 +104,9 @@ module.exports = async function zeitraum(page) {
   // mit Beispieldaten, damit die Seite lang genug zum Scrollen ist
   await page.addScriptTag({ path: path.join(ROOT, 'tests', 'lib', 'beispieldaten.js') });
   await page.evaluate(async () => { await Beispieldaten.load(); UI.progSub = 'overview'; App.renderCurrent(); });
-  await page.evaluate(() => { Scroll.el.scrollTop = 600; });
-  await page.waitForFunction(() => Scroll.y > 300);
+  // Nach dem Laden zeichnet die App die Seite kurz darauf noch einmal neu (Scrollstand dann wieder oben) – so lange
+  // nachscrollen, bis die Position hält
+  await page.waitForFunction(() => { if (Scroll.el.scrollTop < 600) Scroll.el.scrollTop = 600; return Scroll.y > 300; });
   const covered = await page.evaluate(() => [[160, 2], [160, 12], [2, 30], [innerWidth - 3, 30]]
     .every(([x, y]) => document.elementFromPoint(x, y)?.closest('.prog-controls, .topbar')));
   const edges = await page.evaluate(() => { const b = document.querySelector('.prog-controls').getBoundingClientRect(); return Math.round(b.left) === 0 && Math.round(b.right) === innerWidth; });

@@ -93,11 +93,11 @@ async function rueckgaengigFlow(page) {
   check(await page.evaluate(() => S().heartPlan && S().heartPlan.rhrGoal === 52), 'Rückgängig: Herz-Plan wieder aktiv');
 
   // Darstellung zurücksetzen
-  await page.evaluate(() => Store.saveSettings({ theme: 'light' }));
+  await page.evaluate(() => Store.saveSettings({ design: 'pure', theme: 'dark' }));
   await page.evaluate(() => Actions.lookReset()); await pause(page, 400);
-  check(await page.evaluate(() => S().theme === DEFAULT_SETTINGS.theme), 'Darstellung zurücksetzen: sofort Standard');
+  check(await page.evaluate(() => S().design === DEFAULT_SETTINGS.design), 'Darstellung zurücksetzen: sofort Standard');
   await undo(); await pause(page, 300);
-  check(await page.evaluate(() => S().theme === 'light'), 'Rückgängig: Design wieder wie vorher');
+  check(await page.evaluate(() => S().design === 'pure' && S().theme === 'dark'), 'Rückgängig: Design wieder wie vorher');
 
   // Im Workout: Übung mit erledigtem Satz entfernen, Workout abbrechen
   await page.evaluate(() => { Workout.start({ templateId: 'u_tpl' }); Workout.set(w => { w.entries[0].sets[0] = { ...w.entries[0].sets[0], weightKg: 60, reps: 8, done: true }; }); App.go('training', { instant: true }); });

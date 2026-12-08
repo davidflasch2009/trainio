@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="de" data-theme="dark" data-design="schlicht">
+<html lang="de" data-theme="dark" data-design="gymlog">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Trainio</title>
 <meta name="description" content="Trainio – Workout-Tracker, Trainingsplan-Builder und Progress-Tracker.">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#0c111c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -29,12 +29,18 @@
       if (t === 'system') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
       else if (t === 'time') t = h >= 19 || h < 7 ? 'dark' : 'light';
       else if (t !== 'light') t = 'dark';
+      var a = L.attrs || {}, ph = null;
+      if (a['data-design'] && !/^(gymlog|glass|pure|plakat|fokus|sky)$/.test(a['data-design'])) a['data-design'] = 'gymlog';
+      // Tag & Nacht: Phase aus den Sonnenzeiten des letzten Starts (Minuten ab Mitternacht) – Hell/Dunkel folgt der Phase
+      if (a['data-design'] === 'sky') {
+        var b = L.sky, mm = h * 60 + new Date().getMinutes();
+        ph = b ? (mm < b[0] ? 'night' : mm < b[1] ? 'dawn' : mm < b[2] ? 'day' : mm < b[3] ? 'dusk' : 'night') : (a['data-phase'] || 'day');
+        a['data-phase'] = ph; t = ph === 'dawn' || ph === 'day' ? 'light' : 'dark';
+      } else a['data-phase'] = null;
       d.setAttribute('data-theme', t);
-      document.querySelector('meta[name="theme-color"]').content = t === 'light' ? '#ffffff' : '#000000';
-      var a = L.attrs || {};
-      ['data-motion', 'data-text', 'data-font', 'data-density', 'data-radius', 'data-nav', 'data-navlabels', 'data-contrast'].forEach(function (k) {
-        if (a[k]) d.setAttribute(k, a[k]);
-      });
+      for (var k in a) if (a[k] != null) d.setAttribute(k, a[k]);
+      var lc = L.launch && L.launch[ph || t];   // Farben des Designs für den Ladebildschirm (applyTheme)
+      d.style.cssText = (L.accent ? L.accent[ph || t] || '' : '') + (L.extra || '') + (lc ? '--launch-bg:' + lc[0] + ';--launch-fg:' + lc[1] + ';' : '');
     } catch (e) {}
     // App-Icon: ?icon=N (aus „Auf dem Home-Bildschirm übernehmen") oder gespeicherte Wahl – vor „Zum Home-Bildschirm"
     try {
@@ -52,8 +58,8 @@
   })();
 </script>
 <style>
-  #launchScreen { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: #000000; color: #ffffff; font: 16px system-ui, sans-serif; }
-  [data-theme="light"] #launchScreen { background: #ffffff; color: #000000; }
+  #launchScreen { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: var(--launch-bg, var(--bg, #0b0b0c)); color: var(--launch-fg, var(--accent-text, #eee)); font: 16px system-ui, sans-serif; }
+  [data-theme="light"] #launchScreen { background: var(--launch-bg, var(--bg, #fafafa)); color: var(--launch-fg, var(--accent-text, #242425)); }
   #launchScreen svg { width: 110px; height: auto; }
   #launchScreen ~ :not(script, noscript) { visibility: hidden !important; }
   #launchScreen p { text-align: center; padding: 16px; color: var(--text, currentColor); }
@@ -122,13 +128,23 @@
   })();
 </script>
 <!-- Styles parallel laden. Vor dem ersten Rendern aktiviert boot.js sie in dieser Reihenfolge. -->
-<link media="print" rel="stylesheet" href="css/tokens.css?v=1.40.1">
-<link media="print" rel="stylesheet" href="css/base.css?v=1.40.1">
-<link media="print" rel="stylesheet" href="css/components.css?v=1.40.1">
-<link media="print" rel="stylesheet" href="css/screens.css?v=1.40.1">
-<link media="print" rel="stylesheet" href="css/designs.css?v=1.40.1">
-<link media="print" rel="stylesheet" href="css/motion.css?v=1.40.1">
-<link media="print" rel="stylesheet" href="css/heart-keypad.css?v=1.40.1">
+<link media="print" rel="stylesheet" href="css/tokens.css?v=1.40.2">
+<link media="print" rel="stylesheet" href="css/base.css?v=1.40.2">
+<link media="print" rel="stylesheet" href="css/components.css?v=1.40.2">
+<link media="print" rel="stylesheet" href="css/screens.css?v=1.40.2">
+<link media="print" rel="stylesheet" href="css/designs.css?v=1.40.2">
+<link media="print" rel="stylesheet" href="css/motion.css?v=1.40.2">
+<link media="print" rel="stylesheet" href="css/heart-keypad.css?v=1.40.2">
+<!-- Himmel für das Design „Tag & Nacht" (js/sky.js malt Farben, Sonne, Mond; sonst ausgeblendet). Berge wie Sky-HILLS -->
+<div id="sky" aria-hidden="true">
+  <div class="sky-grad"></div>
+  <div class="sky-glow"></div>
+  <div class="sky-stars"><i></i><i></i><i></i><b class="sky-shoot"></b><b class="sky-shoot two"></b></div>
+  <svg class="sky-moon" viewBox="-22 -22 44 44"><circle class="dark" r="18"/><path class="lit"/></svg>
+  <div class="sky-sun"></div>
+  <div class="sky-clouds"><i></i><i></i><i></i></div>
+  <svg class="sky-hills" viewBox="0 0 1200 300" preserveAspectRatio="none"><path class="far" d="M0 300V170C60 160 110 120 170 112S260 140 320 128 420 70 500 78 600 132 680 126 780 88 860 96 980 140 1050 130 1150 104 1200 112V300Z"/><path class="near" d="M0 300V226C80 214 150 196 240 200S400 236 500 228 650 190 760 194 900 230 1000 222 1130 196 1200 204V300Z"/></svg>
+</div>
 <div id="app">
   <aside class="sidebar" id="sidebar" aria-label="Navigation"></aside>
   <div class="main-col">
@@ -152,32 +168,33 @@
 <div id="popover" class="popover" hidden></div>
 
 <!-- App-Code: Reihenfolge ist wichtig. Bei jedem Deploy ?v= anpassen (tools/release.py) -->
-<script src="js/config.js?v=1.40.1"></script>
-<script src="js/core.js?v=1.40.1"></script>
-<script src="js/seeds.js?v=1.40.1"></script>
-<script src="js/store.js?v=1.40.1"></script>
-<script src="js/ui.js?v=1.40.1"></script>
-<script src="js/motion.js?v=1.40.1"></script>
-<script src="js/analytics.js?v=1.40.1"></script>
-<script src="js/workout.js?v=1.40.1"></script>
-<script src="js/start.js?v=1.40.1"></script>
-<script src="js/training.js?v=1.40.1"></script>
-<script src="js/history.js?v=1.40.1"></script>
-<script src="js/workout-ui.js?v=1.40.1"></script>
-<script src="js/workout-actions.js?v=1.40.1"></script>
-<script src="js/workout-summary.js?v=1.40.1"></script>
-<script src="js/keypad.js?v=1.40.1"></script>
-<script src="js/exercises.js?v=1.40.1"></script>
-<script src="js/charts.js?v=1.40.1"></script>
-<script src="js/body-map.js?v=1.40.1"></script>
-<script src="js/progress.js?v=1.40.1"></script>
-<script src="js/progress-strength.js?v=1.40.1"></script>
-<script src="js/progress-muscles.js?v=1.40.1"></script>
-<script src="js/progress-cardio.js?v=1.40.1"></script>
-<script src="js/progress-body.js?v=1.40.1"></script>
-<script src="js/heart.js?v=1.40.1"></script>
-<script src="js/more.js?v=1.40.1"></script>
-<script src="js/import.js?v=1.40.1"></script>
-<script src="js/boot.js?v=1.40.1"></script>
+<script src="js/config.js?v=1.40.2"></script>
+<script src="js/core.js?v=1.40.2"></script>
+<script src="js/seeds.js?v=1.40.2"></script>
+<script src="js/store.js?v=1.40.2"></script>
+<script src="js/ui.js?v=1.40.2"></script>
+<script src="js/sky.js?v=1.40.2"></script>
+<script src="js/motion.js?v=1.40.2"></script>
+<script src="js/analytics.js?v=1.40.2"></script>
+<script src="js/workout.js?v=1.40.2"></script>
+<script src="js/start.js?v=1.40.2"></script>
+<script src="js/training.js?v=1.40.2"></script>
+<script src="js/history.js?v=1.40.2"></script>
+<script src="js/workout-ui.js?v=1.40.2"></script>
+<script src="js/workout-actions.js?v=1.40.2"></script>
+<script src="js/workout-summary.js?v=1.40.2"></script>
+<script src="js/keypad.js?v=1.40.2"></script>
+<script src="js/exercises.js?v=1.40.2"></script>
+<script src="js/charts.js?v=1.40.2"></script>
+<script src="js/body-map.js?v=1.40.2"></script>
+<script src="js/progress.js?v=1.40.2"></script>
+<script src="js/progress-strength.js?v=1.40.2"></script>
+<script src="js/progress-muscles.js?v=1.40.2"></script>
+<script src="js/progress-cardio.js?v=1.40.2"></script>
+<script src="js/progress-body.js?v=1.40.2"></script>
+<script src="js/heart.js?v=1.40.2"></script>
+<script src="js/more.js?v=1.40.2"></script>
+<script src="js/import.js?v=1.40.2"></script>
+<script src="js/boot.js?v=1.40.2"></script>
 </body>
 </html>

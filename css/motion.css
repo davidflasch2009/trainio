@@ -4,14 +4,15 @@
 :root { --ease-out: cubic-bezier(.2, .8, .2, 1); --ease-spring: cubic-bezier(.34, 1.56, .64, 1); }
 :where(button, [data-act], .chip, .switch, a) { -webkit-tap-highlight-color: transparent; }
 /* Antippen (js/motion.js setzt .pressed): schnell eindrücken, weich zurückfedern – kleine Knöpfe stärker, große Flächen kaum */
-:root :is(.btn, .btn-icon, .chip, .seg button, .set-num, .link-btn, .hint-chip, .ws-item, .fc-pill, .reg-item, .sync-pill, .uni-chip, .rpe-chips button, .stepper button, .nav-btn, .side-btn, .exs-add, .exc-head, .set-fill, .ex-goal, .set-check, button.list-item, .list-item.clickable, .ex-item, .card.clickable, .stat.clickable, .mini-wo, .fab, .banner, .icon-tile, .tile-tog, .cal button) {
+:root :is(.btn, .btn-icon, .chip, .seg button, .set-num, .link-btn, .hint-chip, .ws-item, .fc-pill, .reg-item, .sync-pill, .uni-chip, .rpe-chips button, .stepper button, .nav-btn, .side-btn, .exs-add, .exc-head, .set-fill, .ex-goal, .set-check, button.list-item, .list-item.clickable, .ex-item, .card.clickable, .stat.clickable, .mini-wo, .fab, .banner, .swatch, .design-tile, .icon-tile, .wall-tile, .tile-tog, .cal button) {
   transition: transform var(--press-t, .42s) var(--press-e, cubic-bezier(.3, 1.35, .55, 1)), background-color .2s, color .2s, border-color .2s, box-shadow .2s, opacity .2s, filter .15s;
 }
 .pressed { --press-t: .1s; --press-e: cubic-bezier(.2, .8, .2, 1); }
-:is(.btn-icon, .chip, .seg button, .set-num, .link-btn, .hint-chip, .ws-item, .fc-pill, .reg-item, .sync-pill, .uni-chip, .rpe-chips button, .stepper button, .icon-tile, .tile-tog, .cal button).pressed { transform: scale(.93); }
+:is(.btn-icon, .chip, .seg button, .set-num, .link-btn, .hint-chip, .ws-item, .fc-pill, .reg-item, .sync-pill, .uni-chip, .rpe-chips button, .stepper button, .swatch, .icon-tile, .wall-tile, .tile-tog, .cal button).pressed { transform: scale(.93); }
 .btn.pressed, .fab.pressed { transform: scale(.96); }
 :is(.nav-btn, .side-btn).pressed { transform: scale(.92); }
 :is(button.list-item, .ex-item, .stat.clickable, .mini-wo, .card.clickable, .banner).pressed { transform: scale(.985); }
+.design-tile.pressed { transform: scale(.97); }
 :is(.exs-add, .exc-head).pressed { background: var(--surface-2); }
 .set-check.pressed { transform: scale(.86); }
 .set-in, .fc-in, .input, .select, .textarea { transition: border-color .18s, box-shadow .18s, background-color .18s; }
@@ -89,6 +90,7 @@ html.look-swap *, html.look-swap *::before, html.look-swap *::after { transition
     transition: transform .6s linear(0, 0.0196 2.8%, 0.0697 5.6%, 0.1397 8.3%, 0.2211 11.1%, 0.3077 13.9%, 0.3947 16.7%, 0.4788 19.4%, 0.5578 22.2%, 0.6301 25%, 0.6951 27.8%, 0.7525 30.6%, 0.8024 33.3%, 0.845 36.1%, 0.881 38.9%, 0.911 41.7%, 0.9355 44.4%, 0.9553 47.2%, 0.971 50%, 0.9832 52.8%, 0.9924 55.6%, 0.9993 58.3%, 1.0042 61.1%, 1.0075 63.9%, 1.0096 66.7%, 1.0107 69.4%, 1.0111 72.2%, 1.011 75%, 1.0105 77.8%, 1.0097 80.6%, 1.0088 83.3%, 1.0079 86.1%, 1.0069 88.9%, 1.006 91.7%, 1.0051 94.4%, 1.0043 97.2%, 1);
   }
   .modal:not(.alert)::before { content: ''; position: absolute; left: calc(-1 * var(--bw)); right: calc(-1 * var(--bw)); top: 100%; height: 90px; background: inherit; pointer-events: none; }
+  [data-design="glass"] .modal:not(.alert)::before { background: var(--glass-sheet); }
 }
 .modal-backdrop { transition: opacity .3s; }
 .modal-wrap.closing .modal { transition-duration: .32s; }
@@ -117,6 +119,7 @@ html.look-swap *, html.look-swap *::before, html.look-swap *::after { transition
 .edge-ghost { position: fixed; inset: 0; z-index: 46; display: flex; background: var(--bg); pointer-events: none; will-change: transform;
   box-shadow: -10px 0 30px rgba(0, 0, 0, .2); contain: strict; }
 .edge-ghost > .main-col { overflow: hidden; }
+[data-design="glass"] .edge-ghost { background: var(--wall), var(--bg); }
 .edge-shade { position: fixed; inset: 0; z-index: 46; background: #000; opacity: 0; pointer-events: none; will-change: opacity; }
 .edge-ghost .edge-sb { position: absolute; }
 

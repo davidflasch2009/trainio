@@ -318,7 +318,7 @@ const Store = (() => {
     return () => listeners.get(coll).delete(cb);
   }
   function settings() {
-    return settingsCache || (settingsCache = { ...DEFAULT_SETTINGS, ...(data.meta.settings || {}), design: DEFAULT_SETTINGS.design });
+    return settingsCache || (settingsCache = { ...DEFAULT_SETTINGS, ...(data.meta.settings || {}) });
   }
   function saveSettings(patch) {
     const next = { ...settings(), ...patch };
