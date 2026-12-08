@@ -322,6 +322,79 @@ h1, .topbar-title { text-transform: var(--title-transform); letter-spacing: var(
 @media (hover: none), (pointer: coarse) {
   [data-design="schlicht"] :is(.wo-head, .prog-controls) { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
+/* Schlicht in der ganzen App: wie auf der Startseite keine Karten, Flächen und Schatten – Gliederung nur durch
+   Abstand und feine Linien, Auswahl als Text (fett, Linie darunter), keine Deko-Symbole, keine Versal-Beschriftungen. */
+/* Karten, Listen, Kacheln: ohne Fläche und Rahmen, bündig mit dem Seitenrand */
+[data-design="schlicht"] :is(.card, .list, .chart-card, .stat, .ex-card, .ex-item, .mini-wo) {
+  background: transparent; border: 0; border-radius: 0; box-shadow: none; padding-inline: 0;
+}
+/* Wiederkehrende Einträge: feine Trennlinie darunter */
+[data-design="schlicht"] :is(.tpl-card, .mini-wo, .ex-item) { border-bottom: 1px solid var(--border); margin-bottom: 0; }
+[data-design="schlicht"] :is(.tpl-card + .tpl-card, .mini-wo + .mini-wo) { margin-top: 0; }
+/* Abschnitte (Fortschritt, Workout): Linie oben */
+[data-design="schlicht"] :is(.chart-card, .ex-card) { border-top: 1px solid var(--border-strong); padding-block: 16px; }
+[data-design="schlicht"] :is(.charts-grid, .ex-list) { gap: 0; }
+[data-design="schlicht"] .list-item { border-bottom-color: transparent; padding-inline: 0; }
+[data-design="schlicht"] .list { border-top: 1px solid var(--border-strong); }
+[data-design="schlicht"] :is(.li-icon, .li-chev, .cat-dot, .acc-card .avatar, .stat-label svg, .cc-title svg) { display: none; }
+
+/* Überschriften und kleine Beschriftungen: normale Schreibweise statt Versalien */
+[data-design="schlicht"] :is(h4, .li-kicker, .set-head, .mini-wo .date-box span, .stat-label, .cc-title, .tile-sep) {
+  text-transform: none; letter-spacing: 0;
+}
+[data-design="schlicht"] :is(h2, .section-head h2, .cc-title) { font-weight: 450; }
+[data-design="schlicht"] .li-kicker { color: var(--text-dim); font-weight: 400; }
+[data-design="schlicht"] .info-i { color: var(--text-faint); }
+
+/* Umschalter (Pläne/Verlauf, Einstellungen) und Filter: Text, Auswahl fett mit Linie */
+[data-design="schlicht"] .seg { background: transparent; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; padding: 0; }
+[data-design="schlicht"] .seg button { background: transparent; border-radius: 0; color: var(--text-dim); font-weight: 400; box-shadow: none; }
+[data-design="schlicht"][data-theme] .seg button.active { background: transparent; color: var(--text); font-weight: 650; box-shadow: inset 0 -2px 0 var(--text); }
+[data-design="schlicht"] .chip { background: transparent; border-color: transparent; border-radius: 0; color: var(--text-dim); font-weight: 400; padding-inline: 6px; }
+[data-design="schlicht"] :is(.chip.active, .chip.active:not(.soft), .chip.soft.active) { background: transparent; border-color: transparent; color: var(--text); font-weight: 650; box-shadow: inset 0 -2px 0 var(--text); }
+
+/* Eingabefelder: nur eine Linie darunter */
+[data-design="schlicht"] :is(.input, .select, .textarea) { background-color: transparent; border: 0; border-bottom: 1px solid var(--border-strong); border-radius: 0; }
+[data-design="schlicht"] :is(.input, .select, .textarea):focus { border-bottom-color: var(--text); box-shadow: none; }
+
+/* Training: Wochenplan ohne Kästchen, heute unterstrichen */
+[data-design="schlicht"] .wp-day { background: transparent; border-color: transparent; border-radius: 0; box-shadow: none; }
+[data-design="schlicht"] .wp-day.has { background: transparent; border-color: transparent; color: var(--text); }
+[data-design="schlicht"] .wp-day.today { box-shadow: inset 0 -2px 0 var(--text); }
+
+/* Verlauf: Kalender ohne Flächen, Datum als Text */
+[data-design="schlicht"] .cal button.has { background: transparent; color: var(--text); }
+[data-design="schlicht"] .cal button.today { box-shadow: inset 0 -2px 0 var(--text); border-radius: 0; }
+[data-design="schlicht"] .mini-wo .date-box { background: transparent; width: 40px; height: auto; align-items: flex-start; }
+[data-design="schlicht"] .mini-wo .date-box b { font-weight: 400; }
+
+/* Workout: Felder als Linie, erledigt = Haken in Textfarbe, keine Flächen */
+[data-design="schlicht"] .wo-progress { height: 2px; background: var(--border); }
+[data-design="schlicht"] .wo-progress i { background: var(--text); }
+[data-design="schlicht"] :is(.set-row.done, .set-row.sel, .set-row.sel.done) { background: transparent; }
+[data-design="schlicht"] .set-row.sel .set-num { background: transparent; }
+[data-design="schlicht"] :is(.set-in, .set-rpe) { background: transparent; border: 0; border-bottom: 1px solid var(--border-strong); border-radius: 0; font-weight: 450; }
+[data-design="schlicht"] .set-row.done :is(.set-in, .set-rpe) { border-bottom-color: transparent; }
+[data-design="schlicht"] .set-check { border: 1px solid var(--border-strong); border-radius: 0; }
+[data-design="schlicht"] .set-row.done .set-check { background: transparent; border-color: var(--text); color: var(--text); }
+[data-design="schlicht"] :is(.set-fill, .exc-idx) { background: transparent; }
+
+/* Fenster, Meldungen, schwebender Knopf: Seitenfarbe mit Linie statt Fläche und Schatten */
+[data-design="schlicht"] .modal { background: var(--bg); border: 0; border-top: 1px solid var(--border-strong); box-shadow: none; }
+[data-design="schlicht"] :is(.am-featured, .am-solo) { background: transparent; border: 0; border-radius: 0; box-shadow: none; padding-inline: 0; }
+[data-design="schlicht"] :is(.toast, .popover, .dd-menu) { background: var(--bg); border: 1px solid var(--border-strong); box-shadow: none; }
+[data-design="schlicht"] .fab { background: var(--bg); color: var(--text); border: 1px solid var(--border-strong); box-shadow: none; }
+[data-design="schlicht"] .badge { background: transparent; }
+/* Kennzahl-Kästchen (Übung, Workout-Detail, Zusammenfassung) und Hinweis-Karten: Linie statt Fläche */
+[data-design="schlicht"] .pr-box { background: transparent; border-top: 1px solid var(--border); border-radius: 0; }
+[data-design="schlicht"] .card[style*="--surface-2"] { background: transparent !important; border-top: 1px solid var(--border); }
+
+/* Namen in Listen normal statt fett – fett bleibt Aktionen und der Auswahl vorbehalten */
+[data-design="schlicht"] :is(.list-item .li-title, .tpl-card h3, .ex-item .bold, .mini-wo .bold, .exc-name) { font-weight: 450; }
+[data-design="schlicht"] :is(.ex-card-head .ex-name, .exs-head .ex-name) { font-weight: 500; }
+[data-design="schlicht"] .chart-card .cc-big b { font-weight: 450; }
+/* „Workout starten"-Fenster: hervorgehobene Einträge ohne Kasten */
+[data-design="schlicht"] .list-item:is(.am-featured, .am-solo) { border: 0 !important; border-bottom: 1px solid var(--border) !important; border-radius: 0; background: transparent; min-height: 56px; margin-top: 0; }
 
 /* ---------- Tag & Nacht ----------
    Der Himmel (#sky, in index.html) liegt fest hinter allem; js/sky.js setzt die Farben und Positionen als --sk-*, --sun-*,
@@ -498,6 +571,8 @@ h1, .topbar-title { text-transform: var(--title-transform); letter-spacing: var(
 :root[data-density="comfy"] .ex-card { margin-bottom: 16px; }
 /* Plakat: Linien bleiben bündig – Dichte ändert nur die Höhe */
 :root[data-density][data-design="plakat"] :is(.card, .stat, .chart-card, .list-item:not(.am-featured):not(.am-solo), .ex-item) { padding-left: 0; padding-right: 0; }
+/* Schlicht: ebenso bündig mit dem Seitenrand */
+:root[data-density][data-design="schlicht"] :is(.card, .stat, .chart-card, .list-item, .ex-item) { padding-left: 0; padding-right: 0; }
 /* Tab-Leiste */
 :root[data-nav="floating"] { --nav-space: calc(var(--nav-h) + env(safe-area-inset-bottom) + 14px); }
 :root[data-nav="floating"] .bottom-nav {

@@ -183,14 +183,27 @@ async function dataFlow(page) {
       hero: `${hs.backgroundColor} ${hs.borderTopWidth} ${hs.borderTopStyle}`,
       navIcon: getComputedStyle(document.querySelector('.bottom-nav .nav-btn svg')).display
     });
+    // auch die anderen Seiten: Karten ohne Fläche und Rahmen, Auswahl als Text mit Linie, keine Symbol-Kästchen
+    const flat = el => { const c = el && getComputedStyle(el); return !!c && c.backgroundColor === 'rgba(0, 0, 0, 0)' && c.borderTopWidth === '0px' && c.boxShadow === 'none'; };
+    UI.trainSub = 'plans'; App.go('training', { instant: true }); App.renderCurrent(); await sleep(300);
+    const segOn = document.querySelector('#tab-training .seg button.active');
+    out.pages = { tpl: flat(document.querySelector('#tab-training .tpl-card')), seg: segOn ? getComputedStyle(segOn).backgroundColor + ' ' + getComputedStyle(segOn).boxShadow : '?' };
+    App.go('more', { instant: true }); await sleep(300);
+    out.pages.liIcon = getComputedStyle(document.querySelector('#tab-more .list-item .li-icon')).display;
+    out.pages.list = getComputedStyle(document.querySelector('#tab-more .list')).backgroundColor;
     setLook('design', 'gymlog'); setLook('theme', 'dark'); App.go('start', { instant: true }); await sleep(300);
     out.back = { d: document.documentElement.dataset.design, cards: document.querySelectorAll('#tab-start .mini-wo').length, recent: document.querySelectorAll('#tab-start .home-workout').length,
       navIcon: getComputedStyle(document.querySelector('.bottom-nav .nav-btn svg')).display };
+    App.go('more', { instant: true }); await sleep(300);
+    out.back.liIcon = getComputedStyle(document.querySelector('#tab-more .list-item .li-icon')).display;
+    App.go('start', { instant: true }); await sleep(200);
     return out; });
   check(sl.d === 'schlicht' && sl.dark === 'rgb(0, 0, 0)' && sl.light === 'rgb(255, 255, 255)' && sl.rows >= 3 && sl.stacked && !sl.icons && sl.recent > 0 && !sl.cards
     && sl.hero === 'rgba(0, 0, 0, 0) 1px solid' && sl.navIcon === 'none',
     'Design „Schlicht": Schwarz & Weiß, Kennzahlen untereinander ohne Symbole, letzte Workouts als Liste, Aktion als Text mit Linie, Tabs ohne Symbole', JSON.stringify(sl));
-  check(sl.back.d === 'gymlog' && sl.back.cards > 0 && !sl.back.recent && sl.back.navIcon !== 'none', 'Zurück zu Trainio: Startseite und Tab-Leiste wieder wie vorher', JSON.stringify(sl.back));
+  check(sl.pages.tpl && /^rgba\(0, 0, 0, 0\) .*inset/.test(sl.pages.seg) && sl.pages.liIcon === 'none' && sl.pages.list === 'rgba(0, 0, 0, 0)',
+    'Design „Schlicht" auch auf den anderen Seiten: Karten ohne Fläche, Auswahl als Text mit Linie, keine Symbol-Kästchen', JSON.stringify(sl.pages));
+  check(sl.back.d === 'gymlog' && sl.back.cards > 0 && !sl.back.recent && sl.back.navIcon !== 'none' && sl.back.liIcon !== 'none', 'Zurück zu Trainio: Startseite und Tab-Leiste wieder wie vorher', JSON.stringify(sl.back));
   await page.evaluate(() => App.go('progress'));
   await pause(page, 600);
   const logged = await appErrors(page);
