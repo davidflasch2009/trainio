@@ -157,7 +157,9 @@ const Store = (() => {
   // App geht in den Hintergrund (iOS beendet sie dort evtl.) → sofort sichern statt erst nach 300 ms –
   // aber nie, bevor die gespeicherten Daten geladen sind (sonst würden sie mit einem leeren Stand überschrieben)
   let loaded = false;
-  document.addEventListener('visibilitychange', () => { if (document.hidden && loaded && localChange) writeLocal(); });
+  function saveBeforeLeaving() { if (loaded && localChange) writeLocal(); }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) saveBeforeLeaving(); });
+  window.addEventListener('pagehide', saveBeforeLeaving);
   // Ein anderer Tab hat gespeichert → dessen Stand sofort übernehmen (Fotos liegen gemeinsam in IndexedDB)
   window.addEventListener('storage', e => {
     if (!loaded || e.key !== STAMP || e.newValue === stamp) return;
@@ -316,7 +318,7 @@ const Store = (() => {
     return () => listeners.get(coll).delete(cb);
   }
   function settings() {
-    return settingsCache || (settingsCache = { ...DEFAULT_SETTINGS, ...(data.meta.settings || {}) });
+    return settingsCache || (settingsCache = { ...DEFAULT_SETTINGS, ...(data.meta.settings || {}), design: DEFAULT_SETTINGS.design });
   }
   function saveSettings(patch) {
     const next = { ...settings(), ...patch };

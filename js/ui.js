@@ -658,7 +658,7 @@ function confetti(o = {}) {
   const ctx = c.getContext('2d');
   ctx.scale(dpr, dpr);
   // Fokus ist schwarz-weiß – auch das Konfetti
-  const colors = o.colors || (S().design === 'fokus' ? ['#ffffff', '#000000', '#8e8e8e', '#d6d6d6', '#4a4a4a'] : [cssVar('--accent'), '#ffffff', '#ffb020', '#5aa9ff', '#ff6fae']);
+  const colors = o.colors || ['#ffffff', '#000000', '#8e8e8e', '#d6d6d6', '#4a4a4a'];
   const parts = Array.from({ length: o.n || 130 }, () => ({
     x: (o.x != null ? o.x : W / 2) + (Math.random() - .5) * 60, y: o.y != null ? o.y : H * .32, vx: (Math.random() - .5) * 15, vy: -Math.random() * 13 - 4,
     s: Math.random() * 6 + 4, r: Math.random() * 6, vr: (Math.random() - .5) * .35, c: colors[Math.random() * colors.length | 0]
@@ -699,73 +699,26 @@ const WakeLock = (() => {
   return { request, release };
 })();
 
-/* ---------- Darstellung: Designs × Hell/Dunkel, Akzent, Feinschliff ---------- */
+/* ---------- Darstellung und Farbschema ---------- */
 const GF = 'https://fonts.googleapis.com/css2?display=swap&family=';
-const DESIGN_FONTS = {
-  // Trainio: Zahlen und Überschriften in einer leicht schmalen Sportschrift (Trikotnummern), Text bleibt Systemschrift
-  gymlog: GF + 'Saira+Semi+Condensed:wght@500;600;700',
-  // Plakat nutzt Helvetica Neue (iPhone/Mac); Archivo nur, wo sie fehlt
-  plakat: GF + 'Archivo:wght@400;500;600;700',
-  // Tag & Nacht: Fraunces mit weichen Rundungen (SOFT 100) für Titel und große Zahlen
-  sky: GF + 'Fraunces:opsz,wght,SOFT@9..144,400..700,100'
-};
 const USER_FONTS = { rounded: GF + 'Nunito:wght@400;600;700;800;900', condensed: GF + 'Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600;700' };
-/* surf = Kartenfarbe je Modus (für die Kontrast-Berechnung eigener Akzentfarben).
-   phased: kein Hell/Dunkel zum Auswählen – das Design folgt der Tageszeit (js/sky.js), surf dann je Phase */
-const DESIGNS = [
-  { id: 'gymlog', name: 'Trainio', desc: 'Nachtblau & Kreide wie ein Vereinstrikot, Gold für Rekorde, feine Nadelstreifen', surf: { dark: '#151b2a', light: '#ffffff' } },
-  { id: 'glass', name: 'Liquid Glass', desc: 'Glas, Unschärfe & Licht – wie iOS 26', nav: 'floating', surf: { dark: '#25273b', light: '#f6f7fb' } },
-  { id: 'pure', name: 'Pure', desc: 'Reines Schwarz & Weiß, klare Flächen, Akzent nur wo nötig', surf: { dark: '#161618', light: '#f5f5f7' } },
-  { id: 'plakat', name: 'Plakat', desc: 'Schweizer Sportplakat: Raster, große Grotesk-Zahlen, Schwarz-Weiß & Signalrot', nav: 'classic', surf: { dark: '#0b0b0b', light: '#ffffff' } },
-  { id: 'fokus', name: 'Fokus', desc: 'Schwarz-weiß und ruhig – im Workout tritt alles außer der aktuellen Übung zurück', nav: 'classic', surf: { dark: '#0e0e0e', light: '#ffffff' } },
-  { id: 'sky', name: 'Tag & Nacht', desc: 'Der Himmel als Hintergrund: Dämmerung, Tag, Sonnenuntergang & Nacht – wechselt von selbst mit dem Sonnenstand', nav: 'floating', phased: true,
-    surf: { dawn: '#f6eff4', day: '#f2f8fe', dusk: '#2e1b31', night: '#121a30', light: '#f2f8fe', dark: '#121a30' } }
-];
-const designOf = id => DESIGNS.find(d => d.id === id) || DESIGNS[0];
-const ACCENTS = [['#39ff88', 'Neon'], ['#a3e635', 'Lime'], ['#10b981', 'Smaragd'], ['#14b8a6', 'Türkis'], ['#06b6d4', 'Cyan'], ['#0a84ff', 'Blau'],
-  ['#6366f1', 'Indigo'], ['#8b5cf6', 'Violett'], ['#ec4899', 'Pink'], ['#ef4444', 'Rot'], ['#f97316', 'Orange'], ['#facc15', 'Gelb']];
-const WALLS = [['aurora', 'Aurora'], ['ocean', 'Ozean'], ['sunset', 'Abendrot'], ['forest', 'Wald'], ['graphite', 'Graphit'], ['accent', 'Akzent']];
-
-/* Farb-Mathematik (WCAG-Kontrast) */
-const Color = {
-  rgb(h) { h = String(h).replace('#', ''); if (h.length === 3) h = h.split('').map(c => c + c).join(''); const n = parseInt(h.slice(0, 6), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; },
-  hex(a) { return '#' + a.map(v => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, '0')).join(''); },
-  lum(c) { const a = Color.rgb(c).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * a[0] + .7152 * a[1] + .0722 * a[2]; },
-  contrast(a, b) { const x = Color.lum(a), y = Color.lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); },
-  mix(a, b, t) { const A = Color.rgb(a), B = Color.rgb(b); return Color.hex(A.map((v, i) => v + (B[i] - v) * t)); },
-  valid: h => /^#[0-9a-f]{6}$/i.test(String(h || ''))
-};
-/** Eigene Akzentfarbe → komplettes Token-Set, Text-Variante mit Kontrast ≥ 4,5 */
-function accentCss(hex, mode, surf) {
-  const toward = mode === 'dark' ? '#ffffff' : '#000000';
-  let text = hex;
-  for (let t = .06; Color.contrast(text, surf) < 4.5 && t <= 1; t += .06) text = Color.mix(hex, toward, t);
-  const ink = Color.contrast('#ffffff', hex) >= Color.contrast('#0b0d10', hex) ? '#ffffff' : '#0b0d10';
-  const [r, g, b] = Color.rgb(hex);
-  return `--accent:${hex};--accent-text:${text};--accent-ink:${ink};--btn-ink:${ink};--btn-bg:${hex};--btn-fg:${ink};--accent-soft:rgba(${r},${g},${b},${mode === 'dark' ? .16 : .13});--accent-dim:${Color.mix(hex, surf, .42)};`;
-}
-
 function resolvedTheme() {
-  if (S().design === 'sky') return Sky.theme();
   const t = S().theme;
   if (t === 'system') return matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
   if (t === 'time') { const h = new Date().getHours(); return h >= 19 || h < 7 ? 'dark' : 'light'; }
   return t === 'light' ? 'light' : 'dark';
 }
 function lookAttrs(s = S()) {
-  const D = designOf(s.design);
   return {
-    'data-design': D.id,
-    'data-phase': D.phased ? Sky.phase() : null,
+    'data-design': DEFAULT_SETTINGS.design,
     'data-radius': s.radius && s.radius !== 'auto' ? s.radius : null,
     'data-font': s.font && s.font !== 'auto' ? s.font : null,
     'data-text': s.textSize && s.textSize !== 'm' ? s.textSize : null,
     'data-density': s.density && s.density !== 'normal' ? s.density : null,
     'data-contrast': s.contrast ? 'high' : null,
-    'data-nav': s.navStyle && s.navStyle !== 'auto' ? s.navStyle : (D.nav || 'classic'),
+    'data-nav': s.navStyle && s.navStyle !== 'auto' ? s.navStyle : 'classic',
     'data-navlabels': s.navLabels === false ? 'off' : null,
-    'data-motion': s.motion && s.motion !== 'full' ? s.motion : null,
-    'data-wall': D.id === 'glass' ? (s.wall || 'aurora') : null
+    'data-motion': s.motion && s.motion !== 'full' ? s.motion : null
   };
 }
 const _fontLinks = new Set();
@@ -778,55 +731,20 @@ function ensureFont(href) {
   document.head.appendChild(l);
 }
 let _lookSig = '';
-/** Kartenfarbe des Designs im aktuellen Modus bzw. in der aktuellen Phase (Tag & Nacht) */
-const lookSurf = D => D.surf[D.phased ? Sky.phase() : resolvedTheme()];
-/** Hintergrund- und Akzentfarbe, wie sie gerade zu sehen sind (aufgelöst) → [bg, fg] oder null, solange die Styles fehlen */
-function launchColors() {
-  const probe = document.createElement('i');
-  probe.style.cssText = 'position:absolute;visibility:hidden;color:var(--accent-text);background-color:var(--bg)';
-  document.body.appendChild(probe);
-  const cs = getComputedStyle(probe), fg = cs.color, bodyBg = getComputedStyle(document.body).backgroundColor;
-  const bg = /^rgba?\(\d+, \d+, \d+\)$/.test(bodyBg) ? bodyBg : cs.backgroundColor;
-  probe.remove();
-  const solid = c => /^rgb\(\d+, \d+, \d+\)$/.test(c);
-  return solid(bg) && solid(fg) && cssVar('--accent-text') ? [bg, fg] : null;
-}
 /** Alle Darstellungs-Einstellungen auf <html> anwenden → true, wenn sich sichtbar etwas geändert hat */
 function applyTheme() {
   const s = S();
   const root = document.documentElement;
   const mode = resolvedTheme();
-  const D = designOf(s.design);
   const attrs = lookAttrs(s);
   root.dataset.theme = mode;
   for (const [k, v] of Object.entries(attrs)) { if (v == null) root.removeAttribute(k); else root.setAttribute(k, v); }
-  const accent = Color.valid(s.accent) ? s.accent : '';
-  const blur = { off: '0px', light: '12px', normal: '22px', strong: '36px' }[s.glassBlur] || '22px';
-  root.style.cssText = (accent ? accentCss(accent, mode, lookSurf(D)) : '') + (D.id === 'glass' ? `--glass-blur:${blur};` : '');
-  Sky.sync(D.id === 'sky');
-  const fonts = [DESIGN_FONTS[D.id], USER_FONTS[s.font]].filter(Boolean);
-  fonts.forEach(ensureFont);
+  ensureFont(USER_FONTS[s.font]);
   const meta = $('meta[name="theme-color"]');
-  if (meta) { const bg = cssVar('--bg'); meta.setAttribute('content', /^#/.test(bg) ? bg : (mode === 'light' ? '#f3f5f8' : '#0b0d10')); }
-  // Farben für den Ladebildschirm (Startskript in index.html): Hintergrund und Akzent des Designs, je Modus bzw. Phase.
-  // Gemessen wird nur der aktuelle Modus; die anderen bleiben aus früheren Starts, solange Design und Farbe gleich sind.
-  const launchKey = D.phased ? Sky.phase() : mode, launchSig = [D.id, accent, s.contrast ? 1 : 0, attrs['data-wall'] || ''].join('|');
-  let launch = {};
-  try { const old = JSON.parse(localStorage.getItem(LS.look) || 'null'); if (old?.launchSig === launchSig && old.launch) launch = old.launch; } catch (e) {}
-  const launchNow = launchColors();
-  if (launchNow) launch = { ...launch, [launchKey]: launchNow };
-  // auch nach dem Laden der Styles: Ladebildschirm behält bis zum Ausblenden exakt diese Farben
-  if (launchNow) { root.style.setProperty('--launch-bg', launchNow[0]); root.style.setProperty('--launch-fg', launchNow[1]); }
+  if (meta) meta.content = mode === 'light' ? '#ffffff' : '#000000';
   try {
     localStorage.setItem(LS.theme, s.theme);
-    localStorage.setItem(LS.look, JSON.stringify({
-      launch, launchSig,
-      theme: s.theme, attrs,
-      // je Modus – bei Tag & Nacht zusätzlich je Phase; sky = Phasen-Grenzen von heute (Minuten) fürs Startskript
-      accent: accent ? Object.fromEntries((D.phased ? [...Sky.PHASES, 'light', 'dark'] : ['light', 'dark']).map(k => [k, accentCss(accent, Sky.THEME[k] || k, D.surf[k])])) : null,
-      sky: D.phased ? Sky.bounds() : null,
-      extra: D.id === 'glass' ? `--glass-blur:${blur};` : ''
-    }));
+    localStorage.setItem(LS.look, JSON.stringify({ theme: s.theme, attrs }));
   } catch (e) {}
   const sig = [mode, JSON.stringify(attrs), root.style.cssText].join('|');
   const changed = sig !== _lookSig;
@@ -864,23 +782,8 @@ const followTheme = () => { if (resolvedTheme() !== document.documentElement.dat
 (mq => { const f = () => { if (S().theme === 'system') followTheme(); }; if (mq.addEventListener) mq.addEventListener('change', f); else if (mq.addListener) mq.addListener(f); })(matchMedia('(prefers-color-scheme: light)'));
 setInterval(() => { if (S().theme === 'time') followTheme(); }, 60000);
 
-/* Mini-Vorschau eines Designs (liest nur dessen Tokens) */
-function designPreview(id, mode) {
-  return `<div class="tp" data-design="${id}" data-theme="${mode}" aria-hidden="true">
-    <div class="tp-title">Trainio</div>
-    <div class="tp-card"><div class="tp-line"></div><div class="tp-line s"></div>
-      <div class="tp-row"><span class="tp-dot on"></span><span class="tp-dot"></span><span class="tp-btn"></span></div></div>
-    <span class="tp-mode">${mode === 'dark' ? '☾' : '☀'}</span></div>`;
-}
-/* Tag & Nacht: vier kleine Himmel statt Hell/Dunkel – Sonne bzw. Mond, eine Karte, ein Knopf */
-const skyPreview = ph => `<div class="tp" data-design="sky" data-phase="${ph}" data-theme="${Sky.THEME[ph]}" aria-hidden="true">
-    <i class="tp-orb"></i><div class="tp-card"><div class="tp-line"></div><div class="tp-row"><span class="tp-btn"></span></div></div></div>`;
-const designPair = id => designOf(id).phased ? `<div class="dt-pair four">${Sky.PHASES.map(skyPreview).join('')}</div>`
-  : `<div class="dt-pair">${designPreview(id, 'light')}${designPreview(id, 'dark')}</div>`;
-const THEME_LABEL = { dark: 'Dunkel', light: 'Hell', system: 'System', time: 'Nach Uhrzeit' };
-
 const stackLine = (title, sub, control) => `<div class="set-line stack"><div class="sl-main"><div class="sl-title">${title}</div>${sub ? `<div class="sl-sub">${sub}</div>` : ''}</div>${control}</div>`;
-const LOOK_KEYS = ['design', 'theme', 'accent', 'wall', 'glassBlur', 'radius', 'font', 'textSize', 'density', 'contrast', 'navStyle', 'navLabels', 'startTab', 'motion', 'haptics', 'confetti', 'homeStats', 'homeRecent', 'homeHeart'];
+const LOOK_KEYS = ['theme', 'radius', 'font', 'textSize', 'density', 'contrast', 'navStyle', 'navLabels', 'startTab', 'motion', 'haptics', 'confetti', 'homeStats', 'homeRecent', 'homeHeart'];
 function setLook(k, v) {
   if (k === 'homeRecent') v = +v;
   switchLook(() => Store.saveSettings({ [k]: v }));

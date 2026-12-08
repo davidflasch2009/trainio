@@ -17,9 +17,9 @@ async function kleintextFlow(page) {
     App.go('start', { instant: true });
   });
   await pause(page, 400);
-  const start = await page.evaluate(() => { const t = document.querySelector('#tab-start').innerText; const mw = (document.querySelector('#tab-start .mw-stats') || {}).innerText || '';
+  const start = await page.evaluate(() => { const t = document.querySelector('#tab-start').innerText; const mw = (document.querySelector('#tab-start .home-workout') || {}).innerText || '';
     return { seit: /seit \w+\.? \d{4}/.test(t), plan: [...document.querySelectorAll('#tab-start .stat-sub')].some(e => e.textContent.includes('K-Plan')), mw }; });
-  check(!start.seit && !start.plan && /min/.test(start.mw) && !/Sätze|RPE/.test(start.mw), 'Startseite: kein „seit …“, kein Planname, Workout-Zeile nur Dauer und Volumen', JSON.stringify(start));
+  check(!start.seit && !start.plan && /K-Push/.test(start.mw) && !/Sätze|RPE/.test(start.mw), 'Startseite: kein „seit …“, kein Planname, Workout-Zeile mit Namen und Datum', JSON.stringify(start));
   await page.evaluate(() => { UI.trainSub = 'plans'; App.go('training', { instant: true }); });
   await pause(page, 300);
   const pl = await page.evaluate(() => ({ tage: /\d Trainingstage/.test(document.querySelector('#tab-training').innerText), ex: !!document.querySelector('#tab-training .tpl-ex') }));

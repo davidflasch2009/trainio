@@ -229,7 +229,7 @@ const Motion = (() => {
   /* ---------- Antippen fühlbar: Knöpfe, Karten und Listen geben nach und federn zurück ----------
      Wie bei iOS erst nach einem Wimpernschlag – wer losscrollt, sieht nichts zucken. Ein schneller Tipp ist trotzdem
      kurz sichtbar. Setzt .pressed (statt :active, das auf dem iPhone sofort und auch beim Scrollen greift). */
-  const PRESSABLE = '.btn, .btn-icon, .chip, .seg button, .set-num, .link-btn, .hint-chip, .ws-item, .fc-pill, .reg-item, .sync-pill, .uni-chip, .rpe-chips button, .stepper button, .nav-btn, .side-btn, .exs-add, .exc-head, .set-fill, .ex-goal, .set-check, button.list-item, .list-item.clickable, .ex-item, .card.clickable, .stat.clickable, .mini-wo, .fab, .banner, .swatch, .design-tile, .icon-tile, .wall-tile, .tile-tog, .cal button';
+  const PRESSABLE = '.btn, .btn-icon, .chip, .seg button, .set-num, .link-btn, .hint-chip, .ws-item, .fc-pill, .reg-item, .sync-pill, .uni-chip, .rpe-chips button, .stepper button, .nav-btn, .side-btn, .exs-add, .exc-head, .set-fill, .ex-goal, .set-check, button.list-item, .list-item.clickable, .ex-item, .card.clickable, .stat.clickable, .mini-wo, .fab, .banner, .icon-tile, .tile-tog, .cal button';
   (() => {
     let pend = null, el = null, timer = 0, x0 = 0, y0 = 0, since = 0;
     const press = n => { el = n; since = performance.now(); n.classList.add('pressed'); };

@@ -203,17 +203,17 @@ async function befundeFlow(page) {
 
   // T02 + T04: Ruhepuls allein zählt als Gasteingabe; Abmelden entfernt den Profilnamen, das Design bleibt
   const out = await page.evaluate(async () => {
-    Store.saveSettings({ displayName: 'QA offline', birthYear: 1990, design: 'pure' });
+    Store.saveSettings({ displayName: 'QA offline', birthYear: 1990, theme: 'light' });
     Store.detach();
     await new Promise(r => setTimeout(r, 400));
     const s = JSON.parse(localStorage.getItem(LS.settings) || '{}');
     Store.put('heart', 'qa_rhr', { date: isoDate(), rhr: 63, rhrM: 'tap', updatedAt: Date.now() });
     const heartOnly = Store.hasUserData();
-    return { name: S().displayName, by: S().birthYear, design: S().design, lsName: s.displayName, heartOnly };
+    return { name: S().displayName, by: S().birthYear, theme: S().theme, lsName: s.displayName, heartOnly };
   });
-  check(out.name === '' && out.by === null && out.lsName === '' && out.design === 'pure', 'T04: nach dem Abmelden ist der Profilname vom Gerät entfernt, das Design bleibt', JSON.stringify(out));
+  check(out.name === '' && out.by === null && out.lsName === '' && out.theme === 'light', 'T04: nach dem Abmelden ist der Profilname vom Gerät entfernt, das Design bleibt', JSON.stringify(out));
   check(out.heartOnly, 'T02: ein gespeicherter Ruhepuls allein löst die Übernahme-Rückfrage aus', JSON.stringify(out));
-  await page.evaluate(() => Store.saveSettings({ design: 'gymlog' }));
+  await page.evaluate(() => Store.saveSettings({ theme: 'dark' }));
   check(!page.errors.length, 'keine JavaScript-Fehler bei den Befund-Prüfungen', page.errors.join(' | '));
   const logged = await appErrors(page);
   check(!logged.length, 'Fehlerprotokoll bleibt leer', logged.join(' | '));

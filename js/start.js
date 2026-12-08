@@ -13,41 +13,27 @@ Views.start = {
     const t = todayDN();
     const cw = weekStartDN(t);
     const volNow = Analytics.volumeBetween(cw, t);
-    // Vorwoche bis zum gleichen Tag – heute erst, wenn heute ein Workout gespeichert ist
-    const volPrev = Analytics.volumeBetween(cw - 7, cw - 7 + (Analytics.cmpEnd() - cw));
     const next = Analytics.nextPlanDay();
     const w = Workout.cur();
-    const dots = Array.from({ length: 7 }, (_, i) => `<i class="${st.days.has(cw + i) ? 'on' : ''} ${cw + i === t ? 'today' : ''}" title="${WD_SHORT[dowOfDN(cw + i)]}"></i>`).join('');
-    const nRecent = S().homeRecent ?? 3;
+    const nRecent = S().homeRecent ?? 1;
     const recent = nRecent ? ix.rows.slice(-nRecent).reverse() : [];
     el.innerHTML = `
       <div class="start-date">${esc(new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }))}</div>
-      ${S().design === 'sky' ? Sky.startLine() : ''}
       ${w ? `<button class="card clickable mt-16" data-act="go" data-tab="training" style="width:100%;text-align:left;border-color:var(--accent-dim)">
           <div class="row"><span class="badge accent"><span class="pulse" style="width:8px;height:8px;border-radius:50%;background:currentColor;animation:pulse 1.4s infinite"></span> Live</span><span class="grow"></span><span class="wo-timer" data-tick="wo">${fmtClock((Date.now() - w.startedAt) / 1000)}</span></div>
           <h3 class="mt-8">${esc(w.name)}</h3>
         </button>` : ''}
       ${S().homeStats === false ? '' : `<div class="stat-grid mt-16">${homeTileKeys().map(k => ({
         streak: `<div class="stat">
-          <div class="stat-label">${icon('flame')} Streak ${infoBtn('Aufeinanderfolgende Wochen mit mindestens einem Workout. Die Punkte zeigen deine Trainingstage dieser Woche.')}</div>
-          <div class="stat-value">${st.cur}<small>${st.cur === 1 ? 'Woche' : 'Wochen'}</small></div>
-          <div class="week-dots">${dots}</div>
+          <div class="stat-label">Streak</div>
+          <div class="stat-value">${st.cur} ${st.cur === 1 ? 'Woche' : 'Wochen'}</div>
         </div>`,
-        volume: `<div class="stat">
-          <div class="stat-label">${icon('bolt')} Volumen ${infoBtn('Wiederholungen × Gewicht aller Sätze dieser Woche. Vergleich: Vorwoche bis zum gleichen Tag.')}</div>
-          <div class="stat-value">${fmtTon(volNow)}</div>
-          <div class="stat-sub">diese Woche ${deltaHtml(volNow, volPrev)}</div>
-        </div>`,
-        workouts: `<div class="stat">
-          <div class="stat-label">${icon('trophy')} Workouts</div>
-          <div class="stat-value">${ix.rows.length}</div>
-          ${ix.rows.length ? '' : '<div class="stat-sub">Leg los!</div>'}
-        </div>`,
-        score: scoreTile(ix, t),
-        next: k !== 'next' ? '' : `<button class="stat clickable" data-act="startNext" style="text-align:left;color:inherit;font:inherit;cursor:pointer">
-          <div class="stat-label">${icon('calendar')} ${next ? whenLabel(next) : 'Nächstes Training'}</div>
-          <div class="stat-value" style="font-size:19px">${next ? esc(next.day.name) : '–'}</div>
-          ${next ? '' : `<div class="stat-sub ellipsis">${activePlan() ? 'Keine Tage geplant' : 'Plan erstellen →'}</div>`}
+        volume: `<div class="stat"><div class="stat-label">Volumen diese Woche</div><div class="stat-value">${fmtTon(volNow)}</div></div>`,
+        workouts: `<div class="stat"><div class="stat-label">Workouts</div><div class="stat-value">${ix.rows.length}</div></div>`,
+        score: k === 'score' ? scoreTile(ix, t) : '',
+        next: k !== 'next' ? '' : `<button class="stat clickable" data-act="startNext">
+          <div class="stat-label">${icon('calendar')} Nächstes Training</div>
+          <div class="stat-value">${next ? esc(next.day.name) : activePlan() ? 'Keine Tage geplant' : 'Plan erstellen'}</div>
         </button>`
       })[k] || moreTile(k, ix, t, cw)).join('')}</div>`}
       <div class="mt-16">
@@ -57,7 +43,7 @@ Views.start = {
       ${Heart.startCard()}
       ${goalsCard()}
       ${nRecent ? `<div class="section-head"><h2>Letzte Workouts</h2>${ix.rows.length ? `<button class="link-btn" data-act="showHistory">Alle anzeigen</button>` : ''}</div>
-      ${recent.length ? `<div class="col">${recent.map(miniWorkoutCard).join('')}</div>`
+      ${recent.length ? `<div class="col">${recent.map(r => `<button class="home-workout" data-act="openWorkout" data-id="${esc(r.id)}"><span>${esc(r.name)}</span><time datetime="${esc(r.date)}">${fmtDate(r.date, { day: '2-digit', month: 'short' })}</time></button>`).join('')}</div>`
         : `<div class="card">${emptyState('dumbbell', 'Noch keine Workouts', 'Starte dein erstes Training – oder importiere deine Arrow-History unter Mehr → Daten.', F('f_arrow') ? `<button class="btn btn-secondary" data-act="openArrow">${icon('upload')} Arrow-Import</button>` : '')}</div>`}` : ''}
     `;
   }
@@ -66,12 +52,12 @@ Views.start = {
    [Schlüssel, Name, Beschreibung, nur wenn …] – die ersten vier sind der Standard */
 const HOME_TILES = [
   ['streak', 'Streak', 'Wochen am Stück mit Training'],
-  ['volume', 'Volumen', 'Diese Woche, Vergleich mit der Vorwoche'],
+  ['volume', 'Volumen', 'Gesamtvolumen dieser Woche'],
   ['workouts', 'Workouts', 'Alle bisher'],
   ['next', 'Nächstes Training', 'Aus deinem Plan – antippen startet'],
   ['score', 'Ø Score', 'Workout-Score der letzten 4 Wochen', () => F('f_score')],
-  ['sets', 'Sätze', 'Diese Woche, Vergleich mit der Vorwoche'],
-  ['time', 'Trainingszeit', 'Diese Woche, Vergleich mit der Vorwoche'],
+  ['sets', 'Sätze', 'Gesamtvolumen dieser Woche'],
+  ['time', 'Trainingszeit', 'Gesamtvolumen dieser Woche'],
   ['month', 'Workouts im Monat', 'Vergleich mit dem Vormonat'],
   ['last', 'Letztes Workout', 'Wann und wie lange – antippen öffnet es'],
   ['consistency', 'Konsistenz', 'Wochenziel erreicht in den letzten 8 Wochen'],
@@ -268,7 +254,7 @@ function goalsCard() {
     </button>`;
   }).join('');
   return `<div class="section-head"><h2>Ziele</h2><button class="link-btn" data-act="kgoalEdit">${icon('plus').replace('<svg', '<svg width="15" height="15" style="vertical-align:-2px"')} Ziel</button></div>
-    ${gs.length ? `<div class="card" style="padding-top:4px;padding-bottom:4px">${rows}</div>` : `<button class="card clickable" data-act="kgoalEdit" style="width:100%;text-align:left;color:inherit;font:inherit"><div class="bold">${icon('target').replace('<svg', '<svg width="18" height="18" style="vertical-align:-3px;margin-right:6px"')}Kraftziel setzen</div></button>`}`;
+    ${gs.length ? `<div class="card" style="padding-top:4px;padding-bottom:4px">${rows}</div>` : `<button class="card clickable" data-act="kgoalEdit" style="width:100%;text-align:left;color:inherit;font:inherit"><div class="bold">Kraftziel setzen</div></button>`}`;
 }
 Actions.kgoalEdit = async el => {
   const old = el && el.dataset && el.dataset.id ? goalsList().find(g => g.id === el.dataset.id) : null;

@@ -15,18 +15,16 @@ async function schmalFlow(page) {
     const out = [];
     const views = [['training', () => { UI.trainSub = 'plans'; App.go('training', { instant: true }); }], ['verlauf', () => { UI.trainSub = 'history'; App.go('training', { instant: true }); }],
       ['fortschritt', () => { UI.progSub = 'overview'; App.go('progress', { instant: true }); }], ['start', () => App.go('start', { instant: true })], ['mehr', () => App.go('more', { instant: true })]];
-    for (const d of DESIGNS) {
-      for (const m of d.phased ? ['dark'] : ['light', 'dark']) {
-        Store.saveSettings({ motion: 'off', design: d.id, theme: m, textSize: 'xl', density: 'comfy', contrast: true });
-        applyTheme();
-        for (const [name, go] of views) {
-          go(); await wait(160);
-          const v = document.querySelector('#view'), vw = document.documentElement.clientWidth;
-          if (document.documentElement.scrollWidth > vw || v.scrollWidth > v.clientWidth + 1) out.push(`${d.id}·${m} ${name}: ${v.scrollWidth}/${v.clientWidth}`);
-        }
+    for (const m of ['light', 'dark']) {
+      Store.saveSettings({ motion: 'off', theme: m, textSize: 'xl', density: 'comfy', contrast: true });
+      applyTheme();
+      for (const [name, go] of views) {
+        go(); await wait(160);
+        const v = document.querySelector('#view'), vw = document.documentElement.clientWidth;
+        if (document.documentElement.scrollWidth > vw || v.scrollWidth > v.clientWidth + 1) out.push(`${m} ${name}: ${v.scrollWidth}/${v.clientWidth}`);
       }
     }
-    Store.saveSettings({ textSize: 'm', density: 'normal', contrast: false, design: 'gymlog' });
+    Store.saveSettings({ textSize: 'm', density: 'normal', contrast: false });
     applyTheme();
     return out;
   });

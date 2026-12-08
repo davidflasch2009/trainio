@@ -73,30 +73,26 @@ module.exports = async function zeitraum(page) {
   const errors = await page.evaluate(() => {
     const root = document.documentElement;
     const results = [];
-    for (const design of DESIGNS) {
-      for (const mode of design.phased ? Sky.PHASES : ['light', 'dark']) {
-        root.dataset.design = design.id;
-        root.dataset.theme = design.phased ? Sky.THEME[mode] : mode;
-        if (design.phased) root.dataset.phase = mode;
-        Views.progress.render(document.querySelector('#tab-progress'));
-        const bar = document.querySelector('.prog-controls');
-        const active = bar.querySelector('[aria-selected="true"]');
-        const box = bar.getBoundingClientRect(), tab = active.getBoundingClientRect();
-        const sheet = document.querySelector('.modal-wrap:not(.closing) .modal-body');
-        const presets = sheet.querySelector('.period-presets');
-        const rows = [...presets.querySelectorAll('button')].map(b => b.offsetTop);
-        if (sheet.scrollWidth > sheet.clientWidth || presets.scrollWidth > presets.clientWidth + 1 || rows.some(y => y !== rows[0])) {
-          results.push(design.id + '/' + mode + ': Zeitraumfenster');
-        }
-        if (getComputedStyle(bar).borderBottomWidth !== '1px' || getComputedStyle(bar).borderTopWidth !== '0px'
-          || getComputedStyle(active, '::after').height !== '3px' || active.dataset.v !== 'body'
-          || tab.left < box.left - 1 || tab.right > box.right + 1 || bar.scrollWidth > bar.clientWidth
-          || bar.querySelector('[data-act="unitSet"]')) results.push(design.id + '/' + mode);
+    for (const mode of ['light', 'dark']) {
+      root.dataset.theme = mode;
+      Views.progress.render(document.querySelector('#tab-progress'));
+      const bar = document.querySelector('.prog-controls');
+      const active = bar.querySelector('[aria-selected="true"]');
+      const box = bar.getBoundingClientRect(), tab = active.getBoundingClientRect();
+      const sheet = document.querySelector('.modal-wrap:not(.closing) .modal-body');
+      const presets = sheet.querySelector('.period-presets');
+      const rows = [...presets.querySelectorAll('button')].map(b => b.offsetTop);
+      if (sheet.scrollWidth > sheet.clientWidth || presets.scrollWidth > presets.clientWidth + 1 || rows.some(y => y !== rows[0])) {
+        results.push(mode + ': Zeitraumfenster');
       }
+      if (getComputedStyle(bar).borderBottomWidth !== '1px' || getComputedStyle(bar).borderTopWidth !== '0px'
+        || getComputedStyle(active, '::after').height !== '3px' || active.dataset.v !== 'body'
+        || tab.left < box.left - 1 || tab.right > box.right + 1 || bar.scrollWidth > bar.clientWidth
+        || bar.querySelector('[data-act="unitSet"]')) results.push(mode);
     }
     return results;
   });
-  check(!errors.length, 'Alle Designs und Himmelsphasen bei 320 px: aktiver Tab sichtbar, Linie unter der Auswahl', errors.join(', '));
+  check(!errors.length, 'Hell und Dunkel bei 320 px: aktiver Tab sichtbar, Linie unter der Auswahl', errors.join(', '));
   await dialog.getByRole('button', { name: 'Schließen' }).click();
   await page.evaluate(() => { UI.period = 'ph:geloescht'; App.renderCurrent(); });
   check((await period.innerText()).includes('Alles') && await page.evaluate(() => Analytics.range().all),

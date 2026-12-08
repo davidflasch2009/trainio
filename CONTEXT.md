@@ -5,28 +5,13 @@ Workout-Tracker für das Krafttraining (mit Cardio und Herz-Werten) als PWA. Die
 ## Aussehen
 
 **Design**:
-Eine wählbare Gesamt-Gestaltung unter Darstellung → Design mit eigenem, unverwechselbarem Charakter (Form, Schrift, Material, Bewegung – nicht nur Farbe).
-_Avoid_: Theme, Skin, Stil
+Die gemeinsame Schwarz-Weiß-Gestaltung mit Textaktionen und eingerückten Trennlinien.
 
 **Modus**:
-Hell, Dunkel oder Automatisch – die Helligkeits-Variante eines Designs.
-_Avoid_: Theme, Farbschema
-
-**Markenzeichen**:
-Ein eigenes Verhalten, das nur ein Design hat – etwa das Spotlight im Workout bei Fokus.
-_Avoid_: Signature, Spezial-Feature
-
-**Basis**:
-Die gemeinsame Gestaltung, auf der alle Designs aufsetzen: Komponenten, Raster, Abstände, Schriftgrößen, Diagramm-Stil.
-_Avoid_: Grundlayout, Designsystem
-
-**Akzentfarbe**:
-Die Signalfarbe für Aktionen und Hervorhebungen innerhalb eines Designs.
-_Avoid_: Primärfarbe, Hauptfarbe
+Hell oder Dunkel, fest gewählt oder automatisch nach System oder Uhrzeit.
 
 **Feinanpassung**:
-Die Unterseite ganz am Ende der Darstellung, in der man die Vorgaben eines Designs (Ecken, Schrift, Dichte, Tab-Leiste, eigene Akzentfarbe) übersteuert – für jedes Design einzeln.
-_Avoid_: Experten-Einstellungen, Erweitert, Feinschliff
+Die Einstellungen für Schrift, Textgröße, Ecken, Dichte und Kontrast unter Mehr → Darstellung.
 
 ## Auswertung
 

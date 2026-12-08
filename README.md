@@ -56,15 +56,15 @@ Verlauf in Fortschritt → Übersicht („Workout-Score“).
 ## Workout teilen
 
 Der Teilen-Knopf (beim Abschluss und im Workout-Detail) erstellt ein **Bild im Story-Format 9:16**
-(1080 × 1920) im eigenen Design – Farben, Akzent und Schrift des gewählten Themes.
-Liquid Glass zeigt zum Beispiel den Aurora-Hintergrund. Darauf: Name, Datum, Score-Ring (bei 100 in Gold),
+(1080 × 1920) im aktuellen Farbschema.
+Darauf: Name, Datum, Score-Ring (bei 100 in Gold),
 Dauer, Volumen, Sätze, PRs und je Übung der beste Satz – PRs mit Pokal. Bei vielen Übungen wird der Ring
 kleiner; was nicht passt, steht als „+ N weitere“. In der Vorschau: **Bild teilen** (Teilen-Menü, dort auch
 „Bild sichern“) bzw. **Bild speichern**, wo der Browser keine Bilder teilen kann, oder **Als Text** (wie bisher).
 
 ## App-Start
 
-Während die App lädt, macht eine kleine Strichfigur Klimmzüge. Mit reduzierter oder ausgeschalteter Bewegung steht sie still. Der Ladebildschirm hat den Hintergrund deines Designs, die Figur die Akzentfarbe – so gibt es beim Erscheinen der App keinen Farbsprung. Die Farben merkt sich die App beim Start je Hell/Dunkel bzw. Tageszeit (Tag & Nacht); beim allerersten Start ist er schlicht dunkel oder hell. Sobald die lokale Ansicht bereit ist, verschwindet sie. Nach vollständiger Offline-Installation öffnet Trainio die gespeicherte Startseite direkt, auch bei schwacher Verbindung.
+Während die App lädt, macht eine kleine Strichfigur Klimmzüge. Mit reduzierter oder ausgeschalteter Bewegung steht sie still. Der Ladebildschirm hat den Hintergrund deines Designs, die Figur die Akzentfarbe – so gibt es beim Erscheinen der App keinen Farbsprung. Das Farbschema gilt bereits beim Öffnen. Sobald die lokale Ansicht bereit ist, verschwindet sie. Nach vollständiger Offline-Installation öffnet Trainio die gespeicherte Startseite direkt, auch bei schwacher Verbindung.
 
 ## Meldungen
 
@@ -104,7 +104,7 @@ Ruhig wie iOS. Alle Animationen folgen **Mehr → Darstellung → Animationen** 
   ein kurzes Tippen (Satz abhaken, Stepper, Schalter in den Einstellungen). Abschaltbar über „Vibration“.
 - **Details** (Workout aus Startseite/Verlauf, Übung) kommen als Fenster von unten. **Workout starten** zoomt ins
   Workout, **Beenden** wieder heraus.
-- **Design wechseln:** Alles stellt sich in einem Schritt um (keine halb umgefärbten Flächen).
+- **Farbschema wechseln:** Alles stellt sich in einem Schritt um (keine halb umgefärbten Flächen).
 - **Scrollen:** Am Anfang und Ende gibt die Seite wie bei iOS etwas nach; die Fortschritt-Leiste haftet genau dort,
   wo sie steht.
 - **Wischen zwischen Bereichen:** Im Fortschritt (Übersicht, Kraft, Volumen …) und im Training (Pläne, Verlauf)
@@ -122,58 +122,24 @@ Ruhig wie iOS. Alle Animationen folgen **Mehr → Darstellung → Animationen** 
 - **Workout-Abschluss:** Abzeichen springt, Haken zeichnet sich, die Werte-Kacheln erscheinen nacheinander, neue PRs
   mit Glanz.
 
-## Designs & Darstellung
+## Darstellung
 
-Unter **Mehr → Darstellung** gibt es 6 Designs, jedes in **Hell und Dunkel**
-(oder automatisch nach System / Uhrzeit) – nur „Tag & Nacht“ wechselt von selbst mit dem Sonnenstand:
+Trainio nutzt ein schlichtes Schwarz-Weiß-Design. Unter **Mehr → Darstellung → Farbschema** lässt sich Hell, Dunkel, System oder Uhrzeit wählen. Frühere Designs und eigene Akzentfarben werden automatisch durch das neue Erscheinungsbild ersetzt.
 
-| Design | Look |
-| --- | --- |
-| Trainio | Nachtblau & Kreide wie ein Vereinstrikot, Gold für Rekorde, feine doppelte Nadelstreifen; Zahlen in einer schmalen Sportschrift (Standard) |
-| Liquid Glass | Glas-Material mit Unschärfe & Wallpaper, wie iOS 26 |
-| Pure | Reines Schwarz & Weiß, Systemschrift, Buttons schwarz/weiß, Akzent nur wo nötig |
-| Plakat | Schweizer Sportplakat: strenges Raster, große Grotesk-Zahlen (Helvetica Neue auf iPhone/Mac, sonst Archivo), Schwarz-Weiß & Signalrot. Linien statt Karten, eckig, keine Schatten, keine Verläufe; Auswahl schwarz, Rot nur für Aktionen. Auch das Teilen-Bild im Plakat-Stil. Ecken, Akzentfarbe, Schrift, Dichte, Kontrast und Tab-Leiste lassen sich trotzdem frei einstellen |
-| Fokus | Schwarz-weiß und ruhig: nur Schwarz, Weiß und Grau (auch Knöpfe, Diagramme und Konfetti), Systemschrift, keine Effekte – Farbe tragen nur Signale wie Rot/Grün für schlechter/besser und Fehler. Im Workout **Spotlight**: nur die aktuelle Übung ist voll da (die anderen treten zurück, antippen holt sie nach vorn), der nächste offene Satz hat eine feine Linie, erledigte Sätze sind gedimmt |
-| Tag & Nacht | Der Himmel als Hintergrund, in vier Phasen: **Dämmerung** (Lavendel & Pfirsich), **Tag** (Himmelblau, Sonnengelb), **Sonnenuntergang** (Violett & Orange, dunkel) und **Nacht** (Nachtblau, Mondsilber, Sterne). Siehe unten |
+Auf der Startseite stehen die Kennzahlen untereinander. Ein Kalender kennzeichnet das nächste Training, das Play-Symbol startet ein Workout und das Plus öffnet die Zielauswahl. Standardmäßig erscheint die jüngste Einheit. **Alle anzeigen** öffnet den Verlauf.
 
-**Tag & Nacht** im Detail:
-- **Wechselt von selbst** mit dem echten Sonnenstand: Sonnenauf- und -untergang werden aus Datum und Zeitzone
-  berechnet (ohne Standort-Abfrage; z. B. Europe/Vienna → Wien). Dämmerung ab 45 min vor Sonnenaufgang, Tag ab
-  60 min danach, Sonnenuntergang ab 50 min vor dem Untergang, Nacht ab 45 min danach. Hell/Dunkel ergibt sich daraus –
-  statt „Modus“ zeigt die Darstellung deshalb **Tageszeit**: ein Farbband über 24 Stunden mit „jetzt“-Markierung,
-  die vier Phasen mit Uhrzeit, Sonnenauf-/-untergang und Mondphase.
-- **Der Himmel wandert fließend** mit der Uhrzeit: Farbverlauf, Sonne auf ihrem Tagesbogen (im Winter flacher),
-  Mond mit **echter Mondphase**, funkelnde Sterne und gelegentlich eine Sternschnuppe, ziehende Wolken und Berge am
-  Horizont, hinter denen die Sonne untergeht. Jede Himmelsfarbe wird so weit aufgehellt bzw. abgedunkelt, dass Text
-  darauf immer lesbar bleibt (oben mindestens 7:1).
-- Phasenwechsel ohne Neustart (jede Minute und beim Zurückkehren in die App, sanft überblendet – nicht mitten in
-  einer Eingabe). **Zeitraffer** unter Darstellung → Tageszeit: ein ganzer Tag in 12 Sekunden.
-- Weich & rund: Milchglas-Karten, schwebende Tab-Leiste, Titel und große Zahlen in der weichen Fraunces,
-  auf der Startseite der nächste Sonnenauf- oder -untergang. Auch das Teilen-Bild zeigt den Himmel von jetzt.
-- Ecken, Akzentfarbe, Schrift, Dichte, Kontrast und Tab-Leiste lassen sich wie überall frei einstellen.
+Schrift, Textgröße, Dichte, Kontrast, Navigation und Bewegung lassen sich weiterhin anpassen.
 
-Wer vorher eines der entfernten Designs (Lernio, Mono, Brutal, Soft, Neon, Terminal, Paper, Iron, Carbon) genutzt
-hat, landet automatisch bei Trainio.
-
-Dazu einstellbar: Akzentfarbe (12 Vorgaben oder eigene Farbe – Kontrast wird automatisch
-angepasst), Glas-Hintergrund & Unschärfe, Ecken, Schrift, Textgröße, Dichte, hoher Kontrast,
-Tab-Leiste (klassisch/schwebend, mit/ohne Beschriftung), Start-Tab, Animationen, Vibration,
-Konfetti und Inhalte der Startseite. Diese Einstellungen gelten in jedem Design – auch dort, wo das Design selbst
-etwas vorgibt (z. B. „Ecken: Rund“ im eckigen Plakat).
-**Lesbarkeit:** Jeder Text erreicht in allen Designs und Modi mindestens den WCAG-Kontrast 4,5:1, auch blasse
-Nebeninfos und Haupt-Buttons. Auf 320 px schmalen Displays mit Text XL ragt nichts über den Rand, und Dialoge
-lassen sich vollständig mit der Tastatur bedienen: Fokus im Dialog, Escape schließt zuerst nur die offene Auswahl.
-
-**Startseite** (Mehr → Darstellung → Startseite): Statistik-Kacheln frei wählen und sortieren (je zwei nebeneinander,
-beliebig viele), die Karte „Herz diese Woche“ ein-/ausblenden und die Zahl der letzten Workouts. 17 Kacheln:
-- **Training:** Streak, Volumen, Sätze und Trainingszeit (diese Woche, Vergleich mit der Vorwoche bis zum gleichen Tag),
+**Startseite** (Mehr → Darstellung → Startseite): Kennzahlen frei wählen und sortieren (untereinander,
+beliebig viele), die Karte „Herz diese Woche“ ein-/ausblenden und die Zahl der letzten Workouts. 17 Kennzahlen:
+- **Training:** Streak, Volumen, Sätze und Trainingszeit (diese Woche),
   Workouts gesamt, Workouts im Monat (mit Vormonat), Letztes Workout (antippen öffnet es), Nächstes Training
   (antippen startet), Konsistenz (Wochenziel erreicht in den letzten 8 Wochen), Ø Score.
 - **Kraft & Körper:** PRs der letzten 30 Tage, **Kraft einer Übung** (geschätztes 1RM einer frei wählbaren Übung,
   Veränderung in 4 Wochen – Übung über „Übung“ in der Auswahl ändern), Körpergewicht (Veränderung in 4 Wochen).
 - **Cardio & Herz:** Cardio-Minuten der Woche, Ruhepuls (antippen = messen), VO2max mit Einordnung, Herz-Woche
   (Herz-Plan: Einheiten, Zone 2, hart).
-Kacheln mit Ziel springen beim Antippen in den passenden Fortschritt-Bereich.
+Kennzahlen mit Detailansicht springen beim Antippen in den passenden Fortschritt-Bereich.
 
 ## Workout-Ansicht
 
@@ -228,7 +194,7 @@ Kacheln mit Ziel springen beim Antippen in den passenden Fortschritt-Bereich.
     die Tastatur nach „Abhaken“ (nächste Übung), gleitet die Leiste gleich mit nach unten.
   - Bewegung wie auf dem iPhone: Die Tastatur federt herein wie die Fenster der App, Seite und Pausen-Leiste gleiten
     im selben Takt mit, Tasten leuchten sofort beim Antippen auf, bei ± rollt die Zahl, und „Weiter“ blendet weich
-    zu „Abhaken“ über. Bei „Animationen: Reduziert/Aus“ entsprechend ruhiger. Passt sich jedem Design an.
+    zu „Abhaken“ über. Bei „Animationen: Reduziert/Aus“ entsprechend ruhiger.
   - Ausschalten: **Mehr → Workout → Eigene Zahlentastatur**. Am Computer (Maus) gibt es sie nicht.
 - **Letztes Mal als Platzhalter**: Was du beim letzten Mal pro Satz gemacht hast, steht grau in den
   Feldern (nicht als Text, keine zusätzliche „Letztes Mal“-Zeile). Der Pfeil-Knopf neben dem Satz übernimmt die
@@ -358,8 +324,7 @@ umstellen. Darunter die Konto-Karte und die Gruppen – jede öffnet sich als ei
 „‹ Mehr" oben, die Zurück-Taste/-Geste oder erneutes Tippen auf „Mehr"; beim Wechsel auf einen anderen Tab
 schließt sich die Gruppe und die Suche wird geleert). Aufgeräumt: Erklärungen stehen nicht als Text unter den
 Einstellungen, sondern im **(i)** neben dem Titel – überall **höchstens 2 kurze Sätze** (auch in Fenstern wie Herz-Plan, Phase oder Aufwärmsätze) – die Suche
-findet sie trotzdem. Sichtbar bleiben nur echte Infos wie aktuelle Werte, Zeiten oder Zustände; Design-Kacheln zeigen
-nur Vorschau und Namen, Menüs nur ihre Titel:
+findet sie trotzdem. Sichtbar bleiben nur echte Infos wie aktuelle Werte, Zeiten oder Zustände. Menüs zeigen ihre Titel.
 
 | Gruppe | Inhalt |
 | --- | --- |
@@ -367,7 +332,7 @@ nur Vorschau und Namen, Menüs nur ihre Titel:
 | Training | aktiver Plan, Wochenziel, Wochenstart, **Herz-Plan**, Ruhepuls messen, Einheit, Gewichts-Inkrement, Stange, Scheiben, Aufwärmsätze, **1RM-Formel** (Epley/Brzycki/Mittelwert – wirkt auf Diagramme, PRs und Score), **Zeitraum im Fortschritt** (4W … Alles oder eine Phase – bei jedem Öffnen des Fortschritts ausgewählt; gelöschte Phase → Alles) |
 | Workout | Vorausfüllen, Letztes Mal, RPE-Spalte, **eigene Zahlentastatur**, **nächsten Satz vorbelegen**, **Standard-Sätze/-Wdh. für neue Übungen**, Ansicht, Zuklappen, Scrollen, Bildschirm an, **Nachfrage beim Beenden** (immer / bei offenen Sätzen / nie) |
 | Pause & Timer | Standard-Pause, **Pausen-Timer** an/aus (startet nach jedem Satz), Benachrichtigung, Ton, **Pausen-Ton** (Piep/Doppelton/Gong/Glocke, Probehören), **Vorwarnung** (5/10/15 s), **Pause nach Aufwärmsätzen**, **Pause vor einem Drop-Satz** |
-| Darstellung | Vorschau, Design, Modus, Akzentfarbe, Glas-Hintergrund, Ecken, Schrift, Textgröße, Dichte, Kontrast, Tab-Leiste, Animationen, Startseite, **App-Icon**, **Startseiten-Kacheln** (17 zur Auswahl, Reihenfolge), Karte „Herz diese Woche“ an/aus |
+| Darstellung | Farbschema, Ecken, Schrift, Textgröße, Dichte, Kontrast, Tab-Leiste, Animationen, Startseite, **App-Icon**, **Startseiten-Kacheln** (17 zur Auswahl, Reihenfolge), Karte „Herz diese Woche“ an/aus |
 | Meldungen | Hinweise oben ein-/ausschalten: Bestätigungen (Standard aus), Workout-Ablauf, PRs & Ziele, Verbindung & Sync, App-Updates |
 | Tabs & Funktionen | Tabs, Körper-Tab, Auswertungen (inkl. **Workout-Score**) und Workout-Funktionen ein-/ausschalten |
 | Daten | Arrow-Import, Gewicht importieren, Rückgängig, Export CSV/PDF, Backup, Restore, Alle Daten löschen |
@@ -385,7 +350,7 @@ einem Tag fragt die App beim Antippen, welches geöffnet werden soll.
 
 Übungen-Tab und Übungs-Auswahl filtern nach **Muskelgruppe** (Brust, Rücken, Schultern, Arme, Beine, Core,
 Cardio) statt nach Push/Pull/Legs – das passt zu jedem Plan. Es zählt der Hauptmuskel (erster Eintrag),
-z. B. steht Enges Bankdrücken unter Arme. Design und App-Icon in **Darstellung** sind Reihen zum Seitwärts-Wischen.
+z. B. steht Enges Bankdrücken unter Arme. Die App-Icons unter **Darstellung** lassen sich seitwärts durchblättern.
 
 ## Tabs ein-/ausblenden
 
@@ -460,7 +425,7 @@ bzw. gestrichelt und zählt nicht in Durchschnittslinien – so sieht eine halbe
 
 - **Übersicht**: Streak, Workouts gesamt, **Wochenvergleich** und **Monatsrückblick** (jeweils bis zum gleichen
   Tag der Vorperiode; der heutige Tag zählt erst, wenn heute ein Workout gespeichert ist – vorher wird bis
-  gestern verglichen, auch bei der Volumen-Kachel auf der Startseite), Trainingstage im Monat, Push/Pull/Legs, PR-Angriff, aktive PRs, letzte 7 Tage,
+  gestern verglichen), Trainingstage im Monat, Push/Pull/Legs, PR-Angriff, aktive PRs, letzte 7 Tage,
   Jahres-Kalender; darunter immer sichtbar „Mehr Stats" (Lieblings-Übung, Workout-Dauer, Sätze pro Workout,
   PRs pro Monat, Rekord-Workout, Gesamt bewegt, Erste-Hilfe-Ampel) und die Meilensteine.
 - **Wenig Kleintext:** Unter Zahlen steht nur, was man zum Verstehen braucht. Erklärungen (z. B. bis wann
@@ -524,19 +489,18 @@ bzw. gestrichelt und zählt nicht in Durchschnittslinien – so sieht eine halbe
 | Datei | Zweck |
 | --- | --- |
 | `index.html` | Grundgerüst; lädt CSS + Skripte (Reihenfolge wichtig) |
-| `css/tokens.css` | Design-Tokens: Farben, Schrift, Maße – Grundwerte und je Design |
+| `css/tokens.css` | Grundfarben für Hell und Dunkel, Schriften und Maße |
 | `css/base.css` | Basis und App-Layout (Tab-Leiste mobil, Seitenleiste ab 900 px) |
 | `css/components.css` | Komponenten: Karten, Knöpfe, Listen, Menüs, Toasts, Pausen-Leiste … |
 | `css/screens.css` | Ansichten: Start, Training, Workout, Übungen, Fortschritt, Verlauf, Mehr |
-| `css/designs.css` | Design-Materialien je Design, Nutzer-Feinanpassung, Design-Auswahl |
+| `css/designs.css` | Schwarz-Weiß-Darstellung, Startseite und Feinanpassungen |
 | `css/motion.css` | Bewegung: Rückmeldung bei Berührung, Seitenwechsel, Sheets |
 | `css/heart-keypad.css` | Herz & Ausdauer, eigene Zahlentastatur im Workout |
 | `js/config.js` | Firebase-Konfiguration |
 | `js/core.js` | Konstanten, App-Version, Hilfsfunktionen |
 | `js/seeds.js` | Übungs-Bibliothek (Seed-Daten) |
 | `js/store.js` | Datenspeicher (lokal + Firestore) und Google-Anmeldung |
-| `js/ui.js` | UI-Kern: Toasts, Dialoge, Navigation, Designs |
-| `js/sky.js` | Design „Tag & Nacht“: Sonnenstand, Phasen, Himmel (Sonne, Mond, Sterne), Zeitraffer |
+| `js/ui.js` | UI-Kern: Toasts, Dialoge, Navigation und Darstellungsmodus |
 | `js/analytics.js` | Übungs-Helfer, Auswertungen, Rekorde |
 | `js/workout.js` | Workout-Engine (aktives Workout) |
 | `js/start.js` | Start-Tab (Dashboard, Kacheln, Workout starten) und Ziele pro Übung |
@@ -693,11 +657,11 @@ jeweils ohne Datenverlust.
 Prüft Syntax, Versionen und App-Icons und klickt die App im Browser durch (Handy- und Desktop-Größe):
 alle Tabs, Workout starten, Satz abhaken, Pausen-Timer, Scheibenrechner, Workout speichern mit Score, Fortschritt,
 Verlauf, Übungssuche, alle Einstellungs-Gruppen, Zurück-Wischen, Neuladen mit laufendem Workout, Datenwege
-(Backup/Restore, Arrow-Import, Gewichts-CSV), Design-Wechsel bei gezeichneten Diagrammen, Herz & Ausdauer
+(Backup/Restore, Arrow-Import, Gewichts-CSV), Wechsel zwischen Hell und Dunkel bei gezeichneten Diagrammen, Herz & Ausdauer
 (Ruhepuls tippen/eintragen, VO2max-Schätzung, Herz-Plan, Intensität, Intervall-Timer bis zum Eintrag) und Form-Fix
 (Score neutral, PRs neu, Kraft ab dem Fix). Außerdem alle 18 Befunde aus dem Prüfbericht zu 1.33.8: zwei Tabs
 gleichzeitig, Gastübernahme mit Ruhepuls, Abmelden, alternative Übungsnamen, umbenannte Plan-Workouts,
-Cardio-PDF, Tastatur (Fokus bleibt im Dialog, Escape, Reiter mit Pfeiltasten), Kontrast aller 14 Designzustände
+Cardio-PDF, Tastatur (Fokus bleibt im Dialog, Escape, Reiter mit Pfeiltasten), Kontrast in Hell und Dunkel
 (Text ≥ 4,5:1), 320 px breite Displays mit Text XL, Körper-Eingaben, 1RM-Formel und Fotovergleich. Die eigene
 Zahlentastatur wird per Touch durchgespielt: Tippen, Komma-Regeln, ±, Weiter → Abhaken → nächster Satz, fehlendes
 Gewicht, Links/Rechts, Cardio-Dauer, Tipp daneben, Fokus-Ansicht, Ausschalten und volle Animationen (Feld bleibt

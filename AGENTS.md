@@ -9,7 +9,7 @@ Kommunikation, UI-Texte und Kommentare auf Deutsch.
   Gültigkeitsbereich (keine Module, kein `import`). Eine Datei darf beim **Laden** nur nutzen, was in früheren Dateien
   steht; in Funktionen (beim Rendern, Klicken …) ist alles erreichbar. Funktions-Hoisting gilt nur innerhalb einer Datei.
 - **Schichten** (in Ladereihenfolge): `config`, `core` (Hilfen, Einstellungen, Speicher-Schlüssel) → `seeds`, `store`
-  (Daten, Sync) → `ui`, `sky`, `motion` (Bausteine, Darstellung, Bewegung) → `analytics`, `workout` (Berechnungen,
+  (Daten, Sync) → `ui`, `motion` (Bausteine, Darstellung, Bewegung) → `analytics`, `workout` (Berechnungen,
   Workout-Zustand) → Ansichten: `start`, `training`, `history`, `workout-ui`/`-actions`/`-summary`, `keypad`,
   `exercises`, `charts`, `body-map`, `progress*`, `heart`, `more`, `import` → `boot` (Start der App).
 - **Styles**: `css/*.css` in der Reihenfolge aus `index.html` – spätere Regeln gewinnen. Tokens zuerst, Designs und

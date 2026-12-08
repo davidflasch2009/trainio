@@ -299,10 +299,9 @@ function shareBest(en) {
 async function shareImage(wo) {
   const W = 1080, H = 1920, P = 80, root = document.documentElement, cs = getComputedStyle(root);
   const v = k => cs.getPropertyValue(k).trim();
-  const design = root.dataset.design, dark = root.dataset.theme === 'dark';
   const C = { bg: v('--bg'), surf: v('--surface'), surf3: v('--surface-3'), border: v('--border'), text: v('--text'), dim: v('--text-dim'), faint: v('--text-faint'), accent: v('--accent'), acc: v('--accent-text'), gold: v('--gold-text') || '#f6bb2a' };
   const FN = { body: v('--font') || 'system-ui, sans-serif', disp: v('--font-display') || v('--font') || 'system-ui, sans-serif', num: v('--font-num') || v('--font') || 'system-ui, sans-serif' };
-  const fwx = v('--fw-x') || '700', upper = v('--title-transform') === 'uppercase', rsv = parseFloat(v('--rs')), rs = Number.isFinite(rsv) ? rsv : 1;
+  const fwx = v('--fw-x') || '700', upper = v('--title-transform') === 'uppercase';
   // Web-Schriften des gewählten Designs vor dem Zeichnen laden
   await Promise.race([Promise.all(['400', '600', fwx].flatMap(w => [FN.body, FN.disp, FN.num].map(f => document.fonts.load(`${w} 60px ${f}`).catch(() => {})))), new Promise(r => setTimeout(r, 1500))]);
   const logo = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = iconSrc('icon-192.png'); });
@@ -311,8 +310,6 @@ async function shareImage(wo) {
   const prIds = new Set(id ? Analytics.cur().prEvents.filter(p => p.wid === id).map(p => p.exId) : []);
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d');
-  const withA = (col, a) => { const m = /^rgba?\(([^)]+)\)/.exec(col); if (m) { const [r, g, b] = m[1].split(',').map(n => parseFloat(n)); return `rgba(${r},${g},${b},${a})`; } if (Color.valid(col)) { const [r, g, b] = Color.rgb(col); return `rgba(${r},${g},${b},${a})`; } return col; };
-  const glow = (cx, cy, r, col, a) => { const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, withA(col, a)); g.addColorStop(1, withA(col, 0)); x.fillStyle = g; x.fillRect(0, 0, W, H); };
   const rr = (X, Y, w, h, r) => { x.beginPath(); if (x.roundRect) x.roundRect(X, Y, w, h, r); else { x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); } };
   const font = (w, px, fam) => { x.font = `${w} ${px}px ${fam}`; };
   const fit = (t, max) => { if (x.measureText(t).width <= max) return t; while (t.length > 1 && x.measureText(t + '…').width > max) t = t.slice(0, -1); return t.trimEnd() + '…'; };
@@ -325,21 +322,7 @@ async function shareImage(wo) {
     x.restore();
   };
 
-  // Hintergrund: Design-Farbe mit weichem Licht – Glass mit Aurora, Carbon mit Karbon-Muster, Paper mit Körnung
   x.fillStyle = C.bg; x.fillRect(0, 0, W, H);
-  if (design === 'sky') Sky.drawShare(x, W, H);   // Tag & Nacht: der Himmel von jetzt mit Sonne bzw. Mond und Bergen
-  else if (design === 'glass') {
-    (dark ? [[80, 120, 900, '#3a60ff', .38], [1040, 260, 760, '#a840c8', .26], [960, 1780, 900, '#10a0aa', .26], [40, 1860, 900, '#6440f0', .28]]
-      : [[80, 120, 900, '#76b0ff', .55], [1040, 260, 760, '#ffa0cd', .5], [960, 1780, 900, '#96e8d0', .5], [40, 1860, 900, '#c4acff', .55]]).forEach(([cx, cy, r, col, a]) => glow(cx, cy, r, col, a));
-  } else if (design === 'fokus') {
-    // Fokus: schlicht – nur die Hintergrundfarbe
-  } else if (design === 'plakat') {
-    // Plakat: kein Leuchten – ein roter Block oben links und eine kräftige Linie wie auf einem Sportplakat
-    x.fillStyle = C.accent; x.fillRect(0, 0, W, 28);
-  } else {
-    glow(W * .12, H * .06, 980, C.accent, dark ? .2 : .1);
-    glow(W * .95, H * .92, 1100, C.accent, dark ? .13 : .07);
-  }
 
   // Kopf: Logo, App-Name, Datum
   x.textBaseline = 'alphabetic';
@@ -365,7 +348,7 @@ async function shareImage(wo) {
   // Platz vorab planen: passen alle Übungen, wird übriger Raum gleichmäßig auf die Abstände verteilt
   const items = (wo.entries || []).map(en => ({ en, b: shareBest(en) })).filter(i => i.b);
   const dense = items.length > 5;   // viele Übungen: alles etwas kompakter
-  const gap = 20, th = dense ? 140 : 164, tr = Math.round(26 * rs);
+  const gap = 20, th = dense ? 140 : 164;
   const foot = H - 150, rowH = dense ? 84 : 90, pad = 34, headH = 62, rTop = dense ? 40 : 60, rBot = dense ? 50 : 70;
   // Ring wird kleiner, damit bis zu 8 Übungen Platz haben
   const want = items.length ? pad * 2 + headH + Math.min(8, items.length) * rowH : 0;
@@ -380,11 +363,11 @@ async function shareImage(wo) {
   // Score-Ring (bei 100 in Gold)
   if (sc) {
     const cx = W / 2, cy = y + rTop + R, perfect = sc.score >= 100, k = R / 170;
-    x.lineCap = design === 'plakat' ? 'butt' : 'round'; x.lineWidth = Math.round(32 * Math.max(.8, k));
+    x.lineCap = 'round'; x.lineWidth = Math.round(32 * Math.max(.8, k));
     x.strokeStyle = C.surf3; x.beginPath(); x.arc(cx, cy, R, 0, Math.PI * 2); x.stroke();
     let arcCol = C.accent;
     if (perfect) { const g = x.createLinearGradient(cx - R, cy - R, cx + R, cy + R); g.addColorStop(0, '#ffe9a8'); g.addColorStop(.45, '#f6bb2a'); g.addColorStop(1, '#d38800'); arcCol = g; }
-    x.save(); if (design !== 'plakat' && design !== 'fokus') { x.shadowColor = withA(perfect ? '#f6bb2a' : C.accent, .55); x.shadowBlur = 34; }
+    x.save();
     x.strokeStyle = arcCol; x.beginPath(); x.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(.005, sc.score / 100)); x.stroke(); x.restore();
     x.textAlign = 'center'; x.fillStyle = perfect ? C.gold : C.text;
     font(fwx, Math.round(150 * k), FN.num); x.fillText(String(sc.score), cx, cy + 54 * k);
@@ -401,42 +384,36 @@ async function shareImage(wo) {
   const tw = (W - 2 * P - gap * (tiles.length - 1)) / tiles.length;
   tiles.forEach(([l, val], i) => {
     const tx = P + i * (tw + gap);
-    if (design === 'plakat') { x.fillStyle = C.text; x.fillRect(tx, y, tw, 5); }
-    else { rr(tx, y, tw, th, tr); x.fillStyle = C.surf; x.fill(); }
-    if (design !== 'pure' && design !== 'glass' && design !== 'plakat') { x.lineWidth = 2; x.strokeStyle = C.border; x.stroke(); }
-    const tpad = design === 'plakat' ? 0 : 24;
-    x.textAlign = 'left'; font(design === 'plakat' ? '700' : '600', 27, FN.body); x.fillStyle = C.dim; x.fillText(upper || design === 'plakat' ? l.toUpperCase() : l, tx + tpad, y + th * .32);
-    x.fillStyle = l === 'PRs' && +val > 0 ? C.acc : C.text; shrink(val, fwx, design === 'plakat' ? 58 : 50, FN.num, tw - 2 * tpad - (tpad ? 0 : 8)); x.fillText(val, tx + tpad, y + th * .76);
+    x.fillStyle = C.border; x.fillRect(tx, y, tw, 5);
+    x.textAlign = 'left'; font('600', 27, FN.body); x.fillStyle = C.dim; x.fillText(upper ? l.toUpperCase() : l, tx, y + th * .32);
+    x.fillStyle = l === 'PRs' && +val > 0 ? C.acc : C.text; shrink(val, fwx, 50, FN.num, tw - 8); x.fillText(val, tx, y + th * .76);
   });
   y += th + 40 + extra;
 
   // Übungen: bester Satz je Übung, PRs mit Pokal; was nicht passt → „+ N weitere“
   if (items.length) {
-    const li = design === 'plakat' ? 0 : 36;   // Einrückung der Liste (Plakat: bündig)
-    if (design === 'plakat') { x.fillStyle = C.text; x.fillRect(P, y, W - 2 * P, 5); }
-    else { rr(P, y, W - 2 * P, listH, Math.round(32 * rs)); x.fillStyle = C.surf; x.fill(); }
-    if (design !== 'pure' && design !== 'glass' && design !== 'plakat') { x.lineWidth = 2; x.strokeStyle = C.border; x.stroke(); }
+    x.fillStyle = C.border; x.fillRect(P, y, W - 2 * P, 5);
     let ry = y + pad;
     x.textAlign = 'left'; font('700', 27, FN.body); spacing('4px'); x.fillStyle = C.faint;
-    x.fillText('ÜBUNGEN', P + li, ry + 34); spacing('0px');
-    x.textAlign = 'right'; font('600', 27, FN.body); x.fillText(`${items.length} ${items.length === 1 ? 'Übung' : 'Übungen'}`, W - P - li, ry + 34);
+    x.fillText('ÜBUNGEN', P, ry + 34); spacing('0px');
+    x.textAlign = 'right'; font('600', 27, FN.body); x.fillText(`${items.length} ${items.length === 1 ? 'Übung' : 'Übungen'}`, W - P, ry + 34);
     ry += headH;
     shown.forEach(({ en, b }, i) => {
-      if (i) { x.fillStyle = C.border; x.fillRect(P + li, ry, W - 2 * P - 2 * li, 2); }
+      if (i) { x.fillStyle = C.border; x.fillRect(P, ry, W - 2 * P, 2); }
       const pr = prIds.has(en.exerciseId);
       x.textAlign = 'right'; font(fwx, 38, FN.num); const bw = Math.min(x.measureText(b.best).width, 420);
-      x.fillStyle = pr ? C.acc : C.text; x.fillText(fit(b.best, 420), W - P - li, ry + rowH * .62);
-      if (pr) trophy(W - P - li - bw - 50, ry + rowH * .62 - 32, 36, C.acc);
+      x.fillStyle = pr ? C.acc : C.text; x.fillText(fit(b.best, 420), W - P, ry + rowH * .62);
+      if (pr) trophy(W - P - bw - 50, ry + rowH * .62 - 32, 36, C.acc);
       x.textAlign = 'left'; font('600', 38, FN.body); x.fillStyle = C.text;
-      x.fillText(fit(Ex.entryName(en), W - 2 * P - 2 * li - bw - (pr ? 72 : 30)), P + li, ry + rowH * .49);
-      font('500', 27, FN.body); x.fillStyle = C.dim; x.fillText(b.sub, P + li, ry + rowH * .87);
+      x.fillText(fit(Ex.entryName(en), W - 2 * P - bw - (pr ? 72 : 30)), P, ry + rowH * .49);
+      font('500', 27, FN.body); x.fillStyle = C.dim; x.fillText(b.sub, P, ry + rowH * .87);
       ry += rowH;
     });
-    if (more) { x.fillStyle = C.border; x.fillRect(P + li, ry, W - 2 * P - 2 * li, 2); x.textAlign = 'left'; font('600', 32, FN.body); x.fillStyle = C.dim; x.fillText(`+ ${more} weitere ${more === 1 ? 'Übung' : 'Übungen'}`, P + li, ry + rowH * .62); }
+    if (more) { x.fillStyle = C.border; x.fillRect(P, ry, W - 2 * P, 2); x.textAlign = 'left'; font('600', 32, FN.body); x.fillStyle = C.dim; x.fillText(`+ ${more} weitere ${more === 1 ? 'Übung' : 'Übungen'}`, P, ry + rowH * .62); }
   }
 
   // Fuß: „getrackt mit Trainio“
-  x.textAlign = 'center'; font('600', 30, FN.body); x.fillStyle = design === 'sky' ? C.dim : C.faint;   // Tag & Nacht: über den Bergen
+  x.textAlign = 'center'; font('600', 30, FN.body); x.fillStyle = C.faint;
   x.fillText(`getrackt mit ${APP.name}`, W / 2, H - 82);
   return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('toBlob')), 'image/png'));
 }

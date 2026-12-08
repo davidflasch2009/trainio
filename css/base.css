@@ -90,8 +90,6 @@ svg { flex-shrink: 0; }
   background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 88%, transparent) 0%, color-mix(in srgb, var(--bg) 70%, transparent) 55%, transparent 100%); }
 #sbShade { opacity: 0; transition: opacity .25s; }
 body.is-scrolled #sbShade { opacity: 1; }
-/* Workout-Kopf deckend: Glas-Leiste über der Seitenfarbe, sonst scheinen darunter gescrollte Übungen durch */
-[data-design="glass"] .wo-head { background: linear-gradient(var(--glass-bar), var(--glass-bar)), var(--bg) !important; }
 
 .topbar.empty { position: relative; min-height: 0; height: env(safe-area-inset-top); padding: 0; border-bottom: 0 !important; background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: none !important; }
 .topbar:not(.empty) { min-height: 48px; padding-top: calc(env(safe-area-inset-top) + 6px); padding-bottom: 6px; }
