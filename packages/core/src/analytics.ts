@@ -479,3 +479,11 @@ export function streak(rows: readonly Row[], today: number, start: WeekStart) {
   const inWeek = strength.filter((r) => r.day >= thisWeek);
   return { current, best, thisWeek: inWeek.length, days: new Set(inWeek.map((r) => r.day)) };
 }
+
+export function weekVolume(rows: readonly Row[], today: number, start: WeekStart) {
+  const week = weekStartOf(today, start);
+  const between = (from: number, to: number) =>
+    rows.filter((r) => r.day >= from && r.day <= to).reduce((sum, r) => sum + r.volume, 0);
+  const end = rows.some((r) => r.day === today) ? today : today - 1;
+  return { volume: between(week, today), before: between(week - 7, week - 7 + (end - week)) };
+}
