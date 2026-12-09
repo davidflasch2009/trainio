@@ -365,3 +365,17 @@ export const weightStepKg = (
   exercise.equipment !== "Kurzhantel"
     ? baseKg * 2
     : baseKg;
+
+export function recomputeRecords(
+  index: Index,
+  stored: Iterable<string>,
+  nameOf: (exerciseId: string) => string,
+  now: number,
+) {
+  const puts = [...index.sessions.keys()].flatMap((id) => {
+    const fields = recordOf(index, id, nameOf(id), now);
+    return fields ? [{ id, fields }] : [];
+  });
+  const removes = [...stored].filter((id) => !index.sessions.has(id));
+  return { puts, removes };
+}

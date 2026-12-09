@@ -274,4 +274,6 @@ test("the rest timer can be shortened but not below now", () => {
   expect(restLeft(adjustRest(d, 15, ctx.now), ctx.now)).toBe(105);
   expect(adjustRest(d, -200, ctx.now).rest).toEqual({ endsAt: ctx.now, total: 5 });
   expect(restLeft(startDraft({ name: "Free" }, ctx, null), ctx.now)).toBeNull();
+  expect(restLeft(d, ctx.now - 800)).toBe(90);
+  expect(restLeft(d, ctx.now + 100_000)).toBe(-10);
 });

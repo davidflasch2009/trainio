@@ -14,7 +14,8 @@ const byId = <T extends { id: string }>(list: readonly T[]) => new Map(list.map(
 function build(docs: readonly Doc<Fields>[]) {
   const settingsFields = entriesOf(docs, "meta").find((e) => e.id === settingsId)?.fields;
   const settings = settingsOf(settingsFields);
-  const exercises = entriesOf(docs, "exercises").map((e) => exerciseOf(e.id, e.fields));
+  const exerciseEntries = entriesOf(docs, "exercises");
+  const exercises = exerciseEntries.map((e) => exerciseOf(e.id, e.fields));
   const workoutFields = new Map(entriesOf(docs, "workouts").map((e) => [e.id, e.fields]));
   const workouts = [...workoutFields].flatMap(([id, fields]) => {
     const w = workoutOf(id, fields);
@@ -46,6 +47,7 @@ function build(docs: readonly Doc<Fields>[]) {
     settingsFields: settingsFields ?? {},
     exercises,
     exerciseById: byId(exercises),
+    exerciseFields: new Map(exerciseEntries.map((e) => [e.id, e.fields])),
     workouts,
     workoutFields: workoutFields,
     templates,
@@ -53,6 +55,7 @@ function build(docs: readonly Doc<Fields>[]) {
     plans,
     activePlan: plansById.get(settings.activePlanId) ?? null,
     records: new Map(entriesOf(docs, "prs").map((e) => [e.id, e.fields])),
+    meta,
     index: buildIndex(workouts, meta, settings.e1rmFormula),
     bodyWeights: [...weights].map(([day, kg]) => ({ day, kg })).sort((a, b) => a.day - b.day),
   };
