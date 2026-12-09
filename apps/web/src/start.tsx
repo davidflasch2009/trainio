@@ -1,11 +1,17 @@
-import { streak, weekVolume, workoutScore } from "@trainio/core/analytics";
-import { weekStartOf } from "@trainio/core/dates";
+import { hasScore, streak, weekVolume, workoutScore, type Row } from "@trainio/core/analytics";
+import { dayNumber, formatClock, isoDate, weekday, weekStartOf } from "@trainio/core/dates";
+import type { Draft } from "@trainio/core/draft";
 import type { Format } from "@trainio/core/format";
+import { goalState, goalsOf, type Goal } from "@trainio/core/goals";
 import type { Model } from "@trainio/core/model";
-import { nextPlanDay } from "@trainio/core/templates";
-import { Icon, icons, ScoreRing, t } from "./ui.tsx";
+import { feature } from "@trainio/core/settings";
+import { nextPlanDay, plannedDays } from "@trainio/core/templates";
+import { toUnit } from "@trainio/core/units";
+import type { ReactNode } from "react";
+import { Icon, type IconName } from "./icons.tsx";
+import { Delta, EmptyState, InfoBtn, language, relDays, smallIcon, t } from "./ui.tsx";
 
-const weekdayKeys = [
+const weekdays = [
   "weekday.0",
   "weekday.1",
   "weekday.2",
@@ -14,122 +20,663 @@ const weekdayKeys = [
   "weekday.5",
   "weekday.6",
 ] as const;
+const weekdaysShort = ["wd.0", "wd.1", "wd.2", "wd.3", "wd.4", "wd.5", "wd.6"] as const;
+const months = [
+  "month.0",
+  "month.1",
+  "month.2",
+  "month.3",
+  "month.4",
+  "month.5",
+  "month.6",
+  "month.7",
+  "month.8",
+  "month.9",
+  "month.10",
+  "month.11",
+] as const;
+const tileFeatures: Record<string, string> = {
+  score: "f_score",
+  prs: "f_prs",
+  bw: "f_body",
+  rhr: "f_heart",
+  vo2: "f_heart",
+  heart: "f_heart",
+};
+const tileKinds = [
+  "streak",
+  "volume",
+  "workouts",
+  "next",
+  "score",
+  "sets",
+  "time",
+  "cardio",
+  "month",
+  "last",
+  "consistency",
+  "prs",
+  "lift",
+  "bw",
+];
+const whenLabel = (n: { inDays: number; dow: number }) =>
+  n.inDays === 0
+    ? t("start.today")
+    : n.inDays === 1
+      ? t("start.tomorrow")
+      : t(weekdays[n.dow] ?? "weekday.0");
+const clickable = {
+  textAlign: "left",
+  color: "inherit",
+  font: "inherit",
+  cursor: "pointer",
+} as const;
 
-export function Start({
-  model,
-  today,
-  todayIso,
-  f,
+function Stat({
+  icon,
+  label,
+  value,
+  sub,
+  onClick,
+  valueStyle,
 }: {
+  icon: IconName;
+  label: string;
+  value: ReactNode;
+  sub: ReactNode;
+  onClick?: () => void;
+  valueStyle?: object;
+}) {
+  const body = (
+    <>
+      <div className="stat-label">
+        <Icon name={icon} />
+        {` ${label}`}
+      </div>
+      <div className="stat-value" style={valueStyle}>
+        {value}
+      </div>
+      <div className="stat-sub ellipsis">{sub}</div>
+    </>
+  );
+  return onClick ? (
+    <button className="stat clickable" style={clickable} onClick={onClick}>
+      {body}
+    </button>
+  ) : (
+    <div className="stat">{body}</div>
+  );
+}
+
+function MiniWorkout({ row, f }: { row: Row; f: Format }) {
+  const [, month = 1, day = 1] = row.date.split("-").map(Number);
+  return (
+    <button
+      className="card clickable tight mini-wo"
+      data-act="openWorkout"
+      data-id={row.id}
+      style={{ width: "100%", textAlign: "left", color: "inherit", font: "inherit" }}
+    >
+      <div className="date-box">
+        <b>{day}</b>
+        <span>{t(months[month - 1] ?? "month.0")}</span>
+      </div>
+      <div className="grow">
+        <div className="bold ellipsis">{row.name}</div>
+        <div className="mw-stats">
+          <span>
+            <Icon name="timer" size={13} style={smallIcon} />
+            {` ${f.duration(row.durationSec)}`}
+          </span>
+          {row.sets || !row.cardioSec ? <span>{f.volume(row.volume)}</span> : null}
+          {row.cardioSec || row.cardioKm ? (
+            <span>
+              <Icon name="heart" size={13} style={smallIcon} />
+              {` ${f.duration(row.cardioSec)}`}
+              {row.cardioKm ? ` · ${f.number(row.cardioKm, row.cardioKm < 100 ? 2 : 1)} km` : ""}
+            </span>
+          ) : null}
+        </div>
+      </div>
+      <Icon name="chevR" className="li-chev" />
+    </button>
+  );
+}
+
+function Goals({ model, f }: { model: Model; f: Format }) {
+  const goals = goalsOf(model.settingsFields);
+  const name = (g: Goal) => model.exerciseById.get(g.exerciseId)?.name ?? t("exercise.unknown");
+  const w = (kg: number) => f.weight(kg, 1);
+  return (
+    <>
+      <div className="section-head">
+        <h2>{t("goals.title")}</h2>
+        <button className="link-btn" data-act="kgoalEdit">
+          <Icon name="plus" size={15} style={smallIcon} />
+          {` ${t("goals.add")}`}
+        </button>
+      </div>
+      {goals.length ? (
+        <div className="card" style={{ paddingTop: 4, paddingBottom: 4 }}>
+          {goals.map((g) => {
+            const { current, best, progress, reached } = goalState(g, model.index, model.workouts);
+            const wr = g.type === "wr";
+            const bestText = best
+              ? t("goals.bestSet", { set: `${w(best.weight)} × ${best.reps}` })
+              : "";
+            const right = wr
+              ? `${current ? w(current) : "–"} / ${w(g.kg)} · ${t("goals.reps", { reps: g.reps })}`
+              : `${current ? w(current) : "–"} / ${w(g.kg)} 1RM`;
+            const sub = reached
+              ? [
+                  t("goals.reached") +
+                    (g.reachedAt
+                      ? ` ${t("goals.on", { date: f.day(isoDate(new Date(g.reachedAt)), { day: "2-digit", month: "2-digit", year: "2-digit" }) })}`
+                      : ""),
+                  bestText,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")
+              : current
+                ? `${t("goals.left", { weight: w(g.kg - current) })}${wr ? ` ${t("goals.atReps", { reps: g.reps })}` : ""} · ${bestText} · ${f.number(progress * 100, 0)} %`
+                : wr && (model.index.sessions.get(g.exerciseId) ?? []).length
+                  ? t("goals.noSet", { reps: g.reps })
+                  : t("goals.noSets");
+            return (
+              <button
+                key={g.id}
+                className={`goal-item ${reached ? "reached" : ""}`}
+                data-act="kgoalMenu"
+                data-id={g.id}
+              >
+                <div className="goal-top">
+                  <b>
+                    {reached ? (
+                      <>
+                        <Icon
+                          name="trophy"
+                          size={14}
+                          style={{ ...smallIcon, color: "var(--accent-text)" }}
+                        />
+                        {` ${name(g)}`}
+                      </>
+                    ) : (
+                      name(g)
+                    )}
+                  </b>
+                  <span>{right}</span>
+                </div>
+                <div
+                  className="goal-bar"
+                  style={{ "--p": `${Math.round(progress * 100)}%` } as object}
+                >
+                  <i />
+                </div>
+                <div className="goal-sub">{sub}</div>
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <button
+          className="card clickable"
+          data-act="kgoalEdit"
+          style={{ width: "100%", textAlign: "left", color: "inherit", font: "inherit" }}
+        >
+          <div className="bold">
+            <Icon name="target" size={18} style={{ verticalAlign: "-3px", marginRight: 6 }} />
+            {t("goals.set")}
+          </div>
+        </button>
+      )}
+    </>
+  );
+}
+
+type TileProps = {
+  kind: string;
   model: Model;
   today: number;
-  todayIso: string;
+  now: number;
   f: Format;
-}) {
-  const { index, settings } = model;
+  onTab: (tab: "training" | "progress") => void;
+};
+
+function Tile({ kind, model, today, now, f, onTab }: TileProps) {
+  const { index, settings, settingsFields } = model;
+  const rows = index.rows;
   const week = weekStartOf(today, settings.weekStart);
-  const run = streak(index.rows, today, settings.weekStart);
-  const { volume, before } = weekVolume(index.rows, today, settings.weekStart);
-  const trainedToday = index.rows.some((r) => r.day === today);
+  const run = streak(rows, today, settings.weekStart);
+  const { volume, before } = weekVolume(rows, today, settings.weekStart);
+  const trainedToday = rows.some((r) => r.day === today);
   const next = model.activePlan
     ? nextPlanDay(model.activePlan, model.templateById, today, trainedToday)
     : null;
-  const recent = index.rows.slice(-3).reverse();
-  const nextWhen = next
-    ? next.inDays === 0
-      ? t("start.today")
-      : next.inDays === 1
-        ? t("start.tomorrow")
-        : t(weekdayKeys[next.dow] ?? "weekday.0")
-    : t("start.next");
+  const unit = settings.unit;
+  const inRange = (a: number, b: number) => rows.filter((r) => r.day >= a && r.day <= b);
+  const end = trainedToday ? today : today - 1;
+  const pair = (key: "sets" | "durationSec" | "cardioSec") => {
+    const sum = (list: Row[]) => list.reduce((s, r) => s + r[key], 0);
+    return [sum(inRange(week, today)), sum(inRange(week - 7, week - 7 + (end - week)))] as const;
+  };
+  const in4w = (current: number, old: number, digits = 1) => {
+    const x = toUnit(current - old, unit);
+    return t("tile.in4w", { delta: `${x > 0 ? "+" : ""}${f.number(x, digits)}`, unit });
+  };
 
-  return (
-    <div className="mx-auto max-w-3xl px-4 pt-[calc(env(safe-area-inset-top)+1.5rem)] pb-32">
-      <p className="text-dim">
-        {f.day(todayIso, { weekday: "long", day: "numeric", month: "long" })}
-      </p>
-      <h1 className="mt-1 font-display text-hero font-semibold tracking-[-0.01em]">
-        {settings.displayName ? t("start.hello", { name: settings.displayName }) : t("app.name")}
-      </h1>
-
-      <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
-        <div className="rounded-(--radius-card) bg-surface p-4">
-          <h2 className="text-caption text-dim">{t("start.streak")}</h2>
-          <p className="mt-1 font-display text-number font-semibold">
-            {t("start.weeks", { count: run.current })}
-          </p>
-          <div
-            className="mt-2 flex gap-1.5"
-            aria-label={t("start.thisWeek", { count: run.thisWeek })}
-          >
+  switch (kind) {
+    case "streak":
+      return (
+        <div className="stat">
+          <div className="stat-label">
+            <Icon name="flame" />
+            {` ${t("tile.streak")} `}
+            <InfoBtn text={t("tile.streakInfo")} />
+          </div>
+          <div className="stat-value">
+            {run.current}
+            <small>{t("unit.weeks", { count: run.current })}</small>
+          </div>
+          <div className="week-dots">
             {Array.from({ length: 7 }, (_, i) => (
-              <span
-                key={i}
-                className={`size-2.5 rounded-full ${run.days.has(week + i) ? "bg-accent" : "bg-raised"} ${week + i === today ? "outline-1 outline-offset-1 outline-dim" : ""}`}
+              <i
+                key={weekdaysShort[weekday(week + i)]}
+                className={`${run.days.has(week + i) ? "on" : ""} ${week + i === today ? "today" : ""}`}
+                title={t(weekdaysShort[weekday(week + i)] ?? "wd.0")}
               />
             ))}
           </div>
         </div>
-        <div className="rounded-(--radius-card) bg-surface p-4">
-          <h2 className="text-caption text-dim">{t("start.volume")}</h2>
-          <p className="mt-1 font-display text-number font-semibold">{f.volume(volume)}</p>
-          <p className="text-caption text-dim">
-            {t("start.lastWeekSoFar", { volume: f.volume(before) })}
-          </p>
+      );
+    case "volume":
+      return (
+        <div className="stat">
+          <div className="stat-label">
+            <Icon name="bolt" />
+            {` ${t("tile.volume")} `}
+            <InfoBtn text={t("tile.volumeInfo")} />
+          </div>
+          <div className="stat-value">{f.volume(volume)}</div>
+          <div className="stat-sub">
+            {`${t("tile.thisWeek")} `}
+            <Delta current={volume} previous={before} f={f} />
+          </div>
         </div>
-        <div className="rounded-(--radius-card) bg-surface p-4">
-          <h2 className="text-caption text-dim">{t("start.workouts")}</h2>
-          <p className="mt-1 font-display text-number font-semibold">
-            {f.number(index.rows.length, 0)}
-          </p>
+      );
+    case "workouts":
+      return (
+        <div className="stat">
+          <div className="stat-label">
+            <Icon name="trophy" />
+            {` ${t("tile.workouts")}`}
+          </div>
+          <div className="stat-value">{rows.length}</div>
+          {rows.length ? null : <div className="stat-sub">{t("tile.letsGo")}</div>}
         </div>
-        <div className="rounded-(--radius-card) bg-surface p-4">
-          <h2 className="flex items-center gap-1 text-caption text-dim">
-            <Icon d={icons.calendar} size={14} />
-            {nextWhen}
-          </h2>
-          <p className="mt-1 truncate font-display text-title font-semibold">
+      );
+    case "next":
+      return (
+        <button className="stat clickable" data-act="startNext" style={clickable}>
+          <div className="stat-label">
+            <Icon name="calendar" />
+            {` ${next ? whenLabel(next) : t("tile.next")}`}
+          </div>
+          <div className="stat-value" style={{ fontSize: 19 }}>
             {next ? next.template.name : "–"}
-          </p>
-          {!next && (
-            <p className="text-caption text-dim">
-              {model.activePlan ? t("start.noDays") : t("start.noPlan")}
-            </p>
+          </div>
+          {next ? null : (
+            <div className="stat-sub ellipsis">
+              {model.activePlan ? t("tile.noDays") : t("tile.makePlan")}
+            </div>
           )}
+        </button>
+      );
+    case "score": {
+      const scored = rows.filter(hasScore);
+      const recentScores = scored
+        .filter((r) => r.day > today - 28)
+        .flatMap((r) => workoutScore(index, r.id)?.score ?? []);
+      const last = scored.at(-1);
+      return (
+        <div className="stat">
+          <div className="stat-label">
+            <Icon name="target" />
+            {` ${t("tile.score")} `}
+            <InfoBtn text={t("tile.scoreInfo")} />
+          </div>
+          <div className="stat-value">
+            {recentScores.length
+              ? f.number(recentScores.reduce((a, b) => a + b, 0) / recentScores.length, 0)
+              : "–"}
+          </div>
+          <div className="stat-sub">
+            {last
+              ? t("tile.lastScore", { score: workoutScore(index, last.id)?.score ?? 0 })
+              : t("tile.noScore")}
+          </div>
         </div>
-      </div>
+      );
+    }
+    case "sets": {
+      const [a, b] = pair("sets");
+      return (
+        <Stat
+          icon="layers"
+          label={t("tile.sets")}
+          value={a}
+          sub={
+            <>
+              {`${t("tile.thisWeek")} `}
+              <Delta current={a} previous={b} f={f} />
+            </>
+          }
+        />
+      );
+    }
+    case "time": {
+      const [a, b] = pair("durationSec");
+      return (
+        <Stat
+          icon="timer"
+          label={t("tile.time")}
+          value={a ? f.duration(a) : "0 min"}
+          sub={
+            <>
+              {`${t("tile.thisWeek")} `}
+              <Delta current={a} previous={b} f={f} />
+            </>
+          }
+        />
+      );
+    }
+    case "cardio": {
+      const [a, b] = pair("cardioSec");
+      const link =
+        feature(settingsFields, "f_progress") &&
+        (feature(settingsFields, "f_cardio") || feature(settingsFields, "f_heart"));
+      return (
+        <Stat
+          icon="heart"
+          label={t("tile.cardio")}
+          value={a ? f.duration(a) : "0 min"}
+          sub={
+            <>
+              {`${t("tile.thisWeek")} `}
+              <Delta current={a} previous={b} f={f} />
+            </>
+          }
+          {...(link ? { onClick: () => onTab("progress") } : {})}
+        />
+      );
+    }
+    case "month": {
+      const d = new Date(now);
+      const m0 = dayNumber(isoDate(new Date(d.getFullYear(), d.getMonth(), 1)));
+      const p0 = dayNumber(isoDate(new Date(d.getFullYear(), d.getMonth() - 1, 1)));
+      return (
+        <Stat
+          icon="calendar"
+          label={t("tile.month")}
+          value={inRange(m0, today).length}
+          sub={t("tile.lastMonth", { count: inRange(p0, m0 - 1).length })}
+        />
+      );
+    }
+    case "last": {
+      const r = rows.at(-1);
+      return (
+        <Stat
+          icon="history"
+          label={t("tile.last")}
+          value={r ? r.name : "–"}
+          valueStyle={{ fontSize: 19 }}
+          sub={r ? `${relDays(r.day, today)} · ${f.duration(r.durationSec)}` : t("tile.noneYet")}
+          {...(r ? { onClick: () => {} } : {})}
+        />
+      );
+    }
+    case "consistency": {
+      const goal =
+        (model.activePlan ? plannedDays(model.activePlan, model.templateById) : 0) ||
+        settings.weeklyGoal ||
+        4;
+      let hit = 0;
+      for (let i = 1; i <= 8; i++) {
+        const w = week - 7 * i;
+        if (
+          new Set(
+            inRange(w, w + 6)
+              .filter((r) => !r.cardioOnly)
+              .map((r) => r.day),
+          ).size >= goal
+        )
+          hit++;
+      }
+      return (
+        <Stat
+          icon="target"
+          label={t("tile.consistency")}
+          value={
+            <>
+              {hit}
+              <small>{t("tile.of8")}</small>
+            </>
+          }
+          sub={t("tile.goalHit", { goal })}
+        />
+      );
+    }
+    case "prs": {
+      const events = index.prEvents.filter((p) => p.day > today - 30);
+      const last = events.at(-1);
+      return (
+        <Stat
+          icon="trophy"
+          label={t("tile.prs")}
+          value={
+            <>
+              {events.length}
+              <small>{t("tile.in30")}</small>
+            </>
+          }
+          sub={
+            last
+              ? `${model.exerciseById.get(last.exerciseId)?.name ?? ""} · ${relDays(last.day, today)}`
+              : t("tile.noneYetPl")
+          }
+          {...(feature(settingsFields, "f_progress") && feature(settingsFields, "f_strength")
+            ? { onClick: () => onTab("progress") }
+            : {})}
+        />
+      );
+    }
+    case "lift": {
+      const ex = model.exerciseById.get(settings.homeLiftEx);
+      if (!ex)
+        return (
+          <Stat
+            icon="trendUp"
+            label={t("tile.lift")}
+            value="–"
+            sub={t("tile.pickExercise")}
+            onClick={() => {}}
+          />
+        );
+      const ss = (index.sessions.get(ex.id) ?? []).flatMap((s) =>
+        s.kind === "strength" && s.best > 0 ? [s] : [],
+      );
+      const l = ss.at(-1);
+      const old = l ? ss.findLast((x) => x.day <= l.day - 28) : undefined;
+      return (
+        <Stat
+          icon="trendUp"
+          label={ex.name}
+          value={
+            l ? (
+              <>
+                {f.number(toUnit(l.best, unit), 1)}
+                <small>{unit}</small>
+              </>
+            ) : (
+              "–"
+            )
+          }
+          sub={
+            l
+              ? old
+                ? in4w(l.best, old.best)
+                : t("tile.estimated", { when: relDays(l.day, today) })
+              : t("tile.notTrained")
+          }
+          onClick={() => {}}
+        />
+      );
+    }
+    case "bw": {
+      const s = model.bodyWeights;
+      const l = s.at(-1);
+      const old = l ? s.findLast((x) => x.day <= l.day - 28) : undefined;
+      return (
+        <Stat
+          icon="scale"
+          label={t("tile.bodyWeight")}
+          value={
+            l ? (
+              <>
+                {f.number(toUnit(l.kg, unit), 1)}
+                <small>{unit}</small>
+              </>
+            ) : (
+              "–"
+            )
+          }
+          sub={l ? (old ? in4w(l.kg, old.kg) : relDays(l.day, today)) : t("tile.notEntered")}
+          {...(feature(settingsFields, "f_progress") ? { onClick: () => onTab("progress") } : {})}
+        />
+      );
+    }
+  }
+  return null;
+}
 
-      <h2 className="mt-10 mb-3 font-display text-title font-semibold">{t("start.recent")}</h2>
-      {recent.length ? (
-        <ul className="flex flex-col gap-2">
-          {recent.map((row) => {
-            const score = workoutScore(index, row.id);
-            return (
-              <li
-                key={row.id}
-                className="flex items-center gap-4 rounded-(--radius-card) bg-surface p-4"
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold">{row.name || t("workout.untitled")}</p>
-                  <p className="text-caption text-dim">
-                    {[
-                      f.day(row.date, { weekday: "short", day: "numeric", month: "short" }),
-                      row.durationSec ? f.duration(row.durationSec) : null,
-                      row.cardioOnly ? f.duration(row.cardioSec) : f.volume(row.volume),
-                      row.cardioOnly ? null : t("sets.count", { count: row.sets }),
-                    ]
-                      .filter(Boolean)
-                      .join(", ")}
-                  </p>
-                </div>
-                {score && <ScoreRing score={score.score} />}
-              </li>
-            );
-          })}
-        </ul>
-      ) : (
-        <p className="rounded-(--radius-card) bg-surface p-6 text-dim">{t("start.empty")}</p>
-      )}
-    </div>
+export function Start({
+  model,
+  today,
+  now,
+  f,
+  running,
+  onTab,
+}: {
+  model: Model;
+  today: number;
+  now: number;
+  f: Format;
+  running: Draft | null;
+  onTab: (tab: "training" | "progress") => void;
+}) {
+  const { index, settings, settingsFields } = model;
+  const rows = index.rows;
+  const recentCount = settings.homeRecent;
+  const recent = recentCount ? rows.slice(-recentCount).reverse() : [];
+  const shownTiles = settings.homeTiles.filter(
+    (k) => tileKinds.some((x) => x === k) && feature(settingsFields, tileFeatures[k] ?? ""),
+  );
+
+  return (
+    <>
+      <div className="start-date">
+        {new Date(now).toLocaleDateString(language, {
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+        })}
+      </div>
+      {running ? (
+        <button
+          className="card clickable mt-16"
+          data-act="go"
+          data-tab="training"
+          style={{ width: "100%", textAlign: "left", borderColor: "var(--accent-dim)" }}
+          onClick={() => onTab("training")}
+        >
+          <div className="row">
+            <span className="badge accent">
+              <span
+                className="pulse"
+                style={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: "50%",
+                  background: "currentColor",
+                  animation: "pulse 1.4s infinite",
+                }}
+              />
+              {" Live"}
+            </span>
+            <span className="grow" />
+            <span className="wo-timer" data-tick="wo">
+              {formatClock((now - running.startedAt) / 1000)}
+            </span>
+          </div>
+          <h3 className="mt-8">{running.name}</h3>
+        </button>
+      ) : null}
+      {settings.homeStats ? (
+        <div className="stat-grid mt-16">
+          {shownTiles.map((k) => (
+            <Tile key={k} kind={k} model={model} today={today} now={now} f={f} onTab={onTab} />
+          ))}
+        </div>
+      ) : null}
+      <div className="mt-16">
+        {running ? (
+          <button
+            className="btn btn-hero"
+            data-act="go"
+            data-tab="training"
+            onClick={() => onTab("training")}
+          >
+            <Icon name="play" />
+            {` ${t("start.continue")}`}
+          </button>
+        ) : (
+          <button className="btn btn-hero" data-act="startSheet">
+            <Icon name="play" />
+            {` ${t("start.workout")}`}
+          </button>
+        )}
+      </div>
+      <Goals model={model} f={f} />
+      {recentCount ? (
+        <>
+          <div className="section-head">
+            <h2>{t("start.recent")}</h2>
+            {rows.length ? (
+              <button className="link-btn" data-act="showHistory">
+                {t("start.showAll")}
+              </button>
+            ) : null}
+          </div>
+          {recent.length ? (
+            <div className="col">
+              {recent.map((r) => (
+                <MiniWorkout key={r.id} row={r} f={f} />
+              ))}
+            </div>
+          ) : (
+            <div className="card">
+              <EmptyState icon="dumbbell" title={t("start.emptyTitle")} text={t("start.emptyText")}>
+                {feature(settingsFields, "f_arrow") ? (
+                  <button className="btn btn-secondary" data-act="openArrow">
+                    <Icon name="upload" />
+                    {` ${t("start.arrow")}`}
+                  </button>
+                ) : null}
+              </EmptyState>
+            </div>
+          )}
+        </>
+      ) : null}
+    </>
   );
 }

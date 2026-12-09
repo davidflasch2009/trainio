@@ -4,6 +4,7 @@ const ignorePatterns = [
   "**/dist/**",
   "**/.expo/**",
   "legacy/**",
+  "apps/web/public/css/**",
   "apps/mobile/android/**",
   "apps/mobile/ios/**",
 ];

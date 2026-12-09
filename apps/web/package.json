@@ -4,20 +4,23 @@
   "type": "module",
   "scripts": {
     "dev": "vp dev",
-    "build": "vp build"
+    "build": "vp build",
+    "parity": "vp build && node parity/parity.ts"
   },
   "dependencies": {
-    "@fontsource/saira-semi-condensed": "^5.3.1",
     "@trainio/core": "workspace:*",
     "react": "catalog:",
     "react-dom": "catalog:"
   },
   "devDependencies": {
-    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^24.10.1",
+    "@types/pngjs": "^6.0.5",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "^6.3.0",
-    "tailwindcss": "^4.3.5",
+    "pixelmatch": "^8.0.0",
+    "playwright": "1.63.0",
+    "pngjs": "^7.0.0",
     "typescript": "catalog:",
     "vite-plus": "catalog:"
   }
