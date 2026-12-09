@@ -1,0 +1,16 @@
+packages:
+  - apps/*
+  - packages/*
+
+catalog:
+  "@types/react": ~19.3.0
+  "@types/react-dom": ~19.3.0
+  react: 19.3.0
+  react-dom: 19.3.0
+  typescript: ~6.0.3
+  vite-plus: 1.8.0
+
+allowBuilds:
+  esbuild: true
+
+strictPeerDependencies: true
