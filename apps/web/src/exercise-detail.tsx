@@ -25,13 +25,12 @@ import { categoryLabel, equipmentLabel, muscleLabel } from "@trainio/core/i18n";
 import type { Model } from "@trainio/core/model";
 import { newId } from "@trainio/core/store";
 import { fromUnit, toUnit } from "@trainio/core/units";
-import { snapshot } from "@trainio/core/undo";
 import { useState, type ReactNode } from "react";
 import { ChartBox, chartColors, fixLines, lineDS, nf, timeLine } from "./charts.tsx";
 import { Modal, openDialog, promptDialog, type Dialog } from "./dialogs.tsx";
 import { Icon } from "./icons.tsx";
-import { store, uiState, useModel, workoutDraft } from "./store.ts";
-import { toast } from "./toast.tsx";
+import { rawDoc, store, uiState, useModel, workoutDraft } from "./store.ts";
+import { toast, withUndo } from "./toast.tsx";
 import {
   Dropdown,
   EmptyState,
@@ -174,27 +173,18 @@ function deleteExercise(model: Model, exercise: Exercise, close: () => void) {
   const id = exercise.id;
   const templates = model.templates.filter((tpl) => tpl.exercises.some((x) => x.exerciseId === id));
   const keys = [keyOf("exercises", id), ...templates.map((tpl) => keyOf("templates", tpl.id))];
-  const restore = snapshot(store, keys);
   close();
-  for (const tpl of templates) {
-    const raw = store.docs().find((d) => d.id === keyOf("templates", tpl.id))?.data ?? {};
-    const exercises = Array.isArray(raw.exercises)
-      ? raw.exercises.filter(
-          (x) => !(x && typeof x === "object" && !Array.isArray(x) && x.exerciseId === id),
-        )
-      : [];
-    void store.put({ ...raw, exercises, updatedAt: Date.now() }, keyOf("templates", tpl.id));
-  }
-  void store.remove({ id: keyOf("exercises", id) });
-  toast(t("exercise.deleted", { name: exercise.name }), "info", {
-    duration: 6000,
-    action: {
-      label: t("undo"),
-      fn: () => {
-        void restore();
-        toast(t("undo.restored"), "success");
-      },
-    },
+  withUndo(t("exercise.deleted", { name: exercise.name }), keys, () => {
+    for (const tpl of templates) {
+      const raw = rawDoc("templates", tpl.id) ?? {};
+      const exercises = Array.isArray(raw.exercises)
+        ? raw.exercises.filter(
+            (x) => !(x && typeof x === "object" && !Array.isArray(x) && x.exerciseId === id),
+          )
+        : [];
+      void store.put({ ...raw, exercises, updatedAt: Date.now() }, keyOf("templates", tpl.id));
+    }
+    void store.remove({ id: keyOf("exercises", id) });
   });
 }
 
