@@ -8,6 +8,7 @@ test("weights, volume and durations in the user's unit and language", () => {
   expect(de.volume(12_345)).toBe("12,3 t");
   expect(de.duration(45 * 60)).toBe("45 min");
   expect(de.duration(95 * 60)).toBe("1 h 35 min");
+  expect(de.duration(0)).toBe("–");
   expect(de.day("2026-12-09", { weekday: "long", day: "numeric", month: "long" })).toBe(
     "Mittwoch, 9. Dezember",
   );

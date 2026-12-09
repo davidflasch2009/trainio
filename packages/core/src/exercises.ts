@@ -229,10 +229,11 @@ export const regions = [
 export type Region = (typeof regions)[number][0];
 
 export const regionOf = (exercise: Exercise): Region | null => {
-  if (kindOf(exercise) === "cardio") return "cardio";
+  if (kindOf(exercise) === "cardio" || exercise.category === "Cardio") return "cardio";
   const main = exercise.muscleGroups[0];
   const found = regions.find(([, list]) => list.some((m) => m === main));
-  return found ? found[0] : null;
+  if (found) return found[0];
+  return exercise.category === "Legs" ? "legs" : exercise.category === "Core" ? "core" : null;
 };
 
 const norm = (value: string) => value.trim().toLowerCase().replace(/\s+/g, " ");
@@ -258,8 +259,8 @@ export const textMatches = (fields: readonly string[], query: string) => {
   return words.every((w) => all.includes(w));
 };
 
-export const exerciseMatches = (exercise: Exercise, query: string) =>
-  textMatches([exercise.name, ...exercise.aliases, ...exercise.muscleGroups], query);
+export const exerciseMatches = (exercise: Exercise, query: string, extra: readonly string[] = []) =>
+  textMatches([exercise.name, ...exercise.aliases, ...exercise.muscleGroups, ...extra], query);
 
 const wordKey = (value: string) => searchKey(value).split(" ").sort().join(" ");
 

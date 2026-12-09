@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { schemeOf, settingsOf } from "./settings.ts";
+import { feature, lookAttributes, schemeOf, settingsOf } from "./settings.ts";
 
 test("missing settings fall back to the legacy defaults", () => {
   expect(settingsOf(undefined)).toMatchObject({
@@ -14,6 +14,10 @@ test("missing settings fall back to the legacy defaults", () => {
     suggest: true,
     restWarmSec: 60,
     restDropSec: "normal",
+    homeTiles: ["streak", "volume", "workouts", "next"],
+    homeStats: true,
+    homeRecent: 3,
+    motion: "full",
     warmupSteps: [
       [40, 5],
       [60, 3],
@@ -52,4 +56,33 @@ test("the colour scheme follows the setting, the system or the time of day", () 
   expect(schemeOf("system", false, 12)).toBe("light");
   expect(schemeOf("time", true, 7)).toBe("light");
   expect(schemeOf("time", false, 19)).toBe("dark");
+});
+
+test("features are on unless switched off", () => {
+  expect(feature({}, "f_score")).toBe(true);
+  expect(feature({ f_score: false }, "f_score")).toBe(false);
+});
+
+test("look attributes leave defaults out", () => {
+  expect(lookAttributes(settingsOf({}))).toEqual({
+    "data-design": "gymlog",
+    "data-radius": null,
+    "data-font": null,
+    "data-text": null,
+    "data-density": null,
+    "data-contrast": null,
+    "data-nav": "classic",
+    "data-navlabels": null,
+    "data-motion": null,
+  });
+  expect(
+    lookAttributes(
+      settingsOf({ radius: "round", motion: "off", navLabels: false, contrast: true }),
+    ),
+  ).toMatchObject({
+    "data-radius": "round",
+    "data-motion": "off",
+    "data-navlabels": "off",
+    "data-contrast": "high",
+  });
 });
