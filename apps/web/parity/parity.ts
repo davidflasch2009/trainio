@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { extname, join, normalize, resolve } from "node:path";
 import pixelmatch from "pixelmatch";
@@ -188,9 +188,9 @@ async function compare(
   const pixels = pixelmatch(legacy.image.data, web.image.data, diff.data, width, height, {
     threshold: 0,
   });
+  if (pixels || keep) writeFileSync(join(out, `${label}-web.png`), PNG.sync.write(web.image));
   if (pixels) {
     writeFileSync(join(out, `${label}-legacy.png`), PNG.sync.write(legacy.image));
-    writeFileSync(join(out, `${label}-web.png`), PNG.sync.write(web.image));
     writeFileSync(join(out, `${label}-diff.png`), PNG.sync.write(diff));
   }
   console.log(`${pixels ? "✗" : "✓"} ${label}${pixels ? `: ${pixels} px differ` : ""}`);
@@ -203,7 +203,10 @@ const servers = await Promise.all([
 ]);
 const [legacyUrl = "", webUrl = ""] = servers.map(urlOf);
 const browser = await chromium.launch({ args: ["--disable-partial-raster"] });
+rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
+// KEEP=1 also saves the web screenshot of views that match, e.g. for pull requests.
+const keep = Boolean(process.env.KEEP);
 const only = process.env.ONLY?.split(",");
 const chosen = steps.filter((step) => !only || only.includes(step.name));
 const results = await Promise.all(
