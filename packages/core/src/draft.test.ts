@@ -1,0 +1,277 @@
+import { expect, test } from "vite-plus/test";
+import { buildIndex, type ExerciseMeta } from "./analytics.ts";
+import {
+  addDropSet,
+  addSet,
+  adjustRest,
+  fillFromLast,
+  restLeft,
+  startRest,
+  addWarmups,
+  completeSet,
+  draftFromWorkout,
+  finishDraft,
+  hintsFor,
+  liveStats,
+  setKind,
+  setValue,
+  startDraft,
+  stepValue,
+  type DraftContext,
+} from "./draft.ts";
+import { kindOf, seedExercises } from "./exercises.ts";
+import { settingsOf } from "./settings.ts";
+import { templateOf } from "./templates.ts";
+import { entry, set, workout } from "./testing.ts";
+import type { JsonObject } from "./json.ts";
+
+const exercises = new Map(seedExercises().map((e) => [e.id, e]));
+const meta = new Map<string, ExerciseMeta>(
+  [...exercises.values()].map((e) => [
+    e.id,
+    { category: e.category, muscleGroups: e.muscleGroups, cardio: kindOf(e) === "cardio" },
+  ]),
+);
+
+const context = (
+  history: ReturnType<typeof workout>[] = [],
+  settings: JsonObject = {},
+): DraftContext => {
+  const index = buildIndex(history, meta, "epley");
+  let n = 0;
+  return {
+    settings: settingsOf(settings),
+    exercise: (id) => exercises.get(id),
+    sessions: (id) => index.sessions.get(id) ?? [],
+    now: Date.UTC(2026, 11, 9, 10),
+    newId: () => `id${++n}aaaaaaaa`,
+  };
+};
+
+const bench = "ex_bankdruecken";
+const lastTime = workout("old", "2026-12-02", [
+  entry(bench, [set(12, 60), set(12, 60), set(12, 60)]),
+]);
+const template = templateOf("t", {
+  name: "Push",
+  exercises: [
+    { exerciseId: bench, sets: 3, reps: "8-12", restSec: 90 },
+    { exerciseId: "unknown", sets: 3 },
+  ],
+});
+
+test("a workout from a template suggests more weight once the range is topped", () => {
+  const ctx = context([lastTime], { prefillText: true });
+  const d = startDraft({ template, planId: "plan" }, ctx, 80);
+  expect(d).toMatchObject({
+    name: "Push",
+    planId: "plan",
+    templateId: "t",
+    date: "2026-12-09",
+    bodyWeightKg: 80,
+    selected: { entry: 0, set: 0 },
+  });
+  expect(d.entries).toHaveLength(1);
+  expect(d.entries[0]?.suggestion).toEqual({ type: "up", weightKg: 62.5, reps: 8 });
+  expect(d.entries[0]?.sets.map((s) => [s.weightKg, s.reps])).toEqual([
+    [62.5, 8],
+    [62.5, 8],
+    [62.5, 8],
+  ]);
+  const plain = startDraft({ template, planId: null }, context([lastTime]), null);
+  expect(plain.entries[0]?.sets[0]).toMatchObject({ weightKg: null, reps: null });
+});
+
+test("completing a set fills it from last time, carries values on and starts the rest", () => {
+  const ctx = context([lastTime]);
+  let d = startDraft({ template, planId: null }, ctx, null);
+  expect(hintsFor(d, ctx, 0, 0)).toMatchObject({ weightKg: 60, count: 12 });
+  d = setValue(d, 0, 0, "weightKg", 62.5);
+  const done = completeSet(d, ctx, 0, 0);
+  if (done.problem) throw new Error(done.problem);
+  expect(done.restSec).toBe(90);
+  expect(done.draft.rest).toEqual({ endsAt: ctx.now + 90_000, total: 90 });
+  expect(done.draft.entries[0]?.sets[0]).toMatchObject({
+    weightKg: 62.5,
+    reps: 12,
+    done: true,
+    doneAt: ctx.now,
+  });
+  expect(done.draft.entries[0]?.sets[1]).toMatchObject({ weightKg: null, reps: null });
+  expect(done.draft.selected).toEqual({ entry: 0, set: 1 });
+  const undone = completeSet(done.draft, ctx, 0, 0);
+  expect(undone.draft.entries[0]?.sets[0]).toMatchObject({ done: false, doneAt: null });
+});
+
+test("without history the weight is required and the next set gets this one's values", () => {
+  const ctx = context();
+  const d = startDraft({ template, planId: null }, ctx, null);
+  expect(completeSet(d, ctx, 0, 0).problem).toBe("weight");
+  const noReps = completeSet(setValue(d, 0, 0, "weightKg", 50), ctx, 0, 0);
+  expect(noReps.draft.entries[0]?.sets[0]?.reps).toBe(8);
+  const zero = completeSet(setValue(setValue(d, 0, 0, "weightKg", 50), 0, 0, "reps", 0), ctx, 0, 0);
+  expect(zero.problem).toBe("reps");
+  const ok = completeSet(setValue(d, 0, 0, "weightKg", 50), ctx, 0, 0);
+  expect(ok.draft.entries[0]?.sets[1]).toMatchObject({ weightKg: 50, reps: 8 });
+});
+
+test("rest after a warm-up is short and before a drop set follows the setting", () => {
+  const ctx = context([], { restDropSec: 15 });
+  let d = startDraft({ template, planId: null }, ctx, null);
+  d = setKind(setValue(setValue(d, 0, 0, "weightKg", 40), 0, 0, "reps", 10), 0, 0, "warmup");
+  expect(completeSet(d, ctx, 0, 0)).toMatchObject({ restSec: 60 });
+  d = setKind(setValue(setValue(d, 0, 0, "weightKg", 40), 0, 0, "reps", 10), 0, 0, "normal");
+  d = setKind(d, 0, 1, "drop");
+  expect(completeSet(d, ctx, 0, 0)).toMatchObject({ restSec: 15 });
+});
+
+test("warm-ups climb from the empty bar to the work weight, drop sets go 20 % down", () => {
+  const ctx = context();
+  const d = setValue(startDraft({ template, planId: null }, ctx, null), 0, 0, "weightKg", 100);
+  const warm = addWarmups(d, ctx, 0);
+  expect(warm.added).toBe(4);
+  expect(
+    warm.draft.entries[0]?.sets.slice(0, 4).map((s) => [s.weightKg, s.reps, s.warmup]),
+  ).toEqual([
+    [20, 10, true],
+    [40, 5, true],
+    [60, 3, true],
+    [80, 2, true],
+  ]);
+  expect(addWarmups(startDraft({ template, planId: null }, ctx, null), ctx, 0).problem).toBe(
+    "noWeight",
+  );
+  const drop = addDropSet(setValue(d, 0, 2, "weightKg", 100), ctx, 0);
+  expect(drop.entries[0]?.sets.at(-1)).toMatchObject({ weightKg: 80, kind: "drop" });
+});
+
+test("weight steps snap odd values to the grid first", () => {
+  const ctx = context();
+  const d = setValue(startDraft({ template, planId: null }, ctx, null), 0, 0, "weightKg", 101);
+  expect(stepValue(d, ctx, 0, 0, "weightKg", 1).entries[0]?.sets[0]?.weightKg).toBe(102.5);
+  expect(stepValue(d, ctx, 0, 0, "weightKg", -1).entries[0]?.sets[0]?.weightKg).toBe(100);
+  expect(stepValue(d, ctx, 0, 0, "count", 1).entries[0]?.sets[0]?.reps).toBe(1);
+});
+
+test("finishing writes the doc shape legacy saves", () => {
+  const ctx = context();
+  let d = startDraft({ name: "Free" }, ctx, null);
+  d = { ...d, entries: [], startedAt: ctx.now - 3_600_000 };
+  const uni = draftFromWorkout(
+    "x",
+    {
+      date: "2026-12-09",
+      entries: [
+        { exerciseId: "ex_kh_rudern", sets: [{ reps: 10, repsR: 9, weightKg: 30 }] },
+        { exerciseId: "ex_laufband", sets: [{ durationSec: 4000, distKm: 8 }] },
+      ],
+    },
+    "repeat",
+    ctx,
+  );
+  d = { ...d, entries: uni.entries };
+  d = setValue(d, 0, 0, "repsR", null);
+  const live = liveStats(completeSet(d, ctx, 0, 0).draft);
+  expect(live).toEqual({ total: 2, done: 1, volume: 600 });
+  const finished = finishDraft(completeSet(completeSet(d, ctx, 0, 0).draft, ctx, 1, 0).draft, ctx);
+  expect(finished.editing).toBe(false);
+  expect(finished.fields).toMatchObject({
+    name: "Free",
+    durationSec: 4000,
+    endedAt: ctx.now,
+    entries: [
+      {
+        exerciseId: "ex_kh_rudern",
+        uni: true,
+        sets: [{ reps: 10, repsR: 10, weightKg: 30, rpe: null, done: true, doneAt: ctx.now }],
+      },
+      {
+        exerciseId: "ex_laufband",
+        sets: [{ reps: 0, weightKg: 0, durationSec: 4000, distKm: 8, done: true }],
+      },
+    ],
+  });
+});
+
+test("editing keeps what the new app does not know and the original times", () => {
+  const ctx = context();
+  const stored: JsonObject = {
+    date: "2026-11-01",
+    startedAt: 1000,
+    endedAt: 2000,
+    durationSec: 0,
+    createdAt: 500,
+    importId: "imp",
+    name: "Imported",
+    entries: [
+      {
+        exerciseId: "ex_laufband",
+        exerciseName: "Laufband",
+        effort: "hard",
+        hr: 140,
+        sets: [
+          { durationSec: 600, done: true, rpe: 7 },
+          { durationSec: 300, done: false },
+        ],
+      },
+    ],
+  };
+  const d = draftFromWorkout("w1", stored, "edit", ctx);
+  expect(d.id).toBe("w1");
+  expect(d.entries[0]?.sets.map((s) => [s.done, s.rpe])).toEqual([
+    [true, 7],
+    [false, null],
+  ]);
+  const { id, fields, editing } = finishDraft(d, ctx);
+  expect([id, editing]).toEqual(["w1", true]);
+  expect(fields).toMatchObject({
+    importId: "imp",
+    createdAt: 500,
+    endedAt: 2000,
+    durationSec: 1,
+    date: "2026-11-01",
+    updatedAt: ctx.now,
+  });
+  expect(fields.entries).toEqual([
+    {
+      exerciseId: "ex_laufband",
+      exerciseName: "Laufband (Joggen)",
+      effort: "hard",
+      hr: 140,
+      sets: [
+        { reps: 0, weightKg: 0, rpe: 7, done: true, durationSec: 600 },
+        { reps: 0, weightKg: 0, rpe: null, done: false, durationSec: 300 },
+      ],
+    },
+  ]);
+  const repeat = draftFromWorkout("w1", stored, "repeat", ctx);
+  expect(repeat.id).not.toBe("w1");
+  expect(repeat.entries[0]?.sets.every((s) => !s.done && s.rpe === null)).toBe(true);
+});
+
+test("filling from last time touches only open, empty sets; added sets copy the last work set", () => {
+  const ctx = context([lastTime]);
+  let d = startDraft({ template, planId: null }, ctx, null);
+  d = setValue(d, 0, 1, "reps", 10);
+  const done = completeSet(d, ctx, 0, 0).draft;
+  const { draft: filled, filled: count } = fillFromLast(done, ctx, 0);
+  expect(count).toBe(2);
+  expect(filled.entries[0]?.sets.map((s) => [s.weightKg, s.reps])).toEqual([
+    [60, 12],
+    [60, 10],
+    [60, 12],
+  ]);
+  expect(addSet(filled, ctx, 0).entries[0]?.sets.at(-1)).toMatchObject({
+    weightKg: 60,
+    reps: 12,
+    done: false,
+  });
+});
+
+test("the rest timer can be shortened but not below now", () => {
+  const ctx = context();
+  const d = startRest(startDraft({ name: "Free" }, ctx, null), 90, ctx.now);
+  expect(restLeft(adjustRest(d, 15, ctx.now), ctx.now)).toBe(105);
+  expect(adjustRest(d, -200, ctx.now).rest).toEqual({ endsAt: ctx.now, total: 5 });
+  expect(restLeft(startDraft({ name: "Free" }, ctx, null), ctx.now)).toBeNull();
+});
