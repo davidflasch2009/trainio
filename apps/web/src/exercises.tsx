@@ -10,11 +10,14 @@ import type { Format } from "@trainio/core/format";
 import { categoryLabel, equipmentLabel, muscleLabel, regionLabel } from "@trainio/core/i18n";
 import type { Model } from "@trainio/core/model";
 import { useDeferredValue, useState } from "react";
+import { openExerciseDetail, openExerciseForm } from "./exercise-detail.tsx";
 import { Icon } from "./icons.tsx";
 import { exerciseSorts, uiState, type UiState } from "./store.ts";
 import { Dropdown, EmptyState, language, relDays, t } from "./ui.tsx";
 
 const regionKeys = regions.map(([region]) => region);
+let query = "";
+export const exerciseQuery = () => query;
 const byName = (a: Exercise, b: Exercise) => a.name.localeCompare(b.name, language);
 const sortLabels = {
   az: "sort.az",
@@ -44,8 +47,8 @@ export function Exercises({
   today: number;
   ui: UiState;
 }) {
-  const [query, setQuery] = useState("");
-  const search = useDeferredValue(query);
+  const [text, setText] = useState(query);
+  const search = useDeferredValue(text);
   const region = regionKeys.find((r) => r === ui.exRegion) ?? "all";
   const equipment = ui.exEquipment;
   const set = (patch: Partial<UiState>) => uiState.set({ ...ui, ...patch });
@@ -116,10 +119,13 @@ export function Exercises({
           id="exQ"
           type="search"
           placeholder={t("exercises.search")}
-          value={query}
+          value={text}
           autoComplete="off"
           enterKeyHint="search"
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => {
+            query = event.target.value;
+            setText(query);
+          }}
         />
         <Icon name="search" />
       </div>
@@ -168,7 +174,13 @@ export function Exercises({
       <div className="ex-list mt-8" id="exList">
         {items.length ? (
           items.map(({ e, m }) => (
-            <button key={e.id} className="ex-item" data-act="openExercise" data-id={e.id}>
+            <button
+              key={e.id}
+              className="ex-item"
+              data-act="openExercise"
+              data-id={e.id}
+              onClick={() => void openExerciseDetail(e.id)}
+            >
               <RegionDot exercise={e} />
               <span className="grow" style={{ minWidth: 0 }}>
                 <div className="bold ellipsis">
@@ -195,7 +207,11 @@ export function Exercises({
               title={t("exercises.noneTitle")}
               text={t("exercises.noneText")}
             >
-              <button className="btn btn-primary" data-act="exNew">
+              <button
+                className="btn btn-primary"
+                data-act="exNew"
+                onClick={() => void openExerciseForm(model, null, query)}
+              >
                 <Icon name="plus" />
                 {` ${t("exercises.new")}`}
               </button>

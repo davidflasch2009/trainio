@@ -1,5 +1,5 @@
 import { app } from "@trainio/core/app";
-import { dayNumber, formatClock, isoDate } from "@trainio/core/dates";
+import { dayNumber, isoDate } from "@trainio/core/dates";
 import { formatter } from "@trainio/core/format";
 import { modelOf, type Model } from "@trainio/core/model";
 import { feature, lookAttributes, schemeOf } from "@trainio/core/settings";
@@ -16,7 +16,11 @@ import { Exercises } from "./exercises.tsx";
 import { Icon, type IconName } from "./icons.tsx";
 import { Start } from "./start.tsx";
 import { ready, store, tabs, uiState, workoutDraft, type Tab } from "./store.ts";
-import { closePopover, language, Popover, t } from "./ui.tsx";
+import { DialogHost } from "./dialogs.tsx";
+import { openExerciseForm } from "./exercise-detail.tsx";
+import { exerciseQuery } from "./exercises.tsx";
+import { ToastHost } from "./toast.tsx";
+import { Clock, closePopover, language, Popover, t, useMinute } from "./ui.tsx";
 
 const tabIcons: Record<Tab, IconName> = {
   start: "home",
@@ -32,24 +36,6 @@ const light = matchMedia("(prefers-color-scheme: light)");
 const subscribeLight = (listener: () => void) => {
   light.addEventListener("change", listener);
   return () => light.removeEventListener("change", listener);
-};
-let clock = Date.now();
-const clockListeners = new Set<() => void>();
-let ticker: ReturnType<typeof setInterval> | undefined;
-const subscribeClock = (listener: () => void) => {
-  clockListeners.add(listener);
-  ticker ??= setInterval(() => {
-    const next = Date.now();
-    if (Math.floor(next / 1000) === Math.floor(clock / 1000)) return;
-    clock = next;
-    for (const l of clockListeners) l();
-  }, 250);
-  return () => {
-    clockListeners.delete(listener);
-    if (clockListeners.size) return;
-    clearInterval(ticker);
-    ticker = undefined;
-  };
 };
 
 const googleFonts = "https://fonts.googleapis.com/css2?display=swap&family=";
@@ -128,7 +114,7 @@ function App() {
   const ui = useSyncExternalStore(uiState.subscribe, uiState.get);
   const draft = useSyncExternalStore(workoutDraft.subscribe, workoutDraft.get);
   const systemLight = useSyncExternalStore(subscribeLight, () => light.matches);
-  const now = useSyncExternalStore(subscribeClock, () => clock);
+  const now = useMinute();
   const [scrolled, setScrolled] = useState(false);
   const column = useRef<HTMLDivElement>(null);
   const model = modelOf(docs);
@@ -220,7 +206,9 @@ function App() {
                   ) : (
                     <>
                       {`${t("banner.running")} `}
-                      <span className="tnum">{formatClock((now - draft.startedAt) / 1000)}</span>
+                      <span className="tnum">
+                        <Clock since={draft.startedAt} />
+                      </span>
                       {` ${t("banner.resume")}`}
                     </>
                   )}
@@ -253,7 +241,12 @@ function App() {
       <div id="restDock" />
       <div id="fabRoot">
         {tab === "exercises" ? (
-          <button className="fab" data-act="exNew" aria-label={t("exercises.new")}>
+          <button
+            className="fab"
+            data-act="exNew"
+            aria-label={t("exercises.new")}
+            onClick={() => void openExerciseForm(model, null, exerciseQuery())}
+          >
             <Icon name="plus" />
           </button>
         ) : null}
@@ -261,6 +254,8 @@ function App() {
       <div id="modalRoot" />
       <div id="toastRoot" aria-live="polite" />
       <Popover />
+      <DialogHost />
+      <ToastHost />
     </>
   );
 }

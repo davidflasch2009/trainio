@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { extname, join, normalize, resolve } from "node:path";
 import pixelmatch from "pixelmatch";
@@ -8,6 +8,7 @@ import { PNG } from "pngjs";
 const root = resolve(import.meta.dirname, "../../..");
 const out = resolve(import.meta.dirname, "diff");
 const now = new Date("2026-12-09T10:30:00");
+const chartJs = resolve(import.meta.dirname, "../node_modules/chart.js/dist/chart.umd.js");
 
 const types: Record<string, string> = {
   ".html": "text/html",
@@ -56,6 +57,22 @@ const tab = (name: string) => async (page: Page) => {
 const steps: Step[] = [
   { name: "start", go: async () => {} },
   { name: "exercises", go: tab("exercises") },
+  {
+    name: "exercise",
+    go: async (page) => {
+      await tab("exercises")(page);
+      await page.locator(".ex-item", { hasText: "Bankdrücken" }).first().click();
+      await page.locator(".modal-wrap.open canvas").waitFor();
+    },
+  },
+  {
+    name: "exercise-new",
+    go: async (page) => {
+      await tab("exercises")(page);
+      await page.locator("#fabRoot .fab").click();
+      await page.locator(".modal-wrap.open").waitFor();
+    },
+  },
 ];
 
 const settle = (page: Page) =>
@@ -63,12 +80,17 @@ const settle = (page: Page) =>
     await document.fonts.ready;
     const calm = async (last: string, quiet: number): Promise<void> => {
       if (quiet >= 4) return;
-      await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {})));
+      await Promise.all([
+        ...document.getAnimations().map((a) => a.finished.catch(() => {})),
+        ...[...document.images].map((image) => image.decode().catch(() => {})),
+      ]);
       await new Promise((r) => setTimeout(r, 150));
-      const html = document.body.innerHTML;
-      return calm(html, html === last ? quiet + 1 : 0);
+      const seen =
+        document.body.innerHTML +
+        [...document.querySelectorAll("canvas")].map((c) => c.toDataURL()).join();
+      return calm(seen, seen === last ? quiet + 1 : 0);
     };
-    await calm(document.body.innerHTML, 0);
+    await calm("", 0);
   });
 
 async function open(
@@ -87,7 +109,10 @@ async function open(
   });
   await context.route(
     (url) => !url.href.startsWith(base),
-    (route) => route.abort(),
+    (route) =>
+      route.request().url().includes("/chart.js@")
+        ? route.fulfill({ path: chartJs, contentType: "text/javascript" })
+        : route.abort(),
   );
   await context.addInitScript((data: Record<string, string>) => {
     if (sessionStorage.getItem("parity")) return;
@@ -95,7 +120,7 @@ async function open(
     for (const [key, value] of Object.entries(data)) localStorage.setItem(key, value);
   }, storage);
   const page = await context.newPage();
-  await page.clock.setFixedTime(now);
+  await page.clock.install({ time: now });
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(base);
@@ -163,9 +188,9 @@ async function compare(
   const pixels = pixelmatch(legacy.image.data, web.image.data, diff.data, width, height, {
     threshold: 0,
   });
+  if (pixels || keep) writeFileSync(join(out, `${label}-web.png`), PNG.sync.write(web.image));
   if (pixels) {
     writeFileSync(join(out, `${label}-legacy.png`), PNG.sync.write(legacy.image));
-    writeFileSync(join(out, `${label}-web.png`), PNG.sync.write(web.image));
     writeFileSync(join(out, `${label}-diff.png`), PNG.sync.write(diff));
   }
   console.log(`${pixels ? "✗" : "✓"} ${label}${pixels ? `: ${pixels} px differ` : ""}`);
@@ -178,7 +203,10 @@ const servers = await Promise.all([
 ]);
 const [legacyUrl = "", webUrl = ""] = servers.map(urlOf);
 const browser = await chromium.launch({ args: ["--disable-partial-raster"] });
+rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
+// KEEP=1 also saves the web screenshot of views that match, e.g. for pull requests.
+const keep = Boolean(process.env.KEEP);
 const only = process.env.ONLY?.split(",");
 const chosen = steps.filter((step) => !only || only.includes(step.name));
 const results = await Promise.all(

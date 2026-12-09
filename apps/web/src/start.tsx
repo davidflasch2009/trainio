@@ -1,5 +1,5 @@
 import { hasScore, streak, weekVolume, workoutScore, type Row } from "@trainio/core/analytics";
-import { dayNumber, formatClock, isoDate, weekday, weekStartOf } from "@trainio/core/dates";
+import { dayNumber, isoDate, weekday, weekStartOf } from "@trainio/core/dates";
 import type { Draft } from "@trainio/core/draft";
 import type { Format } from "@trainio/core/format";
 import { goalState, goalsOf, type Goal } from "@trainio/core/goals";
@@ -9,7 +9,7 @@ import { nextPlanDay, plannedDays } from "@trainio/core/templates";
 import { toUnit } from "@trainio/core/units";
 import type { ReactNode } from "react";
 import { Icon, type IconName } from "./icons.tsx";
-import { Delta, EmptyState, InfoBtn, language, relDays, smallIcon, t } from "./ui.tsx";
+import { Clock, Delta, EmptyState, InfoBtn, language, relDays, smallIcon, t } from "./ui.tsx";
 
 const weekdays = [
   "weekday.0",
@@ -615,7 +615,7 @@ export function Start({
             </span>
             <span className="grow" />
             <span className="wo-timer" data-tick="wo">
-              {formatClock((now - running.startedAt) / 1000)}
+              <Clock since={running.startedAt} />
             </span>
           </div>
           <h3 className="mt-8">{running.name}</h3>

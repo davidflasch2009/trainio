@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@trainio/core": "workspace:*",
+    "chart.js": "4.4.4",
     "react": "catalog:",
     "react-dom": "catalog:"
   },
