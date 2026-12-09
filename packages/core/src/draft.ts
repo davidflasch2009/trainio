@@ -1,0 +1,858 @@
+import type { Session, StrengthSession } from "./analytics.ts";
+import { isoDate } from "./dates.ts";
+import { isUnilateral, kindOf, type Exercise, type ExerciseKind } from "./exercises.ts";
+import { isObject, text, type JsonObject } from "./json.ts";
+import { parseRange, suggestion, weightStepKg, type Suggestion } from "./records.ts";
+import type { Settings } from "./settings.ts";
+import type { Template, TemplateExercise } from "./templates.ts";
+import { fromUnit, parseNumber, toUnit } from "./units.ts";
+
+export type SetKind = "drop" | "fail";
+
+export type DraftSet = {
+  reps: number | null;
+  repsR: number | null;
+  weightKg: number | null;
+  durationSec: number | null;
+  durationSecR: number | null;
+  distKm: number | null;
+  level: number | null;
+  rpe: number | null;
+  done: boolean;
+  doneAt: number | null;
+  warmup: boolean;
+  kind: SetKind | null;
+  fix: boolean;
+};
+
+export type DraftEntry = {
+  uid: string;
+  exerciseId: string;
+  exerciseName: string;
+  uni: boolean;
+  target: { sets: number; reps: string; restSec: number; notes: string };
+  note: string;
+  formFix: { note: string; at: number } | null;
+  suggestion: Suggestion | null;
+  sets: DraftSet[];
+  extra: JsonObject;
+};
+
+export type Draft = {
+  id: string;
+  editing: JsonObject | null;
+  name: string;
+  planId: string | null;
+  templateId: string | null;
+  planDayName: string | null;
+  date: string;
+  startedAt: number;
+  bodyWeightKg: number | null;
+  notes: string;
+  entries: DraftEntry[];
+  selected: { entry: number; set: number } | null;
+  rest: { endsAt: number; total: number } | null;
+};
+
+export type DraftContext = {
+  settings: Settings;
+  exercise: (id: string) => Exercise | undefined;
+  sessions: (exerciseId: string) => readonly Session[];
+  now: number;
+  newId: () => string;
+};
+
+const edit = (draft: Draft, change: (d: Draft) => void): Draft => {
+  const next: Draft = JSON.parse(JSON.stringify(draft));
+  change(next);
+  return next;
+};
+
+export const newSet = (from: Partial<DraftSet> = {}): DraftSet => ({
+  reps: from.reps ?? null,
+  repsR: from.repsR ?? null,
+  weightKg: from.weightKg ?? null,
+  durationSec: from.durationSec ?? null,
+  durationSecR: from.durationSecR ?? null,
+  distKm: from.distKm ?? null,
+  level: from.level ?? null,
+  rpe: from.rpe ?? null,
+  done: false,
+  doneAt: null,
+  warmup: from.warmup ?? false,
+  kind: from.kind ?? null,
+  fix: false,
+});
+
+const kindIn = (ctx: DraftContext, exerciseId: string): ExerciseKind =>
+  kindOf(ctx.exercise(exerciseId));
+
+export const lastSession = (draft: Draft, ctx: DraftContext, exerciseId: string) =>
+  ctx.sessions(exerciseId).findLast((s) => s.workoutId !== draft.id);
+
+type Previous = {
+  weight: number;
+  reps: number;
+  seconds: number;
+  repsSides: [number, number];
+  secondsSides: [number, number];
+  sided: boolean;
+};
+
+const previousFor = (
+  entry: DraftEntry,
+  index: number,
+  last: Session | undefined,
+): Previous | null => {
+  const set = entry.sets[index];
+  if (!last || last.kind !== "strength" || !set || set.warmup) return null;
+  const number = entry.sets.slice(0, index + 1).filter((s) => !s.warmup).length;
+  const item = last.list[number - 1];
+  if (!item) return null;
+  return {
+    weight: item.weight,
+    reps: item.reps,
+    seconds: item.seconds,
+    repsSides: item.sides ?? [item.reps, item.reps],
+    secondsSides: item.secondsSides ?? [item.seconds, item.seconds],
+    sided: Boolean(item.sides),
+  };
+};
+
+export type Hints = {
+  weightKg: number | null;
+  count: number | null;
+  countR: number | null;
+  durationSec: number | null;
+  distKm: number | null;
+  level: number | null;
+};
+
+export function hintsFor(
+  draft: Draft,
+  ctx: DraftContext,
+  entryIndex: number,
+  setIndex: number,
+): Hints {
+  const entry = draft.entries[entryIndex];
+  const set = entry?.sets[setIndex];
+  const none: Hints = {
+    weightKg: null,
+    count: null,
+    countR: null,
+    durationSec: null,
+    distKm: null,
+    level: null,
+  };
+  if (!entry || !set) return none;
+  const last = lastSession(draft, ctx, entry.exerciseId);
+  const kind = kindIn(ctx, entry.exerciseId);
+  if (kind === "cardio") {
+    const previous = last?.kind === "cardio" ? last.list[setIndex] : undefined;
+    const targetMinutes = parseNumber(entry.target.reps) ?? 0;
+    return {
+      ...none,
+      durationSec:
+        previous?.seconds ||
+        (setIndex === 0 && targetMinutes > 0 ? Math.round(targetMinutes * 60) : null),
+      distKm: previous?.km || null,
+      level: previous?.level ?? null,
+    };
+  }
+  const previous = previousFor(entry, setIndex, last);
+  const [left, right] = previous
+    ? kind === "sec"
+      ? previous.secondsSides
+      : previous.repsSides
+    : [null, null];
+  const current = kind === "sec" ? set.durationSec : set.reps;
+  const low = parseRange(entry.target.reps)?.[0] ?? null;
+  return {
+    ...none,
+    weightKg: previous?.weight || null,
+    count: left || low,
+    countR: current ?? (right || left || null),
+  };
+}
+
+export function entryFor(
+  exercise: Exercise,
+  target: Partial<TemplateExercise>,
+  ctx: DraftContext,
+): DraftEntry {
+  const { settings } = ctx;
+  const sessions = ctx.sessions(exercise.id);
+  const last = sessions.at(-1);
+  const base = {
+    uid: ctx.newId().slice(0, 8),
+    exerciseId: exercise.id,
+    exerciseName: exercise.name,
+    note: "",
+    formFix: null,
+    extra: {},
+  };
+  if (kindOf(exercise) === "cardio") {
+    const previous = last?.kind === "cardio" ? last.list : [];
+    const count = Math.max(1, previous.length);
+    return {
+      ...base,
+      uni: false,
+      target: { sets: count, reps: target.reps ?? "", restSec: 0, notes: target.notes ?? "" },
+      suggestion: null,
+      sets: Array.from({ length: count }, (_, i) => {
+        const p = previous[i];
+        return settings.prefill && p
+          ? newSet({ durationSec: p.seconds || null, distKm: p.km || null, level: p.level })
+          : newSet();
+      }),
+    };
+  }
+  const count = target.sets || 3;
+  const strength = sessions.filter((s): s is StrengthSession => s.kind === "strength");
+  const reps = target.reps ?? "";
+  const suggested =
+    reps && settings.suggest && kindOf(exercise) === "kg"
+      ? suggestion(
+          strength,
+          { sets: count, reps },
+          weightStepKg(exercise, fromUnit(settings.weightSteps, settings.unit)),
+        )
+      : null;
+  const low = parseRange(reps)?.[0] ?? null;
+  const uni = target.uni ?? isUnilateral(exercise);
+  const lastStrength = last?.kind === "strength" ? last : undefined;
+  return {
+    ...base,
+    uni,
+    target: {
+      sets: count,
+      reps,
+      restSec: target.restSec || settings.defaultRestSec,
+      notes: target.notes ?? "",
+    },
+    suggestion: suggested,
+    sets: Array.from({ length: count }, (_, i) => {
+      if (!settings.prefill) return newSet();
+      const p = lastStrength ? (lastStrength.list[i] ?? lastStrength.list.at(-1)) : undefined;
+      if (kindOf(exercise) === "sec")
+        return newSet({
+          durationSec: (p ? (p.secondsSides?.[0] ?? p.seconds) : low) || null,
+          durationSecR: uni && p?.secondsSides ? p.secondsSides[1] || null : null,
+          weightKg: p?.weight || null,
+        });
+      if (suggested?.type === "up")
+        return newSet({ weightKg: suggested.weightKg, reps: suggested.reps });
+      if (p)
+        return newSet({
+          weightKg: p.weight || null,
+          reps: (p.sides ? p.sides[0] : p.reps) || low,
+          repsR: uni && p.sides ? p.sides[1] || null : null,
+        });
+      return newSet({ reps: low });
+    }),
+  };
+}
+
+const firstOpen = (draft: Draft) => {
+  for (const [entry, e] of draft.entries.entries()) {
+    const set = e.sets.findIndex((s) => !s.done);
+    if (set >= 0) return { entry, set };
+  }
+  return null;
+};
+
+export const autoSelect = (draft: Draft): Draft => ({ ...draft, selected: firstOpen(draft) });
+
+export function startDraft(
+  from: { template: Template; planId: string | null } | { name: string },
+  ctx: DraftContext,
+  bodyWeightKg: number | null,
+): Draft {
+  const template = "template" in from ? from.template : null;
+  const entries = (template?.exercises ?? []).flatMap((x) => {
+    const exercise = ctx.exercise(x.exerciseId);
+    return exercise ? [entryFor(exercise, x, ctx)] : [];
+  });
+  return autoSelect({
+    id: ctx.newId(),
+    editing: null,
+    name: template ? template.name : "name" in from ? from.name : "",
+    planId: "planId" in from ? from.planId : null,
+    templateId: template?.id ?? null,
+    planDayName: template?.name ?? null,
+    date: isoDate(new Date(ctx.now)),
+    startedAt: ctx.now,
+    bodyWeightKg,
+    notes: "",
+    entries,
+    selected: null,
+    rest: null,
+  });
+}
+
+const numberOr = (value: unknown) =>
+  typeof value === "number" && Number.isFinite(value) ? value : null;
+
+export function draftFromWorkout(
+  id: string,
+  fields: JsonObject,
+  mode: "edit" | "repeat",
+  ctx: DraftContext,
+): Draft {
+  const editing = mode === "edit";
+  const entries = (Array.isArray(fields.entries) ? fields.entries.filter(isObject) : []).map(
+    (en): DraftEntry => {
+      const exerciseId = text(en.exerciseId);
+      const sets = Array.isArray(en.sets) ? en.sets.filter(isObject) : [];
+      const {
+        exerciseId: _id,
+        exerciseName: _name,
+        note: _note,
+        uni: _uni,
+        sets: _sets,
+        formFix,
+        ...extra
+      } = en;
+      const fix = formFix !== undefined && isObject(formFix) ? formFix : null;
+      return {
+        uid: ctx.newId().slice(0, 8),
+        exerciseId,
+        exerciseName: ctx.exercise(exerciseId)?.name ?? text(en.exerciseName),
+        uni:
+          en.uni === true ||
+          sets.some((s) => numberOr(s.repsR) !== null || numberOr(s.durationSecR) !== null),
+        target: { sets: sets.length, reps: "", restSec: ctx.settings.defaultRestSec, notes: "" },
+        note: text(en.note),
+        formFix: editing && fix ? { note: text(fix.note), at: numberOr(fix.at) ?? 0 } : null,
+        suggestion: null,
+        extra: editing ? extra : {},
+        sets: sets.map((s) => {
+          const set = newSet({
+            reps: numberOr(s.reps),
+            repsR: numberOr(s.repsR),
+            weightKg: numberOr(s.weightKg),
+            durationSec: numberOr(s.durationSec),
+            durationSecR: numberOr(s.durationSecR),
+            distKm: numberOr(s.distKm),
+            level: numberOr(s.level),
+            rpe: editing ? numberOr(s.rpe) : null,
+            warmup: s.warmup === true,
+            kind: s.kind === "drop" || s.kind === "fail" ? s.kind : null,
+          });
+          if (!editing) return set;
+          return Object.assign(set, {
+            done: s.done !== false,
+            doneAt: numberOr(s.doneAt),
+            fix: s.fix === true,
+          });
+        }),
+      };
+    },
+  );
+  const name = text(fields.name) || text(fields.planDayName);
+  return autoSelect({
+    id: editing ? id : ctx.newId(),
+    editing: editing ? fields : null,
+    name,
+    planId: text(fields.planId) || null,
+    templateId: editing ? text(fields.templateId) || null : null,
+    planDayName: text(fields.planDayName) || null,
+    date: editing ? text(fields.date) : isoDate(new Date(ctx.now)),
+    startedAt: editing ? (numberOr(fields.startedAt) ?? ctx.now) : ctx.now,
+    bodyWeightKg: editing ? numberOr(fields.bodyWeightKg) : null,
+    notes: editing ? text(fields.notes) : "",
+    entries,
+    selected: null,
+    rest: null,
+  });
+}
+
+const nextOpenAfter = (draft: Draft, entry: number, set: number) => {
+  const n = draft.entries.length;
+  for (let k = 0; k < n; k++) {
+    const e = (entry + k) % n;
+    const sets = draft.entries[e]?.sets ?? [];
+    const from = k === 0 ? set + 1 : 0;
+    for (let i = from; i < sets.length; i++) if (!sets[i]?.done) return { entry: e, set: i };
+    if (k === 0) for (let i = 0; i < set; i++) if (!sets[i]?.done) return { entry: e, set: i };
+  }
+  return null;
+};
+
+export type Completion =
+  | { draft: Draft; problem: null; restSec: number; allDone: boolean; exerciseDone: boolean }
+  | { draft: Draft; problem: "duration" | "weight" | "reps" | "seconds" };
+
+export function completeSet(
+  draft: Draft,
+  ctx: DraftContext,
+  entryIndex: number,
+  setIndex: number,
+): Completion {
+  const before = draft.entries[entryIndex]?.sets[setIndex];
+  if (!before) return { draft, problem: null, restSec: 0, allDone: false, exerciseDone: false };
+  if (before.done)
+    return {
+      draft: edit(draft, (d) => {
+        const s = d.entries[entryIndex]?.sets[setIndex];
+        if (s) Object.assign(s, { done: false, doneAt: null });
+        d.selected = { entry: entryIndex, set: setIndex };
+      }),
+      problem: null,
+      restSec: 0,
+      allDone: false,
+      exerciseDone: false,
+    };
+  const hints = hintsFor(draft, ctx, entryIndex, setIndex);
+  const entryId = draft.entries[entryIndex]?.exerciseId ?? "";
+  const kind = kindIn(ctx, entryId);
+  const { settings } = ctx;
+  let problem: "duration" | "weight" | "reps" | "seconds" | null = null;
+  const next = edit(draft, (d) => {
+    const en = d.entries[entryIndex];
+    const s = en?.sets[setIndex];
+    if (!en || !s) return;
+    if (kind === "cardio") {
+      s.durationSec ??= hints.durationSec;
+      s.distKm ??= hints.distKm;
+      s.level ??= hints.level;
+      if (!s.durationSec && !s.distKm) problem = "duration";
+    } else {
+      s.weightKg ??= hints.weightKg;
+      const key = kind === "sec" ? "durationSec" : "reps";
+      const keyR = kind === "sec" ? "durationSecR" : "repsR";
+      s[key] ??= hints.count;
+      if (en.uni) s[keyR] ??= hints.countR ?? s[key];
+      if (kind === "kg" && s.weightKg === null) problem = "weight";
+      else if ((s[key] ?? 0) < 1) problem = kind === "sec" ? "seconds" : "reps";
+    }
+    if (problem) {
+      d.selected = { entry: entryIndex, set: setIndex };
+      return;
+    }
+    s.done = true;
+    s.doneAt = ctx.now;
+    d.selected = nextOpenAfter(d, entryIndex, setIndex);
+    const following = en.sets[setIndex + 1];
+    if (
+      settings.carryNext &&
+      following &&
+      !following.done &&
+      !following.warmup &&
+      !s.warmup &&
+      kind !== "cardio"
+    ) {
+      const hint = hintsFor(d, ctx, entryIndex, setIndex + 1);
+      const key = kind === "sec" ? "durationSec" : "reps";
+      const keyR = kind === "sec" ? "durationSecR" : "repsR";
+      const previous = previousFor(en, setIndex + 1, lastSession(d, ctx, en.exerciseId));
+      if (following.weightKg === null && !hint.weightKg) following.weightKg = s.weightKg;
+      const previousCount = previous ? (kind === "sec" ? previous.seconds : previous.reps) : 0;
+      if (following[key] === null && !previousCount) {
+        following[key] = s[key];
+        if (s[keyR] !== null && following[keyR] === null) following[keyR] = s[keyR];
+      }
+    }
+  });
+  if (problem) return { draft: next, problem };
+  const entry = next.entries[entryIndex];
+  const set = entry?.sets[setIndex];
+  const allDone = next.entries.every((e) => e.sets.every((s) => s.done));
+  const exerciseDone = entry?.sets.every((s) => s.done) ?? false;
+  let restSec = 0;
+  if (entry && set && !allDone && !next.editing && settings.autoRest && kind !== "cardio") {
+    const normal = entry.target.restSec || settings.defaultRestSec;
+    restSec = set.warmup
+      ? settings.restWarmSec === "same"
+        ? normal
+        : Math.min(settings.restWarmSec || 60, normal)
+      : normal;
+    const upcoming = next.selected
+      ? next.entries[next.selected.entry]?.sets[next.selected.set]
+      : undefined;
+    if (upcoming?.kind === "drop" && !upcoming.done && settings.restDropSec !== "normal")
+      restSec = settings.restDropSec || 0;
+  }
+  return {
+    draft: restSec > 0 ? startRest(next, restSec, ctx.now) : next,
+    problem: null,
+    restSec,
+    allDone,
+    exerciseDone,
+  };
+}
+
+export const startRest = (draft: Draft, seconds: number, now: number): Draft =>
+  seconds > 0 ? { ...draft, rest: { endsAt: now + seconds * 1000, total: seconds } } : draft;
+
+export const adjustRest = (draft: Draft, delta: number, now: number): Draft =>
+  draft.rest
+    ? {
+        ...draft,
+        rest: {
+          endsAt: Math.max(now, draft.rest.endsAt + delta * 1000),
+          total: Math.max(draft.rest.total + delta, 5),
+        },
+      }
+    : draft;
+
+export const stopRest = (draft: Draft): Draft => ({ ...draft, rest: null });
+
+export const restLeft = (draft: Draft, now: number) =>
+  draft.rest ? (draft.rest.endsAt - now) / 1000 : null;
+
+type SetField =
+  | "weightKg"
+  | "reps"
+  | "repsR"
+  | "durationSec"
+  | "durationSecR"
+  | "distKm"
+  | "level"
+  | "rpe";
+
+export const setValue = (
+  draft: Draft,
+  entryIndex: number,
+  setIndex: number,
+  field: SetField,
+  value: number | null,
+) =>
+  edit(draft, (d) => {
+    const s = d.entries[entryIndex]?.sets[setIndex];
+    if (s) s[field] = value;
+  });
+
+export function stepValue(
+  draft: Draft,
+  ctx: DraftContext,
+  entryIndex: number,
+  setIndex: number,
+  field: "weightKg" | "count" | "countR",
+  direction: 1 | -1,
+) {
+  const entry = draft.entries[entryIndex];
+  const set = entry?.sets[setIndex];
+  if (!entry || !set) return draft;
+  const previous = previousFor(entry, setIndex, lastSession(draft, ctx, entry.exerciseId));
+  const { unit, weightSteps } = ctx.settings;
+  if (field === "weightKg") {
+    const current = toUnit(set.weightKg ?? (previous?.weight || 0), unit);
+    const k = current / weightSteps;
+    const onGrid = Math.abs(k - Math.round(k)) < 1e-6;
+    const next = Math.max(
+      0,
+      Math.round(
+        (onGrid
+          ? current + direction * weightSteps
+          : (direction > 0 ? Math.ceil(k) : Math.floor(k)) * weightSteps) * 100,
+      ) / 100,
+    );
+    return setValue(draft, entryIndex, setIndex, "weightKg", fromUnit(next, unit));
+  }
+  const sec = kindIn(ctx, entry.exerciseId) === "sec";
+  const key = sec
+    ? field === "countR"
+      ? "durationSecR"
+      : "durationSec"
+    : field === "countR"
+      ? "repsR"
+      : "reps";
+  const base = sec ? set.durationSec : set.reps;
+  const sides: [number, number] = previous
+    ? sec
+      ? previous.secondsSides
+      : previous.repsSides
+    : [0, 0];
+  const current =
+    set[key] ?? (field === "countR" && base !== null ? base : sides[field === "countR" ? 1 : 0]);
+  return setValue(
+    draft,
+    entryIndex,
+    setIndex,
+    key,
+    Math.max(0, current + direction * (sec ? 5 : 1)),
+  );
+}
+
+export function fillFromLast(draft: Draft, ctx: DraftContext, entryIndex: number) {
+  let filled = 0;
+  const next = edit(draft, (d) => {
+    const en = d.entries[entryIndex];
+    if (!en) return;
+    const last = lastSession(d, ctx, en.exerciseId);
+    const kind = kindIn(ctx, en.exerciseId);
+    en.sets.forEach((s, i) => {
+      if (s.done) return;
+      if (kind === "cardio") {
+        const p = last?.kind === "cardio" ? last.list[i] : undefined;
+        if (!p) return;
+        const before = [s.durationSec, s.distKm, s.level].join();
+        if (s.durationSec === null && p.seconds) s.durationSec = p.seconds;
+        if (s.distKm === null && p.km) s.distKm = p.km;
+        if (s.level === null && p.level !== null) s.level = p.level;
+        if ([s.durationSec, s.distKm, s.level].join() !== before) filled++;
+        return;
+      }
+      const p = previousFor(en, i, last);
+      if (!p) return;
+      const key = kind === "sec" ? "durationSec" : "reps";
+      const keyR = kind === "sec" ? "durationSecR" : "repsR";
+      const [left, right] = kind === "sec" ? p.secondsSides : p.repsSides;
+      const countEmpty = s[key] === null && Boolean(left);
+      const weightEmpty = s.weightKg === null && (Boolean(p.weight) || kind === "kg");
+      if (!countEmpty && !weightEmpty) return;
+      if (weightEmpty) s.weightKg = p.weight || 0;
+      s[key] ??= left || null;
+      if (en.uni && p.sided) s[keyR] ??= right || null;
+      filled++;
+    });
+  });
+  return { draft: next, filled };
+}
+
+const entryEdit = (draft: Draft, entryIndex: number, change: (e: DraftEntry, d: Draft) => void) =>
+  edit(draft, (d) => {
+    const e = d.entries[entryIndex];
+    if (e) change(e, d);
+  });
+
+export const addSet = (draft: Draft, ctx: DraftContext, entryIndex: number) =>
+  entryEdit(draft, entryIndex, (e, d) => {
+    const last =
+      kindIn(ctx, e.exerciseId) === "cardio" ? undefined : e.sets.findLast((s) => !s.warmup);
+    e.sets.push(
+      newSet(
+        last
+          ? {
+              reps: last.reps,
+              repsR: last.repsR,
+              weightKg: last.weightKg,
+              durationSec: last.durationSec,
+              durationSecR: last.durationSecR,
+            }
+          : {},
+      ),
+    );
+    d.selected = { entry: entryIndex, set: e.sets.length - 1 };
+  });
+
+export const addDropSet = (draft: Draft, ctx: DraftContext, entryIndex: number) =>
+  entryEdit(draft, entryIndex, (e, d) => {
+    const last = e.sets.findLast((s) => !s.warmup);
+    const { unit, weightSteps } = ctx.settings;
+    const kg = last?.weightKg;
+    const weightKg = kg
+      ? fromUnit(
+          Math.max(0, Math.floor((toUnit(kg, unit) * 0.8) / weightSteps) * weightSteps),
+          unit,
+        )
+      : null;
+    e.sets.push(newSet({ weightKg, durationSec: last?.durationSec ?? null, kind: "drop" }));
+    d.selected = { entry: entryIndex, set: e.sets.length - 1 };
+  });
+
+export const setKind = (
+  draft: Draft,
+  entryIndex: number,
+  setIndex: number,
+  kind: "normal" | "warmup" | SetKind,
+) =>
+  entryEdit(draft, entryIndex, (e) => {
+    const s = e.sets[setIndex];
+    if (!s) return;
+    s.warmup = kind === "warmup";
+    s.kind = kind === "drop" || kind === "fail" ? kind : null;
+    if (s.warmup) s.fix = false;
+  });
+
+export const toggleSetFix = (draft: Draft, entryIndex: number, setIndex: number) =>
+  entryEdit(draft, entryIndex, (e) => {
+    const s = e.sets[setIndex];
+    if (s && !s.warmup) s.fix = !s.fix;
+  });
+
+export const fillWeight = (draft: Draft, entryIndex: number, setIndex: number) =>
+  entryEdit(draft, entryIndex, (e) => {
+    const weight = e.sets[setIndex]?.weightKg ?? null;
+    if (weight !== null) for (const s of e.sets) if (!s.done && !s.warmup) s.weightKg = weight;
+  });
+
+export const duplicateSet = (draft: Draft, entryIndex: number, setIndex: number) =>
+  entryEdit(draft, entryIndex, (e) => {
+    const s = e.sets[setIndex];
+    if (s) e.sets.splice(setIndex + 1, 0, { ...s, done: false, doneAt: null });
+  });
+
+export const deleteSet = (draft: Draft, entryIndex: number, setIndex: number) =>
+  autoSelect(entryEdit(draft, entryIndex, (e) => void e.sets.splice(setIndex, 1)));
+
+export function addWarmups(draft: Draft, ctx: DraftContext, entryIndex: number) {
+  const entry = draft.entries[entryIndex];
+  if (!entry) return { draft, added: 0, problem: null };
+  const exercise = ctx.exercise(entry.exerciseId);
+  const last = lastSession(draft, ctx, entry.exerciseId);
+  const target =
+    entry.sets.find((s) => !s.warmup)?.weightKg || (last?.kind === "strength" ? last.maxWeight : 0);
+  if (!target) return { draft, added: 0, problem: "noWeight" as const };
+  const { settings } = ctx;
+  const bar = exercise?.equipment === "Langhantel" ? settings.barKg : 0;
+  const step = fromUnit(settings.weightSteps, settings.unit);
+  const scheme: (readonly [number, number])[] = [
+    ...(bar && settings.warmupBar ? [[0, 10] as const] : []),
+    ...[...settings.warmupSteps]
+      .sort((a, b) => a[0] - b[0])
+      .map(([pct, reps]) => [pct / 100, reps] as const),
+  ];
+  const sets: DraftSet[] = [];
+  for (const [share, reps] of scheme) {
+    const kg = share === 0 ? bar : Math.max(bar, Math.round((target * share) / step) * step);
+    if (kg >= target || sets.some((s) => s.weightKg === kg)) continue;
+    if (share === 0 && target - bar < 10) continue;
+    sets.push(newSet({ weightKg: kg, reps, warmup: true }));
+  }
+  if (!sets.length) return { draft, added: 0, problem: "tooLight" as const };
+  const next = autoSelect(
+    entryEdit(draft, entryIndex, (e) => {
+      const warm = e.sets.filter((s) => s.warmup);
+      if (warm.length && warm.every((s) => !s.done)) e.sets = e.sets.filter((s) => !s.warmup);
+      e.sets.unshift(...sets);
+    }),
+  );
+  return { draft: next, added: sets.length, problem: null };
+}
+
+export const toggleUnilateral = (draft: Draft, entryIndex: number) =>
+  entryEdit(draft, entryIndex, (e) => {
+    e.uni = !e.uni;
+    if (!e.uni) for (const s of e.sets) Object.assign(s, { repsR: null, durationSecR: null });
+  });
+
+export const setFormFix = (draft: Draft, entryIndex: number, note: string | null, now: number) =>
+  entryEdit(draft, entryIndex, (e) => {
+    e.formFix = note === null ? null : { note: note.trim(), at: now };
+    if (note !== null) e.suggestion = null;
+  });
+
+export const setEntryNote = (draft: Draft, entryIndex: number, note: string) =>
+  entryEdit(draft, entryIndex, (e) => void (e.note = note.trim()));
+
+export const setEntryRest = (draft: Draft, entryIndex: number, seconds: number) =>
+  entryEdit(draft, entryIndex, (e) => void (e.target.restSec = Math.round(seconds)));
+
+export const addExercises = (draft: Draft, ctx: DraftContext, exercises: readonly Exercise[]) =>
+  autoSelect(
+    edit(draft, (d) => {
+      for (const exercise of exercises)
+        d.entries.push(entryFor(exercise, { sets: ctx.settings.defSets }, ctx));
+    }),
+  );
+
+export const replaceExercise = (
+  draft: Draft,
+  ctx: DraftContext,
+  entryIndex: number,
+  exercise: Exercise,
+) =>
+  autoSelect(
+    entryEdit(draft, entryIndex, (e, d) => {
+      const fresh = entryFor(exercise, { ...e.target, sets: e.sets.length }, ctx);
+      d.entries[entryIndex] = { ...fresh, target: { ...e.target }, note: e.note };
+    }),
+  );
+
+export const moveEntry = (draft: Draft, entryIndex: number, to: number) =>
+  edit(draft, (d) => {
+    const [moved] = d.entries.splice(entryIndex, 1);
+    if (moved) d.entries.splice(Math.max(0, Math.min(to, d.entries.length)), 0, moved);
+  });
+
+export const removeEntry = (draft: Draft, entryIndex: number) =>
+  autoSelect(edit(draft, (d) => void d.entries.splice(entryIndex, 1)));
+
+export const liveStats = (draft: Draft) => {
+  let total = 0;
+  let done = 0;
+  let volume = 0;
+  for (const e of draft.entries)
+    for (const s of e.sets) {
+      if (s.warmup) continue;
+      total++;
+      if (!s.done) continue;
+      done++;
+      volume += ((s.reps ?? 0) + (s.repsR ?? 0)) * (s.weightKg ?? 0);
+    }
+  return { total, done, volume };
+};
+
+const round = (value: number, digits: number) => {
+  const f = 10 ** digits;
+  return Math.round(value * f) / f;
+};
+
+export function finishDraft(draft: Draft, ctx: DraftContext) {
+  const editing = draft.editing;
+  const entries = draft.entries
+    .map((en) => {
+      const sets = en.sets
+        .filter(
+          (s) =>
+            s.done ||
+            [s.reps, s.repsR, s.weightKg, s.durationSec, s.distKm].some((v) => v !== null),
+        )
+        .map((s) => {
+          const out: JsonObject = {
+            reps: s.reps ?? 0,
+            weightKg: s.weightKg === null ? 0 : round(s.weightKg, 3),
+            rpe: s.rpe,
+            done: s.done,
+          };
+          if (en.uni) {
+            out.repsR = s.repsR ?? s.reps ?? 0;
+            if (s.durationSec !== null) out.durationSecR = s.durationSecR ?? s.durationSec;
+          }
+          if (s.warmup) out.warmup = true;
+          else if (s.kind) out.kind = s.kind;
+          if (s.fix && !s.warmup) out.fix = true;
+          if (s.durationSec !== null) out.durationSec = s.durationSec;
+          if (s.distKm !== null) out.distKm = round(s.distKm, 3);
+          if (s.level !== null) out.level = s.level;
+          if (s.doneAt) out.doneAt = s.doneAt;
+          return out;
+        });
+      const entry: JsonObject = { exerciseId: en.exerciseId, exerciseName: en.exerciseName };
+      if (en.note) entry.note = en.note;
+      if (en.uni) entry.uni = true;
+      Object.assign(entry, en.extra);
+      if (en.formFix) entry.formFix = en.formFix;
+      entry.sets = sets;
+      return { entry, sets: sets.length, cardio: kindIn(ctx, en.exerciseId) === "cardio", raw: en };
+    })
+    .filter((x) => x.sets > 0);
+  const endedAt = editing ? numberOr(editing.endedAt) || ctx.now : ctx.now;
+  const cardioSec = entries
+    .filter((x) => x.cardio)
+    .flatMap((x) => x.raw.sets)
+    .filter((s) => !s.warmup && s.done)
+    .reduce((t, s) => t + (s.durationSec ?? 0), 0);
+  const elapsed = Math.round((endedAt - draft.startedAt) / 1000);
+  const fields: JsonObject = {
+    ...editing,
+    date: draft.date,
+    startedAt: draft.startedAt,
+    endedAt,
+    durationSec: editing ? numberOr(editing.durationSec) || elapsed : Math.max(elapsed, cardioSec),
+    planId: draft.planId,
+    planDayIndex: editing ? (numberOr(editing.planDayIndex) ?? null) : null,
+    planDayName: draft.planDayName,
+    templateId: draft.templateId,
+    name: draft.name || draft.planDayName || "",
+    notes: draft.notes,
+    bodyWeightKg: draft.bodyWeightKg ? round(draft.bodyWeightKg, 2) : null,
+    entries: entries.map((x) => x.entry),
+    createdAt: editing ? numberOr(editing.createdAt) || ctx.now : ctx.now,
+    updatedAt: ctx.now,
+  };
+  delete fields.id;
+  return { id: draft.id, fields, editing: Boolean(editing) };
+}

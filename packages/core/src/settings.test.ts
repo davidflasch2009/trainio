@@ -1,0 +1,46 @@
+import { expect, test } from "vite-plus/test";
+import { settingsOf } from "./settings.ts";
+
+test("missing settings fall back to the legacy defaults", () => {
+  expect(settingsOf(undefined)).toMatchObject({
+    unit: "kg",
+    weekStart: "monday",
+    defaultRestSec: 120,
+    weightSteps: 2.5,
+    defSets: 3,
+    defReps: "8-12",
+    carryNext: true,
+    prefill: false,
+    suggest: true,
+    restWarmSec: 60,
+    restDropSec: "normal",
+    warmupSteps: [
+      [40, 5],
+      [60, 3],
+      [80, 2],
+    ],
+  });
+});
+
+test("stored settings are read leniently", () => {
+  const s = settingsOf({
+    unit: "lb",
+    weekStart: "friday",
+    defSets: 40,
+    restWarmSec: "same",
+    restDropSec: 0,
+    f_suggest: false,
+    prefillText: true,
+    warmupSteps: [[50, 5], [100, 1], "x", [0, 3]],
+  });
+  expect(s).toMatchObject({
+    unit: "lb",
+    weekStart: "monday",
+    defSets: 10,
+    restWarmSec: "same",
+    restDropSec: 0,
+    suggest: false,
+    prefill: true,
+  });
+  expect(s.warmupSteps).toEqual([[50, 5]]);
+});
