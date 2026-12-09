@@ -1,12 +1,17 @@
 {
-  "name": "trainio",
+  "name": "@trainio/monorepo",
   "private": true,
-  "description": "Nur für Tests – die App selbst braucht keinen Build-Step",
+  "type": "module",
   "scripts": {
-    "test": "node tests/run.js"
+    "prepare": "vp config --no-agent",
+    "dev": "vp run --filter @trainio/web dev",
+    "dev:mobile": "vp run --filter @trainio/mobile dev",
+    "build": "vp run -r build",
+    "test": "vp test run"
   },
   "devDependencies": {
-    "chart.js": "4.4.4",
-    "playwright": "1.63.0"
-  }
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "packageManager": "pnpm@12.28.0"
 }

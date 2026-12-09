@@ -1,0 +1,32 @@
+name: pr size
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+
+permissions:
+  pull-requests: write
+
+concurrency:
+  group: pr-size-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  label:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+    steps:
+      - run: |
+          n=$(gh pr view "$PR" --json files -q '[.files[] | select(.path != "pnpm-lock.yaml") | .additions + .deletions] | add // 0')
+          if   [ "$n" -lt 10 ];   then size=XS
+          elif [ "$n" -lt 30 ];   then size=S
+          elif [ "$n" -lt 100 ];  then size=M
+          elif [ "$n" -lt 500 ];  then size=L
+          elif [ "$n" -lt 1000 ]; then size=XL
+          else size=XXL; fi
+          old=$(gh pr view "$PR" --json labels -q "[.labels[].name | select(startswith(\"size:\") and . != \"size:$size\")] | join(\",\")")
+          gh pr edit "$PR" --add-label "size:$size" ${old:+--remove-label "$old"}

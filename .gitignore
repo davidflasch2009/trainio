@@ -1,4 +1,8 @@
 node_modules/
-tests/screenshots/
-tests/.*-test.*
-Pruefbericht/
+dist/
+.expo/
+*.tsbuildinfo
+.direnv/
+result
+apps/mobile/android/
+apps/mobile/ios/

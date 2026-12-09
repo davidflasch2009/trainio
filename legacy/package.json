@@ -1,0 +1,12 @@
+{
+  "name": "trainio",
+  "private": true,
+  "description": "Nur für Tests – die App selbst braucht keinen Build-Step",
+  "scripts": {
+    "test": "node tests/run.js"
+  },
+  "devDependencies": {
+    "chart.js": "4.4.4",
+    "playwright": "1.63.0"
+  }
+}
