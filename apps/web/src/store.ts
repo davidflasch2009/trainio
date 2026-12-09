@@ -1,7 +1,7 @@
-import type { Fields } from "@trainio/core/docs";
+import { keyOf, type Collection, type Fields } from "@trainio/core/docs";
 import { isDraft, type Draft } from "@trainio/core/draft";
 import { fromLegacy, legacyKey, seedDocs } from "@trainio/core/legacy";
-import { modelOf } from "@trainio/core/model";
+import { modelOf, settingsKey } from "@trainio/core/model";
 import { createStore } from "@trainio/core/store";
 import { useSyncExternalStore } from "react";
 
@@ -31,6 +31,13 @@ export const store = createStore<Fields>({
   save: async (doc) => void (await request("readwrite", (docs) => docs.put(doc))),
   clear: async () => await request("readwrite", (docs) => docs.clear()),
 });
+
+/** The stored fields of one document, as written (not normalised by the model). */
+export const rawDoc = (collection: Collection, id: string) =>
+  store.docs().find((doc) => doc.id === keyOf(collection, id))?.data;
+
+export const saveSettings = (patch: Fields) =>
+  store.put({ ...store.docs().find((doc) => doc.id === settingsKey)?.data, ...patch }, settingsKey);
 
 const read = (key: string) => {
   try {
@@ -91,6 +98,7 @@ const uiOf = (raw: unknown) => {
     exEquipment: typeof o.exEquipment === "string" ? o.exEquipment : "all",
     exSort: pick(exerciseSorts, o.exSort, "az"),
     exChart: typeof o.exChart === "string" ? o.exChart : "e1rm",
+    trainSub: o.trainSub === "history" ? ("history" as const) : ("plans" as const),
   };
 };
 export type UiState = ReturnType<typeof uiOf>;

@@ -26,7 +26,7 @@ const sortLabels = {
   strong: "sort.strong",
 } as const;
 
-function RegionDot({ exercise }: { exercise: Exercise }) {
+export function RegionDot({ exercise }: { exercise: Exercise }) {
   const region = regionOf(exercise);
   const i = region ? regionKeys.indexOf(region) : -1;
   return (

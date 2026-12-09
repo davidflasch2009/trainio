@@ -1,8 +1,10 @@
 import { modelOf } from "@trainio/core/model";
+import { snapshot } from "@trainio/core/undo";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { Icon, type IconName } from "./icons.tsx";
 import { store } from "./store.ts";
+import { t } from "./ui.tsx";
 
 type Kind = "info" | "success" | "error" | "warn" | "pr";
 type Options = { cat?: string; duration?: number; action?: { label: string; fn: () => void } };
@@ -35,6 +37,22 @@ export function toast(text: string, kind: Kind = "info", options: Options = {}) 
   publish([...items, { id: nextId++, text, kind, options }].slice(-3));
 }
 
+/** Runs a change and offers to undo it: the documents under `keys` are restored as they were. */
+export function withUndo(text: string, keys: readonly string[], run: () => void) {
+  const restore = snapshot(store, keys);
+  run();
+  toast(text, "info", {
+    duration: 6000,
+    action: {
+      label: t("undo"),
+      fn: () => {
+        void restore();
+        toast(t("undo.restored"), "success");
+      },
+    },
+  });
+}
+
 const icons: Record<Kind, IconName> = {
   success: "checkCircle",
   error: "xCircle",
@@ -65,18 +83,18 @@ function Toast({ item }: { item: Item }) {
     let dx = 0;
     let dy = 0;
     const start = (e: TouchEvent) => {
-      const t = e.touches[0];
-      if (e.touches.length !== 1 || !t) return;
-      x0 = t.clientX;
-      y0 = t.clientY;
+      const touch = e.touches[0];
+      if (e.touches.length !== 1 || !touch) return;
+      x0 = touch.clientX;
+      y0 = touch.clientY;
       dx = dy = 0;
       node.style.transition = "none";
     };
     const move = (e: TouchEvent) => {
-      const t = e.touches[0];
-      if (x0 === null || !t) return;
-      dx = t.clientX - x0;
-      dy = Math.min(0, t.clientY - y0);
+      const touch = e.touches[0];
+      if (x0 === null || !touch) return;
+      dx = touch.clientX - x0;
+      dy = Math.min(0, touch.clientY - y0);
       if (Math.abs(dx) < 4 && dy > -4) return;
       e.preventDefault();
       const side = Math.abs(dx) > Math.abs(dy);

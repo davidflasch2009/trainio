@@ -73,6 +73,41 @@ const steps: Step[] = [
       await page.locator(".modal-wrap.open").waitFor();
     },
   },
+  { name: "training", go: tab("training") },
+  {
+    name: "training-analysis",
+    go: async (page) => {
+      await tab("training")(page);
+      await page.locator('[data-act="planAnalyze"]').click();
+      await page.locator(".modal-wrap.open").waitFor();
+    },
+  },
+  {
+    name: "training-plan",
+    go: async (page) => {
+      await tab("training")(page);
+      await page.locator('.section-head [data-act="planEdit"]').click();
+      await page.locator(".modal-wrap.open").waitFor();
+    },
+  },
+  {
+    name: "training-workout",
+    go: async (page) => {
+      await tab("training")(page);
+      await page.locator('.tpl-card [data-act="tplMenu"]').first().click();
+      await page.locator('.modal-wrap.open [data-k="edit"]').click();
+      await page.locator(".modal-wrap.open .pe-row").first().waitFor();
+    },
+  },
+  {
+    name: "training-picker",
+    go: async (page) => {
+      await tab("training")(page);
+      await page.locator('.section-head [data-act="tplNew"]').click();
+      await page.locator('.modal-wrap.open [data-pa="exAdd"]').click();
+      await page.locator(".modal-wrap.open #pkList").waitFor();
+    },
+  },
 ];
 
 const settle = (page: Page) =>
@@ -209,17 +244,25 @@ mkdirSync(out, { recursive: true });
 const keep = Boolean(process.env.KEEP);
 const only = process.env.ONLY?.split(",");
 const chosen = steps.filter((step) => !only || only.includes(step.name));
-const results = await Promise.all(
-  ["dark", "light"].map(async (theme) => {
-    const data = await legacyData(browser, legacyUrl, theme);
-    return Promise.all(
-      views.flatMap((view) => chosen.map((step) => compare(browser, theme, data, view, step))),
-    );
-  }),
+const themes = ["dark", "light"] as const;
+const data = await Promise.all(themes.map((theme) => legacyData(browser, legacyUrl, theme)));
+const jobs = themes.flatMap((theme, i) =>
+  views.flatMap((view) =>
+    chosen.map((step) => () => compare(browser, theme, data[i] ?? {}, view, step)),
+  ),
 );
+// Many pages at once starve the browser and time out; a few workers take the jobs in turn.
+const results: boolean[] = [];
+const worker = async (): Promise<void> => {
+  const job = jobs.shift();
+  if (!job) return;
+  results.push(await job());
+  return worker();
+};
+await Promise.all(Array.from({ length: Number(process.env.PARALLEL) || 8 }, worker));
 await browser.close();
 for (const server of servers) server.close();
-const failed = results.flat().filter((ok) => !ok).length;
+const failed = results.filter((ok) => !ok).length;
 if (failed) {
   console.log(`${failed} views differ, see ${out}`);
   process.exit(1);

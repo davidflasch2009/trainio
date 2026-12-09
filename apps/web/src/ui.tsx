@@ -143,7 +143,7 @@ export function Dropdown<T extends string>({
   label: (option: T) => string;
   className: string;
   style?: CSSProperties;
-  ariaLabel: string;
+  ariaLabel?: string;
   onChange: (value: T) => void;
 }) {
   const [open, setOpen] = useState(false);

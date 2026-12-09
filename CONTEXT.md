@@ -28,6 +28,20 @@ _Avoid_: primary color
 The page at the end of Appearance that overrides a design's defaults (corners, type, density, tab bar, own accent), per design.
 _Avoid_: expert settings, advanced
 
+## Planning
+
+**Workout** (Workout):
+A saved exercise list for one training day, with sets, reps, rest and notes per exercise. Called `template` in code, so it is not confused with a recorded workout.
+_Avoid_: routine, template (in the UI)
+
+**Training plan** (Trainingsplan):
+Which workout is done on which weekday; one plan is active and drives "today" and "next" on Start.
+_Avoid_: schedule (in the UI), program
+
+**Plan analysis** (Plan-Analyse):
+The check of a training plan from its planned working sets: push/pull and legs/upper balance, how often each primary muscle is trained, recovery between days, and volume per day.
+_Avoid_: plan score
+
 ## Evaluation
 
 **Workout score** (Workout-Score):

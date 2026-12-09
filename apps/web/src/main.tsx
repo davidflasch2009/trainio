@@ -15,6 +15,7 @@ import { createRoot } from "react-dom/client";
 import { Exercises } from "./exercises.tsx";
 import { Icon, type IconName } from "./icons.tsx";
 import { Start } from "./start.tsx";
+import { Training } from "./training.tsx";
 import { ready, store, tabs, uiState, workoutDraft, type Tab } from "./store.ts";
 import { DialogHost } from "./dialogs.tsx";
 import { openExerciseForm } from "./exercise-detail.tsx";
@@ -222,6 +223,8 @@ function App() {
               <section key={k} className={`tab${k === tab ? " active" : ""}`} id={`tab-${k}`}>
                 {k !== tab ? null : k === "start" ? (
                   <Start model={model} today={today} now={now} f={f} running={draft} onTab={go} />
+                ) : k === "training" ? (
+                  <Training model={model} ui={ui} today={today} />
                 ) : k === "exercises" ? (
                   <Exercises model={model} f={f} today={today} ui={ui} />
                 ) : null}
