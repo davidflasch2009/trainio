@@ -16,7 +16,7 @@ There is no desktop app; the web app covers the desktop.
 
 Accounts and sync run on Firebase (Auth + Firestore, project `trainio-32d4b`), shared with `legacy/`: every doc lives at `users/{uid}/{collection}/{id}` in the shape `legacy/js/store.js` writes. Stored values (muscle and equipment names, categories, ids) are that wire format; never rename them, map them to labels in the UI.
 
-Every UI string is a key in `@trainio/core/i18n`, in English and German. Everything a user records is a doc in `@trainio/core/store`: saved on the device first, never hard-deleted on the device (a tombstone without its content, for sync; Firestore gets a delete so `legacy/` stays readable), newest `updatedAt` wins; an edit always stamps later than the doc it replaces.
+Every UI follows `docs/styleguide.md`. Every UI string is a key in `@trainio/core/i18n`, in English and German. Everything a user records is a doc in `@trainio/core/store`: saved on the device first, never hard-deleted on the device (a tombstone without its content, for sync; Firestore gets a delete so `legacy/` stays readable), newest `updatedAt` wins; an edit always stamps later than the doc it replaces.
 
 A feature is done when it works on web and mobile, or the issue says why one is left out.
 Every UI change is checked in the web app with touch emulation at 390 px and at 1280 px. A PR does not wait for a native check: from time to time one session walks through `main` on the emulator and files what it finds as issues. Only one session uses the emulator at a time.
