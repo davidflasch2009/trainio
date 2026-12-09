@@ -1,0 +1,77 @@
+import { buildIndex, type ExerciseMeta } from "./analytics.ts";
+import { dayNumber, isDay } from "./dates.ts";
+import { entriesOf, keyOf, type Fields } from "./docs.ts";
+import { exerciseOf, kindOf } from "./exercises.ts";
+import { settingsId, settingsOf } from "./settings.ts";
+import type { Doc } from "./store.ts";
+import { planOf, templateOf, type Plan } from "./templates.ts";
+import { workoutOf } from "./workouts.ts";
+
+const models = new WeakMap<readonly Doc<Fields>[], ReturnType<typeof build>>();
+
+const byId = <T extends { id: string }>(list: readonly T[]) => new Map(list.map((x) => [x.id, x]));
+
+function build(docs: readonly Doc<Fields>[]) {
+  const settingsFields = entriesOf(docs, "meta").find((e) => e.id === settingsId)?.fields;
+  const settings = settingsOf(settingsFields);
+  const exercises = entriesOf(docs, "exercises").map((e) => exerciseOf(e.id, e.fields));
+  const workoutFields = new Map(entriesOf(docs, "workouts").map((e) => [e.id, e.fields]));
+  const workouts = [...workoutFields].flatMap(([id, fields]) => {
+    const w = workoutOf(id, fields);
+    return w ? [w] : [];
+  });
+  const templates = entriesOf(docs, "templates")
+    .map((e) => templateOf(e.id, e.fields))
+    .sort((a, b) => a.createdAt - b.createdAt);
+  const plans = entriesOf(docs, "plans").flatMap((e) => {
+    const p = planOf(e.id, e.fields);
+    return p ? [p] : [];
+  });
+  const meta = new Map<string, ExerciseMeta>(
+    exercises.map((e) => [
+      e.id,
+      { category: e.category, muscleGroups: e.muscleGroups, cardio: kindOf(e) === "cardio" },
+    ]),
+  );
+  const weights = new Map<number, number>();
+  for (const w of workouts) if (w.bodyWeightKg) weights.set(dayNumber(w.date), w.bodyWeightKg);
+  for (const { fields } of entriesOf(docs, "progress")) {
+    const kg = fields.bodyWeightKg;
+    if (isDay(fields.date) && typeof kg === "number" && kg > 0)
+      weights.set(dayNumber(fields.date), kg);
+  }
+  const plansById: ReadonlyMap<string, Plan> = byId(plans);
+  return {
+    settings,
+    settingsFields: settingsFields ?? {},
+    exercises,
+    exerciseById: byId(exercises),
+    workouts,
+    workoutFields: workoutFields,
+    templates,
+    templateById: byId(templates),
+    plans,
+    activePlan: plansById.get(settings.activePlanId) ?? null,
+    records: new Map(entriesOf(docs, "prs").map((e) => [e.id, e.fields])),
+    index: buildIndex(workouts, meta, settings.e1rmFormula),
+    bodyWeights: [...weights].map(([day, kg]) => ({ day, kg })).sort((a, b) => a.day - b.day),
+  };
+}
+
+export type Model = ReturnType<typeof build>;
+
+export const modelOf = (docs: readonly Doc<Fields>[]) => {
+  let model = models.get(docs);
+  if (!model) {
+    model = build(docs);
+    models.set(docs, model);
+  }
+  return model;
+};
+
+export const recentBodyWeight = (model: Model, today: number) => {
+  const last = model.bodyWeights.at(-1);
+  return last && today - last.day < 14 ? last.kg : null;
+};
+
+export const settingsKey = keyOf("meta", settingsId);
