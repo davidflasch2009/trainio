@@ -1,5 +1,6 @@
 import { weekday } from "./dates.ts";
 import { isObject, text, type JsonObject } from "./json.ts";
+import { parseNumber } from "./units.ts";
 
 export type TemplateExercise = {
   exerciseId: string;
@@ -74,3 +75,22 @@ export function nextPlanDay(
 
 export const plannedDays = (plan: Plan, templates: ReadonlyMap<string, Template>) =>
   plan.schedule.filter((id) => id !== null && templates.has(id)).length;
+
+export const templateSets = (template: Template, isCardio: (exerciseId: string) => boolean) =>
+  template.exercises.reduce((sum, x) => sum + (isCardio(x.exerciseId) ? 0 : x.sets), 0);
+
+export const templateMinutes = (
+  template: Template,
+  isCardio: (exerciseId: string) => boolean,
+  defaultRestSec: number,
+) =>
+  Math.round(
+    template.exercises.reduce(
+      (sum, x) =>
+        sum +
+        (isCardio(x.exerciseId)
+          ? (parseNumber(x.reps) || 20) * 60
+          : x.sets * (45 + (x.restSec || defaultRestSec))),
+      0,
+    ) / 60,
+  ) + (template.exercises.length ? 5 : 0);

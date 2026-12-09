@@ -1,6 +1,13 @@
 import { expect, test } from "vite-plus/test";
 import { dayNumber } from "./dates.ts";
-import { nextPlanDay, planOf, plannedDays, templateOf } from "./templates.ts";
+import {
+  nextPlanDay,
+  planOf,
+  plannedDays,
+  templateMinutes,
+  templateOf,
+  templateSets,
+} from "./templates.ts";
 
 const push = templateOf("push", {
   name: "Push",
@@ -32,4 +39,22 @@ test("the next planned day skips today once trained", () => {
   expect(nextPlanDay(plan, templates, monday, true)).toMatchObject({ inDays: 2, dow: 2 });
   expect(nextPlanDay(plan, new Map(), monday, false)).toBeNull();
   expect(plannedDays(plan, templates)).toBe(2);
+});
+
+const isCardio = (id: string) => id === "run" || id === "bike";
+
+test("a template's sets and minutes count work sets with their rest, cardio by its target", () => {
+  const t = templateOf("t", {
+    exercises: [
+      { exerciseId: "bench", sets: 3, reps: "8", restSec: 90 },
+      { exerciseId: "row", sets: 2, reps: "10", restSec: 0 },
+      { exerciseId: "run", sets: 1, reps: "25" },
+      { exerciseId: "bike", sets: 1, reps: "" },
+    ],
+  });
+  expect(templateSets(t, isCardio)).toBe(5);
+  expect(templateMinutes(t, isCardio, 120)).toBe(
+    Math.round((3 * 135 + 2 * 165 + 25 * 60 + 20 * 60) / 60) + 5,
+  );
+  expect(templateMinutes(templateOf("e", {}), isCardio, 120)).toBe(0);
 });
