@@ -400,9 +400,7 @@ export function workoutScore(index: Index, workoutId: string): Score | null {
   let shareSum = 0;
   const rpes: number[] = [];
   for (const exId of row.exercises) {
-    const list = (index.sessions.get(exId) ?? []).filter(
-      (s): s is StrengthSession => s.kind === "strength",
-    );
+    const list = strengthSessions(index, exId);
     const i = list.findIndex((s) => s.workoutId === workoutId);
     const current = list[i];
     if (!current) continue;
@@ -487,3 +485,6 @@ export function weekVolume(rows: readonly Row[], today: number, start: WeekStart
   const end = rows.some((r) => r.day === today) ? today : today - 1;
   return { volume: between(week, today), before: between(week - 7, week - 7 + (end - week)) };
 }
+
+export const strengthSessions = (index: Index, exerciseId: string) =>
+  (index.sessions.get(exerciseId) ?? []).filter((s): s is StrengthSession => s.kind === "strength");

@@ -1,4 +1,5 @@
 import type { Fields } from "@trainio/core/docs";
+import { isDraft, type Draft } from "@trainio/core/draft";
 import { fromLegacy, legacyKey, seedDocs } from "@trainio/core/legacy";
 import { createStore } from "@trainio/core/store";
 
@@ -29,14 +30,66 @@ export const store = createStore<Fields>({
   clear: async () => await request("readwrite", (docs) => docs.clear()),
 });
 
-void store.ready.then(async () => {
+const read = (key: string) => {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+};
+
+export const ready = store.ready.then(async () => {
   if (store.all().length) return;
   const now = Date.now();
-  let legacy: string | null = null;
-  try {
-    legacy = localStorage.getItem(legacyKey);
-  } catch {}
-  const taken = fromLegacy(legacy, now);
+  const taken = fromLegacy(read(legacyKey), now);
   const hasExercises = taken.some((doc) => doc.id.startsWith("exercises/"));
   await store.merge([...taken, ...(hasExercises ? [] : seedDocs(now))]);
 });
+
+const external = <T>(key: string, parse: (raw: unknown) => T, fallback: T) => {
+  let value = fallback;
+  try {
+    value = parse(JSON.parse(read(key) ?? "null"));
+  } catch {}
+  const listeners = new Set<() => void>();
+  return {
+    get: () => value,
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+    set: (next: T) => {
+      value = next;
+      try {
+        localStorage.setItem(key, JSON.stringify(next));
+      } catch {}
+      for (const listener of listeners) listener();
+    },
+  };
+};
+
+export const workoutDraft = external<Draft | null>(
+  "trainio.draft",
+  (raw) => (isDraft(raw) ? raw : null),
+  null,
+);
+
+export const tabs = ["start", "training", "exercises", "progress", "more"] as const;
+export type Tab = (typeof tabs)[number];
+export const exerciseSorts = ["az", "recent", "freq", "strong"] as const;
+
+const pick = <T extends string>(list: readonly T[], value: unknown, fallback: T) =>
+  list.find((x) => x === value) ?? fallback;
+
+const uiOf = (raw: unknown) => {
+  const o: Record<string, unknown> = typeof raw === "object" && raw !== null ? { ...raw } : {};
+  return {
+    tab: pick(tabs, o.tab, "start"),
+    exRegion: typeof o.exRegion === "string" ? o.exRegion : "all",
+    exEquipment: typeof o.exEquipment === "string" ? o.exEquipment : "all",
+    exSort: pick(exerciseSorts, o.exSort, "az"),
+  };
+};
+export type UiState = ReturnType<typeof uiOf>;
+
+export const uiState = external("trainio.ui", uiOf, uiOf(null));

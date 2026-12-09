@@ -1,4 +1,11 @@
-import { e1rm, kmhValid, type E1rmFormula, type Index, type StrengthSession } from "./analytics.ts";
+import {
+  e1rm,
+  kmhValid,
+  strengthSessions,
+  type E1rmFormula,
+  type Index,
+  type StrengthSession,
+} from "./analytics.ts";
 import type { ExerciseKind } from "./exercises.ts";
 import type { JsonObject } from "./json.ts";
 import { strengthReps, volumeReps, type Workout, type WorkoutSet } from "./workouts.ts";
@@ -71,7 +78,7 @@ export function recordOf(
       updatedAt: now,
     };
   }
-  const strength = sessions.filter((s): s is StrengthSession => s.kind === "strength");
+  const strength = strengthSessions(index, exerciseId);
   const current = sinceFix(strength);
   const before = strength.slice(0, strength.length - current.length);
   return {

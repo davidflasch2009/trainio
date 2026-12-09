@@ -68,6 +68,10 @@ test("regions follow the main muscle", () => {
   expect(regionOf(seed("ex_kreuzheben"))).toBe("back");
   expect(regionOf(seed("ex_laufband"))).toBe("cardio");
   expect(regionOf({ ...seed("ex_bankdruecken"), muscleGroups: [] })).toBeNull();
+  expect(regionOf({ ...seed("ex_kniebeuge"), muscleGroups: [] })).toBe("legs");
+  expect(regionOf({ ...seed("ex_bankdruecken"), category: "Cardio", defaultUnit: "kg" })).toBe(
+    "cardio",
+  );
 });
 
 test("search matches phrases, glued words and words in any order", () => {

@@ -19,7 +19,7 @@ Accounts and sync run on Firebase (Auth + Firestore, project `trainio-32d4b`), s
 Every UI follows `docs/styleguide.md`. Every UI string is a key in `@trainio/core/i18n`, in English and German. Everything a user records is a doc in `@trainio/core/store`: saved on the device first, never hard-deleted on the device (a tombstone without its content, for sync; Firestore gets a delete so `legacy/` stays readable), newest `updatedAt` wins; an edit always stamps later than the doc it replaces.
 
 A feature is done when it works on web and mobile, or the issue says why one is left out.
-Every UI change is checked in the web app with touch emulation at 390 px and at 1280 px. A PR does not wait for a native check: from time to time one session walks through `main` on the emulator and files what it finds as issues. Only one session uses the emulator at a time.
+The web app must stay pixel-identical to `legacy/` (see `docs/styleguide.md`); `pnpm --filter @trainio/web parity` proves it at 390 px with touch and at 1280 px, and every UI change runs it. A PR does not wait for a native check: from time to time one session walks through `main` on the emulator and files what it finds as issues. Only one session uses the emulator at a time.
 Add mobile dependencies with `pnpm exec expo install <pkg>` in `apps/mobile`, so they match the Expo SDK.
 
 ## Checks

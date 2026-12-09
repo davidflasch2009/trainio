@@ -1,0 +1,198 @@
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createServer, type Server } from "node:http";
+import { extname, join, normalize, resolve } from "node:path";
+import pixelmatch from "pixelmatch";
+import { chromium, type Browser, type Page } from "playwright";
+import { PNG } from "pngjs";
+
+const root = resolve(import.meta.dirname, "../../..");
+const out = resolve(import.meta.dirname, "diff");
+const now = new Date("2026-12-09T10:30:00");
+
+const types: Record<string, string> = {
+  ".html": "text/html",
+  ".js": "text/javascript",
+  ".css": "text/css",
+  ".json": "application/json",
+  ".webmanifest": "application/manifest+json",
+  ".png": "image/png",
+  ".svg": "image/svg+xml",
+  ".woff2": "font/woff2",
+};
+
+const serve = (dir: string) =>
+  new Promise<Server>((done) => {
+    const server = createServer((req, res) => {
+      const path = decodeURIComponent(new URL(req.url ?? "/", "http://x").pathname);
+      const file = normalize(join(dir, path.endsWith("/") ? `${path}index.html` : path));
+      try {
+        const body = readFileSync(file);
+        res.writeHead(200, { "content-type": types[extname(file)] ?? "application/octet-stream" });
+        res.end(body);
+      } catch {
+        res.writeHead(404);
+        res.end();
+      }
+    });
+    server.listen(0, "127.0.0.1", () => done(server));
+  });
+
+const urlOf = (server: Server) => {
+  const address = server.address();
+  return typeof address === "object" && address ? `http://127.0.0.1:${address.port}/` : "";
+};
+
+const views = [
+  { name: "phone", viewport: { width: 390, height: 844 }, touch: true },
+  { name: "desktop", viewport: { width: 1280, height: 800 }, touch: false },
+] as const;
+
+type Step = { name: string; go: (page: Page) => Promise<void> };
+
+const tab = (name: string) => async (page: Page) => {
+  await page.locator(`[data-tab="${name}"]:visible`).first().click();
+};
+
+const steps: Step[] = [
+  { name: "start", go: async () => {} },
+  { name: "exercises", go: tab("exercises") },
+];
+
+const settle = (page: Page) =>
+  page.evaluate(async () => {
+    await document.fonts.ready;
+    const calm = async (last: string, quiet: number): Promise<void> => {
+      if (quiet >= 4) return;
+      await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {})));
+      await new Promise((r) => setTimeout(r, 150));
+      const html = document.body.innerHTML;
+      return calm(html, html === last ? quiet + 1 : 0);
+    };
+    await calm(document.body.innerHTML, 0);
+  });
+
+async function open(
+  browser: Browser,
+  base: string,
+  view: (typeof views)[number],
+  storage: Record<string, string>,
+) {
+  const context = await browser.newContext({
+    viewport: view.viewport,
+    hasTouch: view.touch,
+    isMobile: view.touch,
+    locale: "de-DE",
+    timezoneId: "Europe/Berlin",
+    serviceWorkers: "block",
+  });
+  await context.route(
+    (url) => !url.href.startsWith(base),
+    (route) => route.abort(),
+  );
+  await context.addInitScript((data: Record<string, string>) => {
+    if (sessionStorage.getItem("parity")) return;
+    sessionStorage.setItem("parity", "1");
+    for (const [key, value] of Object.entries(data)) localStorage.setItem(key, value);
+  }, storage);
+  const page = await context.newPage();
+  await page.clock.setFixedTime(now);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(base);
+  await page.waitForFunction(
+    () =>
+      !document.getElementById("launchScreen") && document.querySelector(".tab.active")?.innerHTML,
+  );
+  return { page, errors };
+}
+
+async function legacyData(browser: Browser, base: string, theme: string) {
+  const { page } = await open(browser, base, views[0], {});
+  await page.addScriptTag({ path: join(root, "legacy/tests/lib/beispieldaten.js") });
+  await page.evaluate(
+    `(async () => {
+      await Beispieldaten.load();
+      Store.saveSettings({ theme: ${JSON.stringify(theme)}, displayName: "David", toast_sync: false });
+      Store.flushLocal();
+    })()`,
+  );
+  const data = await page.evaluate(() => Object.fromEntries(Object.entries(localStorage)));
+  await page.context().close();
+  return data;
+}
+
+const shot = async (page: Page) =>
+  PNG.sync.read(await page.screenshot({ animations: "disabled", caret: "hide" }));
+
+async function capture(
+  browser: Browser,
+  base: string,
+  view: (typeof views)[number],
+  step: Step,
+  data: Record<string, string>,
+) {
+  const { page, errors } = await open(browser, base, view, data);
+  await settle(page);
+  await step.go(page);
+  await settle(page);
+  const image = await shot(page);
+  await page.context().close();
+  return { image, errors };
+}
+
+async function compare(
+  browser: Browser,
+  theme: string,
+  data: Record<string, string>,
+  view: (typeof views)[number],
+  step: Step,
+) {
+  const label = `${theme}-${view.name}-${step.name}`;
+  const [legacy, web] = await Promise.all(
+    [legacyUrl, webUrl].map((base) => capture(browser, base, view, step, data)),
+  );
+  if (!legacy || !web) return false;
+  for (const [name, result] of [
+    ["legacy", legacy],
+    ["web", web],
+  ] as const)
+    if (result.errors.length)
+      console.log(`  ${label} ${name} errors: ${result.errors.join(" | ")}`);
+  const { width, height } = legacy.image;
+  const diff = new PNG({ width, height });
+  const pixels = pixelmatch(legacy.image.data, web.image.data, diff.data, width, height, {
+    threshold: 0,
+  });
+  if (pixels) {
+    writeFileSync(join(out, `${label}-legacy.png`), PNG.sync.write(legacy.image));
+    writeFileSync(join(out, `${label}-web.png`), PNG.sync.write(web.image));
+    writeFileSync(join(out, `${label}-diff.png`), PNG.sync.write(diff));
+  }
+  console.log(`${pixels ? "✗" : "✓"} ${label}${pixels ? `: ${pixels} px differ` : ""}`);
+  return pixels === 0;
+}
+
+const servers = await Promise.all([
+  serve(join(root, "legacy")),
+  serve(join(root, "apps/web/dist")),
+]);
+const [legacyUrl = "", webUrl = ""] = servers.map(urlOf);
+const browser = await chromium.launch({ args: ["--disable-partial-raster"] });
+mkdirSync(out, { recursive: true });
+const only = process.env.ONLY?.split(",");
+const chosen = steps.filter((step) => !only || only.includes(step.name));
+const results = await Promise.all(
+  ["dark", "light"].map(async (theme) => {
+    const data = await legacyData(browser, legacyUrl, theme);
+    return Promise.all(
+      views.flatMap((view) => chosen.map((step) => compare(browser, theme, data, view, step))),
+    );
+  }),
+);
+await browser.close();
+for (const server of servers) server.close();
+const failed = results.flat().filter((ok) => !ok).length;
+if (failed) {
+  console.log(`${failed} views differ, see ${out}`);
+  process.exit(1);
+}

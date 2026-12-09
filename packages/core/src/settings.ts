@@ -67,5 +67,37 @@ export const settingsOf = (fields: JsonObject | undefined) => {
         : [];
     }),
     displayName: typeof f.displayName === "string" ? f.displayName : "",
+    homeTiles: Array.isArray(f.homeTiles)
+      ? f.homeTiles.filter((x): x is string => typeof x === "string")
+      : ["streak", "volume", "workouts", "next"],
+    homeStats: f.homeStats !== false,
+    homeRecent: number(f.homeRecent, 3),
+    homeLiftEx: typeof f.homeLiftEx === "string" ? f.homeLiftEx : "",
+    motion: oneOf(["full", "reduced", "off"] as const, f.motion, "full"),
+    radius: oneOf(["auto", "sharp", "medium", "round"] as const, f.radius, "auto"),
+    font: oneOf(
+      ["auto", "system", "rounded", "serif", "mono", "condensed"] as const,
+      f.font,
+      "auto",
+    ),
+    textSize: typeof f.textSize === "string" ? f.textSize : "m",
+    density: typeof f.density === "string" ? f.density : "normal",
+    contrast: f.contrast === true,
+    navStyle: oneOf(["auto", "classic", "floating"] as const, f.navStyle, "auto"),
+    navLabels: f.navLabels !== false,
   };
 };
+
+export const feature = (fields: JsonObject, key: string) => fields[key] !== false;
+
+export const lookAttributes = (s: Settings) => ({
+  "data-design": "gymlog",
+  "data-radius": s.radius === "auto" ? null : s.radius,
+  "data-font": s.font === "auto" ? null : s.font,
+  "data-text": s.textSize === "m" ? null : s.textSize,
+  "data-density": s.density === "normal" ? null : s.density,
+  "data-contrast": s.contrast ? "high" : null,
+  "data-nav": s.navStyle === "auto" ? "classic" : s.navStyle,
+  "data-navlabels": s.navLabels ? null : "off",
+  "data-motion": s.motion === "full" ? null : s.motion,
+});
