@@ -10,6 +10,7 @@ import { fromUnit, parseNumber, toUnit } from "./units.ts";
 export type SetKind = "drop" | "fail";
 
 export type DraftSet = {
+  uid: string;
   reps: number | null;
   repsR: number | null;
   weightKg: number | null;
@@ -68,7 +69,10 @@ const edit = (draft: Draft, change: (d: Draft) => void): Draft => {
   return next;
 };
 
+const setUid = () => Math.random().toString(36).slice(2, 10);
+
 export const newSet = (from: Partial<DraftSet> = {}): DraftSet => ({
+  uid: setUid(),
   reps: from.reps ?? null,
   repsR: from.repsR ?? null,
   weightKg: from.weightKg ?? null,
@@ -499,7 +503,7 @@ export const adjustRest = (draft: Draft, delta: number, now: number): Draft =>
 export const stopRest = (draft: Draft): Draft => ({ ...draft, rest: null });
 
 export const restLeft = (draft: Draft, now: number) =>
-  draft.rest ? (draft.rest.endsAt - now) / 1000 : null;
+  draft.rest ? Math.min(draft.rest.total, (draft.rest.endsAt - now) / 1000) : null;
 
 type SetField =
   | "weightKg"
@@ -681,7 +685,7 @@ export const fillWeight = (draft: Draft, entryIndex: number, setIndex: number) =
 export const duplicateSet = (draft: Draft, entryIndex: number, setIndex: number) =>
   entryEdit(draft, entryIndex, (e) => {
     const s = e.sets[setIndex];
-    if (s) e.sets.splice(setIndex + 1, 0, { ...s, done: false, doneAt: null });
+    if (s) e.sets.splice(setIndex + 1, 0, { ...s, uid: setUid(), done: false, doneAt: null });
   });
 
 export const deleteSet = (draft: Draft, entryIndex: number, setIndex: number) =>
@@ -856,3 +860,20 @@ export function finishDraft(draft: Draft, ctx: DraftContext) {
   delete fields.id;
   return { id: draft.id, fields, editing: Boolean(editing) };
 }
+
+export const isDraft = (value: unknown): value is Draft => {
+  if (typeof value !== "object" || value === null) return false;
+  const d = value as Partial<Draft>;
+  return (
+    typeof d.id === "string" &&
+    typeof d.name === "string" &&
+    typeof d.date === "string" &&
+    typeof d.startedAt === "number" &&
+    Number.isFinite(d.startedAt) &&
+    Array.isArray(d.entries) &&
+    d.entries.every(
+      (e) =>
+        typeof e === "object" && e !== null && typeof e.uid === "string" && Array.isArray(e.sets),
+    )
+  );
+};
