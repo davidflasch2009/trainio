@@ -1,6 +1,8 @@
-import type { Format } from "@trainio/core/format";
+import { dayNumber, formatClock, isoDate } from "@trainio/core/dates";
+import { formatter, type Format } from "@trainio/core/format";
 import { pickLanguage, translator } from "@trainio/core/i18n";
 import {
+  Children,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -11,6 +13,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { Icon, type IconName } from "./icons.tsx";
+import { useModel } from "./store.ts";
 
 const root = document.documentElement;
 export const language = pickLanguage(navigator.languages);
@@ -266,4 +269,48 @@ export function Dropdown<T extends string>({
         : null}
     </>
   );
+}
+
+const minute = () => Math.floor(Date.now() / 60_000);
+const subscribeMinute = (listener: () => void) => {
+  const timer = setInterval(listener, 10_000);
+  return () => clearInterval(timer);
+};
+export const useMinute = () => useSyncExternalStore(subscribeMinute, minute) * 60_000;
+export const useToday = () => dayNumber(isoDate(new Date(useMinute())));
+export const useFormat = () => formatter(language, useModel().settings.unit);
+
+export function joinNodes(parts: readonly (ReactNode | string)[]) {
+  const merged: ReactNode[] = [];
+  for (const part of parts) {
+    const last = merged.at(-1);
+    if (typeof part === "string" && typeof last === "string")
+      merged[merged.length - 1] = last + part;
+    else merged.push(part);
+  }
+  return Children.toArray(merged);
+}
+
+let clock = Date.now();
+const clockListeners = new Set<() => void>();
+let ticker: ReturnType<typeof setInterval> | undefined;
+const subscribeClock = (listener: () => void) => {
+  clockListeners.add(listener);
+  ticker ??= setInterval(() => {
+    const next = Date.now();
+    if (Math.floor(next / 1000) === Math.floor(clock / 1000)) return;
+    clock = next;
+    for (const l of clockListeners) l();
+  }, 250);
+  return () => {
+    clockListeners.delete(listener);
+    if (clockListeners.size) return;
+    clearInterval(ticker);
+    ticker = undefined;
+  };
+};
+
+export function Clock({ since }: { since: number }) {
+  const now = useSyncExternalStore(subscribeClock, () => clock);
+  return <>{formatClock((now - since) / 1000)}</>;
 }

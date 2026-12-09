@@ -1,7 +1,9 @@
 import type { Fields } from "@trainio/core/docs";
 import { isDraft, type Draft } from "@trainio/core/draft";
 import { fromLegacy, legacyKey, seedDocs } from "@trainio/core/legacy";
+import { modelOf } from "@trainio/core/model";
 import { createStore } from "@trainio/core/store";
+import { useSyncExternalStore } from "react";
 
 const db = new Promise<IDBDatabase>((resolve, reject) => {
   const open = indexedDB.open("trainio", 1);
@@ -88,8 +90,11 @@ const uiOf = (raw: unknown) => {
     exRegion: typeof o.exRegion === "string" ? o.exRegion : "all",
     exEquipment: typeof o.exEquipment === "string" ? o.exEquipment : "all",
     exSort: pick(exerciseSorts, o.exSort, "az"),
+    exChart: typeof o.exChart === "string" ? o.exChart : "e1rm",
   };
 };
 export type UiState = ReturnType<typeof uiOf>;
 
 export const uiState = external("trainio.ui", uiOf, uiOf(null));
+
+export const useModel = () => modelOf(useSyncExternalStore(store.subscribe, store.docs));
