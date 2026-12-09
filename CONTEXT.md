@@ -1,51 +1,51 @@
 # Trainio
 
-Workout-Tracker für das Krafttraining (mit Cardio und Herz-Werten) als PWA. Dieses Glossar legt die Begriffe fest, mit denen über Trainio gesprochen und geplant wird.
+Workout tracker for strength training (with cardio and heart values). This glossary fixes the terms used to talk about and plan Trainio. German UI words in brackets.
 
-## Aussehen
+## Look
 
-**Design**:
-Eine wählbare Gesamt-Gestaltung unter Darstellung → Design mit eigenem, unverwechselbarem Charakter (Form, Schrift, Material, Bewegung – nicht nur Farbe).
-_Avoid_: Theme, Skin, Stil
+**Design** (Design):
+A selectable overall look under Appearance → Design with its own character (shape, type, material, motion, not just color).
+_Avoid_: theme, skin, style
 
-**Modus**:
-Hell, Dunkel oder Automatisch – die Helligkeits-Variante eines Designs.
-_Avoid_: Theme, Farbschema
+**Mode** (Modus):
+Light, Dark or Automatic: the brightness variant of a design.
+_Avoid_: theme, color scheme
 
-**Markenzeichen**:
-Ein eigenes Verhalten, das nur ein Design hat – etwa das Spotlight im Workout bei Fokus.
-_Avoid_: Signature, Spezial-Feature
+**Signature** (Markenzeichen):
+A behaviour only one design has, such as the spotlight on the focused set during a workout.
+_Avoid_: special feature
 
-**Basis**:
-Die gemeinsame Gestaltung, auf der alle Designs aufsetzen: Komponenten, Raster, Abstände, Schriftgrößen, Diagramm-Stil.
-_Avoid_: Grundlayout, Designsystem
+**Base** (Basis):
+The shared look every design builds on: components, grid, spacing, type sizes, chart style.
+_Avoid_: base layout, design system
 
-**Akzentfarbe**:
-Die Signalfarbe für Aktionen und Hervorhebungen innerhalb eines Designs.
-_Avoid_: Primärfarbe, Hauptfarbe
+**Accent** (Akzentfarbe):
+The signal color for actions and highlights within a design.
+_Avoid_: primary color
 
-**Feinanpassung**:
-Die Unterseite ganz am Ende der Darstellung, in der man die Vorgaben eines Designs (Ecken, Schrift, Dichte, Tab-Leiste, eigene Akzentfarbe) übersteuert – für jedes Design einzeln.
-_Avoid_: Experten-Einstellungen, Erweitert, Feinschliff
+**Fine-tuning** (Feinanpassung):
+The page at the end of Appearance that overrides a design's defaults (corners, type, density, tab bar, own accent), per design.
+_Avoid_: expert settings, advanced
 
-## Auswertung
+## Evaluation
 
-**Workout-Score**:
-Die Bewertung des Kraftteils eines einzelnen Workouts von 0 bis 100 (Fortschritt zum letzten Mal, Erledigt, Anstrengung, PR-Bonus).
-_Avoid_: Score (ohne Zusatz)
+**Workout score** (Workout-Score):
+The rating of the strength part of a single workout from 0 to 100 (progress since last time, completion, effort, PR bonus).
+_Avoid_: score (alone)
 
-**Trainio-Score**:
-Die geschätzte Entwicklung von Kraft und Muskulatur über einen festen Rückblick, von 0 bis 100 mit Klartext – gemessen an dem, was die aktuelle Phase verlangt.
-_Avoid_: Aufbau-Score, Gains-Score, Fortschritts-Score, Muskelzuwachs (als Messwert)
+**Trainio score** (Trainio-Score):
+The estimated development of strength and muscle over a fixed look-back, 0 to 100 with plain words, measured against what the current phase asks for.
+_Avoid_: gains score, progress score, muscle growth (as a measure)
 
-**Körperbereich**:
-Einer der 7 groben Bereiche, nach denen der Trainio-Score aufgeschlüsselt wird (Brust, Rücken, Schultern, Arme, Beine vorne, Gesäß & Beine hinten, Rumpf); fasst mehrere Muskelgruppen zusammen.
-_Avoid_: Muskelgruppe (für diese groben Bereiche), Core
+**Body area** (Körperbereich):
+One of the 7 coarse areas the Trainio score is broken down by (chest, back, shoulders, arms, front legs, glutes and back legs, trunk); groups several muscle groups.
+_Avoid_: muscle group (for these areas), core
 
-**Trainingserfahrung**:
-Wie lange jemand schon regelmäßig Krafttraining macht; legt fest, welcher Kraftzuwachs als gut gilt.
-_Avoid_: Trainingsalter, Level
+**Training experience** (Trainingserfahrung):
+How long someone has trained strength regularly; sets which strength gain counts as good.
+_Avoid_: training age, level
 
-**Phase**:
-Ein benannter Zeitraum mit Typ (Bulk, Cut, Erhalt, Sonstiges), auf den sich Auswertungen beziehen lassen.
-_Avoid_: Zyklus, Block
+**Phase** (Phase):
+A named time span with a type (bulk, cut, maintain, other) that evaluations can refer to.
+_Avoid_: cycle, block
