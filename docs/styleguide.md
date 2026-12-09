@@ -1,36 +1,14 @@
 # Styleguide
 
-How Trainio looks and why. Colors, type sizes and radii live in `@trainio/core/theme`; this file holds the rules the code cannot show. Follow Apple's Human Interface Guidelines where this file is silent.
+Trainio looks exactly like the PWA in `legacy/`, pixel for pixel. That look is not redesigned; it is carried over.
 
-## Identity
+## Web
 
-The default design of `legacy/`: night blue and chalk like a club jersey, gold only for records. Numbers and headings are set in Saira Semi Condensed (600), body text in the system font. Dark is the default; light keeps the same roles.
+- `apps/web/public/css/` holds the PWA's style sheets byte for byte, linked in the PWA's order without any build step touching them (Vite's CSS pipeline rewrote colors, e.g. `rgba(…, .04)` to `#…0a`, which moved pixels). Changing a rule there changes both apps' look; do it in `legacy/css/` too while `legacy/` is live.
+- Components render the PWA's markup: same elements, classes, inline styles and text. Text that follows an icon is one text node (``{` ${label}`}``), as in the PWA; split text nodes kern differently.
+- Every UI string comes from `@trainio/core/i18n`; the German texts are the PWA's own.
+- `pnpm --filter @trainio/web parity` renders the PWA and the web app with the same data and a frozen clock and compares every page at 390 px (touch) and 1280 px, light and dark. A page is ported when it reports no differing pixel. Chromium runs with `--disable-partial-raster`: partial re-raster after the count-up animations otherwise shifts anti-aliasing on rounded corners by one color step, in both apps alike.
 
-## Two layers
+## Scope
 
-- **Content:** lists, stats, charts. Sits on `bg`, groups in `surface` cards, `raised` for a quiet fill inside a card, `line` for dividers.
-- **Controls that float:** the tab bar, sheets, the one primary action of a screen. They hover over content, which scrolls underneath, and keep 12 px from the safe area.
-
-## Color
-
-- `ink` for text, `dim` for secondary text. Never lower the opacity of text instead.
-- `accent` is the selected state and the primary action; text on it is `accent-ink`.
-- `gold` only for records and a perfect workout score. `danger` only for destructive actions and errors.
-
-## Layout and type
-
-- Type sizes come from `type` (15 px × 1.25ⁿ). Headings and big numbers use the display face.
-- Radii from `radius`: controls 8, cards 12, sheets 24; pills and rings are fully round.
-- Spacing on a 4 px grid. Touch targets at least 44 × 44 px.
-- Content is one column of at most 48 rem, left aligned.
-- Lists of things a person opens are rows in one card, split by `line`, with a chevron.
-
-## Motion
-
-Motion answers an action: sheets rise, pressed buttons shrink to 0.97. Nothing moves on its own. Reduced motion turns all of it off.
-
-## Accessibility
-
-- Every icon-only control has a label from `@trainio/core/i18n`.
-- Keyboard focus is always visible (2 px `ink` outline).
-- Check both color schemes.
+Only the default design (`gymlog`) for now; the other designs follow as their own issues.
