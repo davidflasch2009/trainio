@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { settingsOf } from "./settings.ts";
+import { schemeOf, settingsOf } from "./settings.ts";
 
 test("missing settings fall back to the legacy defaults", () => {
   expect(settingsOf(undefined)).toMatchObject({
@@ -43,4 +43,13 @@ test("stored settings are read leniently", () => {
     prefill: true,
   });
   expect(s.warmupSteps).toEqual([[50, 5]]);
+});
+
+test("the colour scheme follows the setting, the system or the time of day", () => {
+  expect(settingsOf({}).theme).toBe("dark");
+  expect(schemeOf("light", true, 3)).toBe("light");
+  expect(schemeOf("system", true, 12)).toBe("dark");
+  expect(schemeOf("system", false, 12)).toBe("light");
+  expect(schemeOf("time", true, 7)).toBe("light");
+  expect(schemeOf("time", false, 19)).toBe("dark");
 });

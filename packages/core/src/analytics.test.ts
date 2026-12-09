@@ -1,5 +1,12 @@
 import { expect, test } from "vite-plus/test";
-import { buildIndex, e1rm, streak, workoutScore, type ExerciseMeta } from "./analytics.ts";
+import {
+  buildIndex,
+  e1rm,
+  streak,
+  weekVolume,
+  workoutScore,
+  type ExerciseMeta,
+} from "./analytics.ts";
 import { dayNumber } from "./dates.ts";
 import { entry, set, workout } from "./testing.ts";
 
@@ -146,4 +153,32 @@ test("the week streak counts back from this or last week", () => {
     thisWeek: 0,
   });
   expect(streak(rows, dayNumber("2026-02-02"), "monday")).toMatchObject({ current: 0, best: 3 });
+});
+
+test("this week's volume compares with last week up to the same day", () => {
+  const rows = buildIndex(
+    [
+      workout("a", "2026-01-12", [entry("bench", [set(10, 100)])]),
+      workout("b", "2026-01-14", [entry("bench", [set(10, 50)])]),
+      workout("c", "2026-01-19", [entry("bench", [set(10, 80)])]),
+    ],
+    meta,
+    "epley",
+  ).rows;
+  expect(weekVolume(rows, dayNumber("2026-01-21"), "monday")).toEqual({
+    volume: 800,
+    before: 1000,
+  });
+  expect(weekVolume(rows, dayNumber("2026-01-19"), "monday")).toEqual({
+    volume: 800,
+    before: 1000,
+  });
+  expect(weekVolume(rows, dayNumber("2026-01-20"), "monday")).toEqual({
+    volume: 800,
+    before: 1000,
+  });
+  expect(weekVolume(rows, dayNumber("2026-01-22"), "monday")).toEqual({
+    volume: 800,
+    before: 1500,
+  });
 });

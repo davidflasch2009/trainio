@@ -11,6 +11,20 @@ const oneOf = <T extends string>(list: readonly T[], value: unknown, fallback: T
 const number = (value: unknown, fallback: number) =>
   typeof value === "number" && Number.isFinite(value) ? value : fallback;
 
+export const themes = ["dark", "light", "system", "time"] as const;
+export type Theme = (typeof themes)[number];
+
+export const schemeOf = (theme: Theme, systemDark: boolean, hour: number) =>
+  theme === "system"
+    ? systemDark
+      ? "dark"
+      : "light"
+    : theme === "time"
+      ? hour >= 7 && hour < 19
+        ? "light"
+        : "dark"
+      : theme;
+
 export type Settings = ReturnType<typeof settingsOf>;
 
 export const settingsOf = (fields: JsonObject | undefined) => {
@@ -18,6 +32,7 @@ export const settingsOf = (fields: JsonObject | undefined) => {
   const steps = Array.isArray(f.warmupSteps) ? f.warmupSteps : null;
   return {
     unit: oneOf(units, f.unit, "kg"),
+    theme: oneOf(themes, f.theme, "dark"),
     weekStart: oneOf(weekStarts, f.weekStart, "monday"),
     defaultRestSec: number(f.defaultRestSec, 120),
     weightSteps: number(f.weightSteps, 2.5),
