@@ -45,6 +45,32 @@ export const goTab = (next: Tab, motion?: "fx-zoom-in" | "fx-zoom-out") => {
 export const motionFull = (settings: Settings) =>
   settings.motion === "full" && !matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+/** Counts the number at the start of each node's first text up from 0 ("8,4 t", "1.234 kg"), not times. */
+export function countUp(nodes: Iterable<Element>, duration = 700, delay = 0) {
+  for (const el of nodes) {
+    const node = [...el.childNodes].find((n) => n.nodeType === 3 && /\d/.test(n.nodeValue ?? ""));
+    const text = node?.nodeValue ?? "";
+    if (!node || text.includes(":")) continue;
+    const m = /^(\s*)(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:,\d+)?)/.exec(text);
+    if (!m?.[2]) continue;
+    const decimals = (m[2].split(",")[1] ?? "").length;
+    const target = Number.parseFloat(m[2].replaceAll(".", "").replace(",", "."));
+    if (!(target > 0)) continue;
+    const before = m[1] ?? "";
+    const after = text.slice(m[0].length);
+    const format = new Intl.NumberFormat(language, { maximumFractionDigits: decimals });
+    const start = performance.now();
+    const step = (now: number) => {
+      if (!node.isConnected) return;
+      const p = Math.max(0, Math.min(1, (now - start - delay) / duration));
+      node.nodeValue = p < 1 ? before + format.format(target * (1 - (1 - p) ** 3)) + after : text;
+      if (p < 1) requestAnimationFrame(step);
+    };
+    node.nodeValue = `${before}0${after}`;
+    requestAnimationFrame(step);
+  }
+}
+
 /** Restarts a one-shot CSS animation class on each node. */
 export function replay(nodes: Element | null | Iterable<Element>, name: string) {
   const list = nodes === null ? [] : nodes instanceof Element ? [nodes] : nodes;

@@ -23,7 +23,17 @@ import { DialogHost } from "./dialogs.tsx";
 import { openExerciseForm } from "./exercise-detail.tsx";
 import { exerciseQuery } from "./exercises.tsx";
 import { ToastHost } from "./toast.tsx";
-import { Clock, goTab, language, motionFull, Popover, replay, t, useMinute } from "./ui.tsx";
+import {
+  Clock,
+  countUp,
+  goTab,
+  language,
+  motionFull,
+  Popover,
+  replay,
+  t,
+  useMinute,
+} from "./ui.tsx";
 
 const tabIcons: Record<Tab, IconName> = {
   start: "home",
@@ -68,35 +78,6 @@ function applyLook(model: Model, systemLight: boolean, hour: number) {
     ?.setAttribute("content", bg.startsWith("#") ? bg : scheme === "light" ? "#f3f5f8" : "#0b0d10");
 }
 
-function countUp(scope: Element | null, numbers: Intl.NumberFormat[]) {
-  for (const el of scope?.querySelectorAll(".stat-value, .cc-big > b") ?? []) {
-    const node = [...el.childNodes].find((n) => n.nodeType === 3 && /\d/.test(n.nodeValue ?? ""));
-    const text = node?.nodeValue ?? "";
-    if (!node || text.includes(":")) continue;
-    const m = /^(\s*)(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:,\d+)?)/.exec(text);
-    if (!m?.[2]) continue;
-    const decimals = (m[2].split(",")[1] ?? "").length;
-    const target = Number.parseFloat(m[2].replaceAll(".", "").replace(",", "."));
-    if (!(target > 0)) continue;
-    const before = m[1] ?? "";
-    const after = text.slice(m[0].length);
-    const format =
-      numbers[decimals] ?? new Intl.NumberFormat(language, { maximumFractionDigits: decimals });
-    const start = performance.now();
-    const step = (now: number) => {
-      if (!node.isConnected) return;
-      const p = Math.max(0, Math.min(1, (now - start) / 700));
-      node.nodeValue = p < 1 ? before + format.format(target * (1 - (1 - p) ** 3)) + after : text;
-      if (p < 1) requestAnimationFrame(step);
-    };
-    node.nodeValue = `${before}0${after}`;
-    requestAnimationFrame(step);
-  }
-}
-const numberFormats = [0, 1, 2, 3].map(
-  (d) => new Intl.NumberFormat(language, { maximumFractionDigits: d }),
-);
-
 function App() {
   const docs = useSyncExternalStore(store.subscribe, store.docs);
   const ui = useSyncExternalStore(uiState.subscribe, uiState.get);
@@ -132,7 +113,7 @@ function App() {
       ))
         replay(svg, "fx-pop");
     first.current = false;
-    countUp(section, numberFormats);
+    countUp(section?.querySelectorAll(".stat-value, .cc-big > b") ?? []);
   }, [tab, full]);
 
   const navButton = (k: Tab, cls: "nav-btn" | "side-btn") => (

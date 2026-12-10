@@ -1,4 +1,4 @@
-import { strengthSessions } from "./analytics.ts";
+import { e1rm, strengthSessions, type E1rmFormula } from "./analytics.ts";
 import { isObject, text, type JsonObject } from "./json.ts";
 import { sinceFix } from "./records.ts";
 import type { Index } from "./analytics.ts";
@@ -71,4 +71,24 @@ export function goalState(goal: Goal, index: Index, workouts: readonly Workout[]
     progress: share(current),
     reached: reached(current),
   };
+}
+
+/** Goals this workout reaches for the first time, with the weight or e1RM that reached them. */
+export function goalsReached(goals: readonly Goal[], workout: Workout, formula: E1rmFormula) {
+  return goals.flatMap((goal) => {
+    if (goal.reachedAt !== null) return [];
+    if (goal.type === "wr") {
+      const best = bestForReps([workout], goal.exerciseId, goal.reps);
+      return best && best.weight >= goal.kg - 1e-6 ? [{ goal, best: best.weight }] : [];
+    }
+    const best = Math.max(
+      0,
+      ...workout.entries
+        .filter((e) => e.exerciseId === goal.exerciseId)
+        .flatMap((e) => e.sets)
+        .filter((s) => s.done && !s.warmup)
+        .map((s) => e1rm(s.weightKg, strengthReps(s), formula)),
+    );
+    return best >= goal.kg - 1e-6 ? [{ goal, best }] : [];
+  });
 }

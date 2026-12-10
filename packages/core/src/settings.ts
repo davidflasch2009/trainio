@@ -55,6 +55,7 @@ export const settingsOf = (fields: JsonObject | undefined) => {
     restSound: oneOf(["beep", "double", "gong", "bell"] as const, f.restSound, "beep"),
     restWarnSec: number(f.restWarnSec, 0),
     haptics: f.haptics !== false,
+    confetti: f.confetti !== false,
     wakeLock: f.wakeLock !== false,
     prefill: f.prefillText === true,
     suggest: f.f_suggest !== false,
