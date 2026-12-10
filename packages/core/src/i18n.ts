@@ -208,6 +208,8 @@ const en = {
   "tile.next": "Next workout",
   "tile.noDays": "No days planned",
   "tile.makePlan": "Create a plan →",
+  "tile.volumeWeek": "Volume this week",
+  "tile.makePlanPlain": "Create a plan",
   "tile.score": "Avg score",
   "tile.scoreInfo": "Average workout score of the last 4 weeks. Only strength exercises count.",
   "tile.lastScore": "last score: {score}",
@@ -1071,6 +1073,8 @@ const de: Record<Key, Message> = {
   "tile.next": "Nächstes Training",
   "tile.noDays": "Keine Tage geplant",
   "tile.makePlan": "Plan erstellen →",
+  "tile.volumeWeek": "Volumen diese Woche",
+  "tile.makePlanPlain": "Plan erstellen",
   "tile.score": "Ø Score",
   "tile.scoreInfo":
     "Durchschnittlicher Workout-Score der letzten 4 Wochen. Für die Bewertung zählen die Kraftübungen.",

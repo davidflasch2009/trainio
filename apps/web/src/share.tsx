@@ -161,6 +161,9 @@ async function shareImage(model: Model, workout: Workout): Promise<Blob> {
   const numbers = v("--font-num") || body;
   const bold = v("--fw-x") || "700";
   const upper = v("--title-transform") === "uppercase";
+  const design = root.dataset.design;
+  const plainBlack = design === "fokus" || design === "schlicht";
+  const ruled = design === "schlicht";
   const radiusScale = Number.parseFloat(v("--rs"));
   const rs = Number.isFinite(radiusScale) ? radiusScale : 1;
   await Promise.race([
@@ -229,10 +232,28 @@ async function shareImage(model: Model, workout: Workout): Promise<Blob> {
     x.restore();
   };
 
+  /** A card; Schlicht draws a rule on top instead, Pure leaves the border out. */
+  const card = (X: number, Y: number, w: number, h: number, r: number) => {
+    if (ruled) {
+      x.fillStyle = C.border;
+      x.fillRect(X, Y, w, 5);
+      return;
+    }
+    rounded(X, Y, w, h, r);
+    x.fillStyle = C.surf;
+    x.fill();
+    if (design === "pure") return;
+    x.lineWidth = 2;
+    x.strokeStyle = C.border;
+    x.stroke();
+  };
+
   x.fillStyle = C.bg;
   x.fillRect(0, 0, W, H);
-  glow(W * 0.12, H * 0.06, 980, C.accent, dark ? 0.2 : 0.1);
-  glow(W * 0.95, H * 0.92, 1100, C.accent, dark ? 0.13 : 0.07);
+  if (!plainBlack) {
+    glow(W * 0.12, H * 0.06, 980, C.accent, dark ? 0.2 : 0.1);
+    glow(W * 0.95, H * 0.92, 1100, C.accent, dark ? 0.13 : 0.07);
+  }
 
   x.textBaseline = "alphabetic";
   if (logo) {
@@ -327,8 +348,10 @@ async function shareImage(model: Model, workout: Workout): Promise<Blob> {
       arc = g;
     }
     x.save();
-    x.shadowColor = withAlpha(perfect ? "#f6bb2a" : C.accent, 0.55);
-    x.shadowBlur = 34;
+    if (!plainBlack) {
+      x.shadowColor = withAlpha(perfect ? "#f6bb2a" : C.accent, 0.55);
+      x.shadowBlur = 34;
+    }
     x.strokeStyle = arc;
     x.beginPath();
     x.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.005, score.score / 100));
@@ -373,30 +396,21 @@ async function shareImage(model: Model, workout: Workout): Promise<Blob> {
   const tw = (W - 2 * P - gap * (tiles.length - 1)) / tiles.length;
   for (const [i, [label, value]] of tiles.entries()) {
     const tx = P + i * (tw + gap);
-    rounded(tx, y, tw, th, tr);
-    x.fillStyle = C.surf;
-    x.fill();
-    x.lineWidth = 2;
-    x.strokeStyle = C.border;
-    x.stroke();
+    const tpad = ruled ? 0 : 24;
+    card(tx, y, tw, th, tr);
     x.textAlign = "left";
     font("600", 27, body);
     x.fillStyle = C.dim;
-    x.fillText(upper ? label.toUpperCase() : label, tx + 24, y + th * 0.32);
+    x.fillText(upper ? label.toUpperCase() : label, tx + tpad, y + th * 0.32);
     x.fillStyle = label === t("share.prs") && Number(value) > 0 ? C.acc : C.text;
-    shrink(value, bold, 50, numbers, tw - 48);
-    x.fillText(value, tx + 24, y + th * 0.76);
+    shrink(value, bold, 50, numbers, tw - 2 * tpad - (tpad ? 0 : 8));
+    x.fillText(value, tx + tpad, y + th * 0.76);
   }
   y += th + 40 + extra;
 
   if (items.length) {
-    const li = 36;
-    rounded(P, y, W - 2 * P, listH, Math.round(32 * rs));
-    x.fillStyle = C.surf;
-    x.fill();
-    x.lineWidth = 2;
-    x.strokeStyle = C.border;
-    x.stroke();
+    const li = ruled ? 0 : 36;
+    card(P, y, W - 2 * P, listH, Math.round(32 * rs));
     let ry = y + pad;
     x.textAlign = "left";
     font("700", 27, body);

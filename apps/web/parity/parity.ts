@@ -156,6 +156,7 @@ const steps: Step[] = [
   { name: "training", go: tab("training") },
   {
     name: "training-analysis",
+    fresh: true,
     go: async (page) => {
       await tab("training")(page);
       await page.locator('[data-act="planAnalyze"]').click();
@@ -416,7 +417,7 @@ const steps: Step[] = [
     name: "workout-detail",
     fresh: true,
     go: async (page) => {
-      await page.locator('.mini-wo[data-act="openWorkout"]').first().click();
+      await page.locator('[data-act="openWorkout"]').first().click();
       await page.locator(".modal-wrap.open .tbl").first().waitFor();
     },
   },
@@ -424,7 +425,7 @@ const steps: Step[] = [
     name: "workout-share",
     fresh: true,
     go: async (page) => {
-      await page.locator('.mini-wo[data-act="openWorkout"]').first().click();
+      await page.locator('[data-act="openWorkout"]').first().click();
       await page.locator('.modal-wrap.open [data-x="share"]').click();
       await page.locator(".modal-wrap.open .share-prev img").waitFor();
       await page.locator('.modal-wrap.open [data-x="img"]:not([disabled])').waitFor();
@@ -434,7 +435,7 @@ const steps: Step[] = [
     name: "workout-meta",
     fresh: true,
     go: async (page) => {
-      await page.locator('.mini-wo[data-act="openWorkout"]').first().click();
+      await page.locator('[data-act="openWorkout"]').first().click();
       await page.locator('.modal-wrap.open [data-x="edit"]').click();
       await page.locator('.modal-wrap.open [data-k="meta"]').click();
       await page.locator(".modal-wrap.open #wmName").waitFor();
@@ -498,13 +499,13 @@ async function open(
   return { page, errors };
 }
 
-async function legacyData(browser: Browser, base: string, theme: string) {
+async function legacyData(browser: Browser, base: string, theme: string, design: string) {
   const { page } = await open(browser, base, views[0], {});
   await page.addScriptTag({ path: join(root, "legacy/tests/lib/beispieldaten.js") });
   await page.evaluate(
     `(async () => {
       await Beispieldaten.load();
-      Store.saveSettings({ theme: ${JSON.stringify(theme)}, displayName: "David", toast_sync: false });
+      Store.saveSettings({ theme: ${JSON.stringify(theme)}, design: ${JSON.stringify(design)}, displayName: "David", toast_sync: false });
       Store.flushLocal();
     })()`,
   );
@@ -541,12 +542,12 @@ async function capture(
 
 async function compare(
   browser: Browser,
-  theme: string,
+  look: string,
   data: Record<string, string>,
   view: (typeof views)[number],
   step: Step,
 ) {
-  const label = `${theme}-${view.name}-${step.name}`;
+  const label = `${look}-${view.name}-${step.name}`;
   const [legacy, web] = await Promise.all(
     [legacyUrl, webUrl].map((base) => capture(browser, base, view, step, data)),
   );
@@ -583,11 +584,21 @@ mkdirSync(out, { recursive: true });
 const keep = Boolean(process.env.KEEP);
 const only = process.env.ONLY?.split(",");
 const chosen = steps.filter((step) => !only || only.includes(step.name));
-const themes = ["dark", "light"] as const;
-const data = await Promise.all(themes.map((theme) => legacyData(browser, legacyUrl, theme)));
-const jobs = themes.flatMap((theme, i) =>
+// DESIGNS=pure,fokus limits the designs; the default one keeps the plain theme labels.
+const designs = process.env.DESIGNS?.split(",") ?? ["gymlog", "pure", "fokus", "schlicht"];
+const looks = designs.flatMap((design) =>
+  (["dark", "light"] as const).map((theme) => ({
+    design,
+    theme,
+    label: design === "gymlog" ? theme : `${design}-${theme}`,
+  })),
+);
+const data = await Promise.all(
+  looks.map((look) => legacyData(browser, legacyUrl, look.theme, look.design)),
+);
+const jobs = looks.flatMap((look, i) =>
   views.flatMap((view) =>
-    chosen.map((step) => () => compare(browser, theme, data[i] ?? {}, view, step)),
+    chosen.map((step) => () => compare(browser, look.label, data[i] ?? {}, view, step)),
   ),
 );
 // Many pages at once starve the browser and time out; a few workers take the jobs in turn.

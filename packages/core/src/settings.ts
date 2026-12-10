@@ -33,6 +33,9 @@ export const schemeOf = (theme: Theme, systemDark: boolean, hour: number) =>
 
 export type Settings = ReturnType<typeof settingsOf>;
 
+/** The designs the web app renders; the others (glass, plakat, sky) show as the default for now. */
+export const designs = ["gymlog", "pure", "fokus", "schlicht"] as const;
+
 export const settingsOf = (fields: JsonObject | undefined) => {
   const f = fields ?? {};
   const steps = Array.isArray(f.warmupSteps) ? f.warmupSteps : null;
@@ -106,13 +109,14 @@ export const settingsOf = (fields: JsonObject | undefined) => {
     contrast: f.contrast === true,
     navStyle: oneOf(["auto", "classic", "floating"] as const, f.navStyle, "auto"),
     navLabels: f.navLabels !== false,
+    design: oneOf(designs, f.design, "gymlog"),
   };
 };
 
 export const feature = (fields: JsonObject, key: string) => fields[key] !== false;
 
 export const lookAttributes = (s: Settings) => ({
-  "data-design": "gymlog",
+  "data-design": s.design,
   "data-radius": s.radius === "auto" ? null : s.radius,
   "data-font": s.font === "auto" ? null : s.font,
   "data-text": s.textSize === "m" ? null : s.textSize,
