@@ -83,6 +83,26 @@ const doneInFocus = async (page: Page) => {
   await page.waitForFunction(() => !document.querySelector("#toastRoot")?.children.length);
 };
 
+/** Holds a finger on the first open set row, moved sideways by `dx` but not yet lifted. */
+const swipeRow = (dx: number) => async (page: Page) => {
+  await startTemplate(page);
+  await page.evaluate((by) => {
+    const row = document.querySelector(".ex-cur .set-row[data-ei]");
+    if (!row) return;
+    const box = row.getBoundingClientRect();
+    const y = box.top + box.height / 2;
+    const touch = (x: number) => [
+      new Touch({ identifier: 1, target: row, clientX: x, clientY: y }),
+    ];
+    const send = (type: string, x: number) =>
+      row.dispatchEvent(
+        new TouchEvent(type, { bubbles: true, cancelable: true, touches: touch(x) }),
+      );
+    send("touchstart", 100);
+    send("touchmove", 100 + by);
+  }, dx);
+};
+
 const steps: Step[] = [
   { name: "start", go: async () => {} },
   { name: "exercises", go: tab("exercises") },
@@ -147,6 +167,8 @@ const steps: Step[] = [
       await page.locator("#restBox").waitFor();
     },
   },
+  { name: "workout-swipe", go: swipeRow(150) },
+  { name: "workout-swipe-delete", go: swipeRow(-60) },
   {
     name: "workout-exmenu",
     fresh: true,

@@ -743,6 +743,14 @@ export const duplicateSet = (draft: Draft, entryIndex: number, setIndex: number)
 export const deleteSet = (draft: Draft, entryIndex: number, setIndex: number) =>
   autoSelect(entryEdit(draft, entryIndex, (e) => void e.sets.splice(setIndex, 1)));
 
+/** Puts a deleted set back at its place, as long as its exercise is still in the workout. */
+export const restoreSet = (draft: Draft, entryUid: string, setIndex: number, set: DraftSet) =>
+  entryEdit(
+    draft,
+    draft.entries.findIndex((e) => e.uid === entryUid),
+    (e) => void e.sets.splice(Math.min(setIndex, e.sets.length), 0, set),
+  );
+
 export function addWarmups(draft: Draft, ctx: DraftContext, entryIndex: number) {
   const entry = draft.entries[entryIndex];
   if (!entry) return { draft, added: 0, problem: null };
