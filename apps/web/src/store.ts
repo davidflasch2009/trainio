@@ -106,6 +106,9 @@ const uiOf = (raw: unknown) => {
     period: typeof o.period === "string" ? o.period : "",
     customFrom: typeof o.customFrom === "string" ? o.customFrom : "",
     customTo: typeof o.customTo === "string" ? o.customTo : "",
+    kraftScope: pick(["total", "exercise", "muscle"] as const, o.kraftScope, "total"),
+    kraftEx: typeof o.kraftEx === "string" ? o.kraftEx : "",
+    kraftMuscle: typeof o.kraftMuscle === "string" ? o.kraftMuscle : "",
   };
 };
 export type UiState = ReturnType<typeof uiOf>;

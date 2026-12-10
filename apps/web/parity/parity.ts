@@ -169,6 +169,34 @@ const steps: Step[] = [
       }, part);
     },
   })),
+  ...(
+    [
+      ["strength", "total", ""],
+      ["strength-k13", "total", "k13"],
+      ["strength-kp", "total", "kp"],
+      ["strength-muscle", "muscle", ""],
+      ["strength-ex", "exercise", ""],
+      ["strength-ex-k12", "exercise", "k12"],
+      ["strength-ex-k2", "exercise", "k2"],
+      ["strength-ex-k5", "exercise", "k5"],
+      ["strength-ex-k6", "exercise", "k6"],
+    ] as const
+  ).map(([name, scope, card]) => ({
+    name,
+    go: async (page: Page) => {
+      await tab("progress")(page);
+      await page.locator('.prog-tabs [data-v="strength"]').click();
+      await page.locator(`[data-act="kraftScope"][data-v="${scope}"]`).click();
+      await page.locator("#cv-k13, #cv-k1").first().waitFor();
+      if (card)
+        await page.evaluate((id) => {
+          const el = document.querySelector(`#cv-${id}`)?.closest(".chart-card");
+          const col = document.querySelector(".main-col");
+          if (el && col)
+            col.scrollTop += el.getBoundingClientRect().top - col.getBoundingClientRect().top - 120;
+        }, card);
+    },
+  })),
   {
     name: "progress-expand",
     go: async (page) => {
@@ -585,6 +613,9 @@ async function capture(
   const { page, errors } = await open(browser, base, view, data);
   await settle(page);
   await step.go(page);
+  // The pointer stays where the last click was, now maybe over a chart: Chromium's synthetic
+  // mouse moves after layout changes would show its tooltip at random. Park it in a corner.
+  if (!view.touch) await page.mouse.move(1, 1);
   await settle(page);
   if (step.fresh) {
     // The clones paint once in their end state: replayed entrance animations would leave

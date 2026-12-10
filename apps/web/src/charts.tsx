@@ -249,11 +249,21 @@ export const barDS = (label: string, data: number[], color: string | string[]) =
   barPercentage: 0.9,
 });
 
-/** Bars of counts by category; `running` fades the bar of the period still running. */
+/** Bars by category; without `yFmt` they are counts. `running` fades the bar of the period still running. */
 export function barChart(
   labels: string[],
   datasets: ReturnType<typeof barDS>[],
-  { tooltipFmt, running = -1 }: { tooltipFmt: (v: number) => string; running?: number },
+  {
+    tooltipFmt,
+    yFmt,
+    horizontal = false,
+    running = -1,
+  }: {
+    tooltipFmt: (v: number, i: number) => string;
+    yFmt?: (v: number) => string;
+    horizontal?: boolean;
+    running?: number;
+  },
 ): ChartConfiguration<"bar", number[]> {
   for (const d of datasets) {
     if (running < 0) continue;
@@ -265,26 +275,32 @@ export function barChart(
     );
     d.backgroundColor = faded;
   }
+  const value = horizontal ? "x" : "y";
+  const category = horizontal ? "y" : "x";
   return {
     type: "bar",
     data: { labels, datasets },
     options: {
-      indexAxis: "x",
+      indexAxis: horizontal ? "y" : "x",
       layout: { padding: { top: 0 } },
       interaction: { mode: "index", intersect: false },
       scales: {
-        x: {
+        [category]: {
           stacked: false,
           grid: { display: false },
           border: { display: false },
-          ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 8 },
+          ticks: { maxRotation: 0, autoSkip: !horizontal, maxTicksLimit: horizontal ? 40 : 8 },
         },
-        y: {
+        [value]: {
           stacked: false,
           beginAtZero: true,
           grid: { color: chartColors().grid },
           border: { display: false },
-          ticks: { maxTicksLimit: 5, callback: (v) => nf(Number(v), 0), precision: 0 },
+          ticks: {
+            maxTicksLimit: 5,
+            callback: (v: number | string) => (yFmt ?? ((x: number) => nf(x, 0)))(Number(v)),
+            ...(yFmt ? {} : { precision: 0 }),
+          },
         },
       },
       plugins: {
@@ -296,7 +312,8 @@ export function barChart(
               if (!first) return "";
               return `${first.label}${first.dataIndex === running ? ` · ${t("chart.running")}` : ""}`;
             },
-            label: (ctx) => `${ctx.dataset.label ?? ""}: ${tooltipFmt(ctx.parsed.y)}`,
+            label: (ctx) =>
+              `${ctx.dataset.label ?? ""}: ${tooltipFmt(horizontal ? ctx.parsed.x : ctx.parsed.y, ctx.dataIndex)}`,
           },
         },
       },
@@ -370,12 +387,14 @@ export function timeLine(
   datasets: ChartDataset<"line", Point[]>[],
   {
     tooltipFmt = (v: number) => nf(v, 1),
+    yFmt,
     thresholds,
     legend = false,
     yMin,
     yMax,
   }: {
     tooltipFmt?: (v: number) => string;
+    yFmt?: (v: number) => string;
     thresholds?: Thresholds | undefined;
     legend?: boolean;
     yMin?: number;
@@ -407,7 +426,7 @@ export function timeLine(
           border: { display: false },
           ...(yMin === undefined ? {} : { min: yMin }),
           ...(yMax === undefined ? {} : { max: yMax }),
-          ticks: { maxTicksLimit: 5, callback: yAuto() },
+          ticks: { maxTicksLimit: 5, callback: yFmt ? (v) => yFmt(Number(v)) : yAuto() },
         },
       },
       plugins: {
@@ -439,9 +458,13 @@ export function timeLine(
   };
 }
 
-export const fixLines = (sessions: readonly Session[]): Thresholds | undefined => {
+export const fixLines = (
+  sessions: readonly Session[],
+  from = Number.NEGATIVE_INFINITY,
+  to = Number.POSITIVE_INFINITY,
+): Thresholds | undefined => {
   const lines = sessions
-    .filter((s) => s.kind === "strength" && s.fix)
+    .filter((s) => s.kind === "strength" && s.fix && s.day >= from && s.day <= to)
     .map((s) => ({ value: s.day, label: t("chart.formFix"), color: chartColors().warning }));
   return lines.length ? { axis: "x", lines } : undefined;
 };
@@ -623,6 +646,7 @@ export function ChartCard<T extends ChartType, D extends unknown[]>({
   big,
   small,
   delta,
+  sub,
   size = "",
   wide = false,
   draw,
@@ -635,6 +659,7 @@ export function ChartCard<T extends ChartType, D extends unknown[]>({
   big?: ReactNode;
   small?: string;
   delta?: ReactNode;
+  sub?: ReactNode;
   size?: string;
   wide?: boolean;
   draw: () => ChartConfiguration<T, D> | null;
@@ -665,6 +690,7 @@ export function ChartCard<T extends ChartType, D extends unknown[]>({
           {delta}
         </div>
       )}
+      {sub ? <div className="cc-sub">{sub}</div> : null}
       <div className={`chart-box ${size}`}>
         <ChartBox id={id} label={title} draw={draw} version={version} full={full} />
       </div>
