@@ -159,6 +159,7 @@ const steps: Step[] = [
   },
   {
     name: "workout-setmenu",
+    fresh: true,
     go: async (page) => {
       await startTemplate(page);
       await page.locator('.ex-cur [data-act="setMenu"]').first().click();
