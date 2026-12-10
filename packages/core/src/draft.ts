@@ -31,7 +31,7 @@ export type DraftEntry = {
   exerciseId: string;
   exerciseName: string;
   uni: boolean;
-  target: { sets: number; reps: string; restSec: number; notes: string };
+  target: { sets: number; reps: string; restSec: number; notes: string; weightKg?: number | null };
   note: string;
   formFix: { note: string; at: number } | null;
   suggestion: Suggestion | null;
@@ -532,6 +532,16 @@ export const setValue = (
     if (s) s[field] = value;
   });
 
+/** One step up or down; odd values (e.g. converted from lb) snap to the grid first. */
+export function stepOnGrid(value: number, direction: 1 | -1, step: number) {
+  const k = value / step;
+  const onGrid = Math.abs(k - Math.round(k)) < 1e-6;
+  const next = onGrid
+    ? value + direction * step
+    : (direction > 0 ? Math.ceil(k) : Math.floor(k)) * step;
+  return Math.max(0, Math.round(next * 100) / 100);
+}
+
 export function stepValue(
   draft: Draft,
   ctx: DraftContext,
@@ -547,16 +557,7 @@ export function stepValue(
   const { unit, weightSteps } = ctx.settings;
   if (field === "weightKg") {
     const current = toUnit(set.weightKg ?? (previous?.weight || 0), unit);
-    const k = current / weightSteps;
-    const onGrid = Math.abs(k - Math.round(k)) < 1e-6;
-    const next = Math.max(
-      0,
-      Math.round(
-        (onGrid
-          ? current + direction * weightSteps
-          : (direction > 0 ? Math.ceil(k) : Math.floor(k)) * weightSteps) * 100,
-      ) / 100,
-    );
+    const next = stepOnGrid(current, direction, weightSteps);
     return setValue(draft, entryIndex, setIndex, "weightKg", fromUnit(next, unit));
   }
   const sec = kindIn(ctx, entry.exerciseId) === "sec";
@@ -804,6 +805,65 @@ export const removeEntry = (draft: Draft, entryIndex: number) =>
     edit(draft, (d) => {
       d.entries.splice(entryIndex, 1);
       d.open = null;
+    }),
+  );
+
+export type Goal = {
+  sets: number;
+  low: number;
+  high: number | null;
+  weightKg: number | null;
+  restSec: number;
+  note: string;
+  /** Also write the reps and weight into every open work set. */
+  apply: boolean;
+};
+
+/** Sets the target of an entry: adds or drops open work sets and, if asked, fills the open ones. */
+export const applyGoal = (draft: Draft, ctx: DraftContext, entryIndex: number, goal: Goal) =>
+  autoSelect(
+    entryEdit(draft, entryIndex, (e) => {
+      const sec = kindIn(ctx, e.exerciseId) === "sec";
+      const work = e.sets.filter((s) => !s.warmup);
+      const model = work.at(-1);
+      for (let i = work.length; i < goal.sets; i++)
+        e.sets.push(
+          newSet(
+            model
+              ? {
+                  reps: model.reps,
+                  repsR: model.repsR,
+                  weightKg: model.weightKg,
+                  durationSec: model.durationSec,
+                  durationSecR: model.durationSecR,
+                }
+              : {},
+          ),
+        );
+      let remove = work.length - goal.sets;
+      for (let i = e.sets.length - 1; i >= 0 && remove > 0; i--)
+        if (!e.sets[i]?.warmup && !e.sets[i]?.done) {
+          e.sets.splice(i, 1);
+          remove--;
+        }
+      e.target = {
+        ...e.target,
+        sets: goal.sets,
+        reps: goal.high ? `${goal.low}-${goal.high}` : String(goal.low || ""),
+        restSec: goal.restSec,
+        weightKg: goal.weightKg,
+      };
+      e.note = goal.note;
+      if (!goal.apply) return;
+      for (const s of e.sets) {
+        if (s.done || s.warmup) continue;
+        if (goal.weightKg !== null) s.weightKg = goal.weightKg;
+        if (!goal.low) continue;
+        if (sec) s.durationSec = goal.low;
+        else s.reps = goal.low;
+        if (e.uni && sec) s.durationSecR = goal.low;
+        else if (e.uni) s.repsR = goal.low;
+      }
     }),
   );
 
