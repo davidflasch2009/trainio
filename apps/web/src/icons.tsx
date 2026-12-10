@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 
-const paths = {
+export const iconPaths = {
   home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
   dumbbell: '<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>',
   book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
@@ -87,7 +87,7 @@ const paths = {
   fire: '<path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.3 1.5 1 2.5 2 3 0-3 0-5.5 1-8.5z"/>',
 };
 
-export type IconName = keyof typeof paths;
+export type IconName = keyof typeof iconPaths;
 
 export function Icon({
   name,
@@ -113,7 +113,7 @@ export function Icon({
       width={size}
       height={size}
       style={style}
-      dangerouslySetInnerHTML={{ __html: paths[name] }}
+      dangerouslySetInnerHTML={{ __html: iconPaths[name] }}
     />
   );
 }
