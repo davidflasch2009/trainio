@@ -1136,6 +1136,53 @@ const en = {
   "st.weeksNeeded": "needs at least {n} training weeks in the period",
   "st.fewWeights": "Too few weight entries in the period",
   "st.weightSame": "Body weight over the same period: {delta}",
+  "vo.scopeAll": "all exercises",
+  "vo.scopeMuscle": "exercises with {muscle} as main muscle",
+  "vo.tonnage": "Tonnage per week",
+  "vo.tonnageInfo": "Reps × weight per week ({scope}). Dashed: average of the finished weeks.",
+  "vo.tonnageLabel": "Tonnage",
+  "vo.inRange": "in the period",
+  "vo.sets": "Sets per week",
+  "vo.setsInfo": "Work sets done per week.",
+  "vo.setsMuscleInfo":
+    "Strong: {muscle} is the main muscle, faint: {muscle} only assists. Dashed: average of the direct sets.",
+  "vo.directSets": "direct sets",
+  "vo.helped": "+ {n} assisting",
+  "vo.direct": "Direct",
+  "vo.assisting": "Assisting",
+  "vo.reps": "Reps per week",
+  "vo.repsInfo": "All reps per week.",
+  "vo.repsShort": "reps",
+  "vo.repsLabel": "Reps",
+  "vo.perWorkout": "Volume per workout",
+  "vo.perSession": "Volume per session",
+  "vo.perWorkoutInfo": "Each dot is a workout, the line the average of the last 3 weeks.",
+  "vo.types": "Volume per workout type",
+  "vo.typesInfo":
+    "Volume per workout, split by name (e.g. “Push A” and “Push B”). Trend: the last 3 sessions against the first 3.",
+  "vo.typeCount": { one: "workout type", other: "workout types" },
+  "vo.typesNeed": "needs at least 2 workouts of the same name",
+  "vo.density": "Training density",
+  "vo.densityInfo":
+    "Reps × weight per training minute. If it rises, you get more done in the same time.",
+  "vo.densityUnit": "{unit}/min Ø",
+  "vo.weekday": "Volume by weekday",
+  "vo.weekdayInfo":
+    "On which weekdays does most of the work happen? Tonnage in the period per weekday.",
+  "vo.top10": "Volume per exercise (top 10)",
+  "vo.topMuscle": "Top exercises {muscle}",
+  "vo.top10Info": "Your most trained exercises in the period by tonnage.",
+  "vo.trend": "Volume trend per exercise",
+  "vo.trendInfo": "Volume per session of the chosen exercise with a trend line.",
+  "vo.mix": "Set intensity mix",
+  "vo.mixInfo":
+    "Share of your sets per rep range. For muscle growth every range works, as long as the sets are hard.",
+  "vo.repsRange": "{range} reps",
+  "vo.years": "Tonnage {year} vs. {last}",
+  "vo.yearsInfo":
+    "Cumulative tonnage by calendar week, this year against last year. Independent of the period filter.",
+  "vo.untilWeek": "up to CW {n}",
+  "vo.vsYear": "vs. {year} up to CW {n}",
 };
 
 export type Key = keyof typeof en;
@@ -2285,6 +2332,54 @@ const de: Record<Key, Message> = {
   "st.weeksNeeded": "mind. {n} Trainingswochen im Zeitraum nötig",
   "st.fewWeights": "Zu wenige Gewichts-Einträge im Zeitraum",
   "st.weightSame": "Körpergewicht im selben Zeitraum: {delta}",
+  "vo.scopeAll": "alle Übungen",
+  "vo.scopeMuscle": "Übungen mit {muscle} als Hauptmuskel",
+  "vo.tonnage": "Tonnage pro Woche",
+  "vo.tonnageInfo":
+    "Wiederholungen × Gewicht pro Woche ({scope}). Gestrichelt: Ø der abgeschlossenen Wochen.",
+  "vo.tonnageLabel": "Tonnage",
+  "vo.inRange": "im Zeitraum",
+  "vo.sets": "Sätze pro Woche",
+  "vo.setsInfo": "Erledigte Arbeitssätze pro Woche.",
+  "vo.setsMuscleInfo":
+    "Kräftig: {muscle} ist Hauptmuskel, blass: {muscle} hilft nur mit. Gestrichelt: Ø der direkten Sätze.",
+  "vo.directSets": "direkte Sätze",
+  "vo.helped": "+ {n} mitgeholfen",
+  "vo.direct": "Direkt",
+  "vo.assisting": "Mitgeholfen",
+  "vo.reps": "Wiederholungen pro Woche",
+  "vo.repsInfo": "Alle Wiederholungen pro Woche.",
+  "vo.repsShort": "Wdh.",
+  "vo.repsLabel": "Wiederholungen",
+  "vo.perWorkout": "Volumen pro Workout",
+  "vo.perSession": "Volumen pro Session",
+  "vo.perWorkoutInfo": "Jeder Punkt ist ein Workout, die Linie der Ø der letzten 3 Wochen.",
+  "vo.types": "Volumen pro Workout-Typ",
+  "vo.typesInfo":
+    "Volumen je Workout, getrennt nach Name (z. B. „Push A“ und „Push B“). Trend: die letzten 3 Einheiten gegen die ersten 3.",
+  "vo.typeCount": { one: "Workout-Typ", other: "Workout-Typen" },
+  "vo.typesNeed": "mind. 2 gleichnamige Workouts nötig",
+  "vo.density": "Trainingsdichte",
+  "vo.densityInfo":
+    "Wiederholungen × Gewicht pro Trainingsminute. Steigt sie, schaffst du mehr in derselben Zeit.",
+  "vo.densityUnit": "{unit}/min Ø",
+  "vo.weekday": "Volumen nach Wochentag",
+  "vo.weekdayInfo":
+    "An welchen Wochentagen passiert die meiste Arbeit? Tonnage im Zeitraum je Wochentag.",
+  "vo.top10": "Volumen pro Übung (Top 10)",
+  "vo.topMuscle": "Top-Übungen {muscle}",
+  "vo.top10Info": "Deine meist-trainierten Übungen im Zeitraum nach Tonnage.",
+  "vo.trend": "Volumen-Trend pro Übung",
+  "vo.trendInfo": "Volumen je Session für die gewählte Übung mit Trendlinie.",
+  "vo.mix": "Set-Intensitäts-Mix",
+  "vo.mixInfo":
+    "Anteil deiner Sätze je Wiederholungsbereich. Für Muskelaufbau wirken alle Bereiche, solange die Sätze hart sind.",
+  "vo.repsRange": "{range} Wdh.",
+  "vo.years": "Tonnage {year} vs. {last}",
+  "vo.yearsInfo":
+    "Kumulierte Tonnage nach Kalenderwoche – dieses Jahr gegen das Vorjahr. Unabhängig vom Zeitraum-Filter.",
+  "vo.untilWeek": "bis KW {n}",
+  "vo.vsYear": "vs. {year} bis KW {n}",
 };
 
 const messages = { en, de };

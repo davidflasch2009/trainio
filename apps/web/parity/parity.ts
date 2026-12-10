@@ -197,6 +197,36 @@ const steps: Step[] = [
         }, card);
     },
   })),
+  ...(
+    [
+      ["volume", "total", ""],
+      ["volume-v4", "total", "v4"],
+      ["volume-vt", "total", "vt"],
+      ["volume-v5", "total", "v5"],
+      ["volume-v7", "total", "v7"],
+      ["volume-v8", "total", "v8"],
+      ["volume-v9", "total", "v9"],
+      ["volume-ex", "exercise", ""],
+      ["volume-ex-v4", "exercise", "v4"],
+      ["volume-muscle", "muscle", ""],
+      ["volume-muscle-v6", "muscle", "v6"],
+    ] as const
+  ).map(([name, scope, card]) => ({
+    name,
+    go: async (page: Page) => {
+      await tab("progress")(page);
+      await page.locator('.prog-tabs [data-v="volume"]').click();
+      await page.locator(`[data-act="volScope"][data-v="${scope}"]`).click();
+      await page.locator("#cv-v1").waitFor();
+      if (card)
+        await page.evaluate((id) => {
+          const el = document.querySelector(`#cv-${id}`)?.closest(".chart-card");
+          const col = document.querySelector(".main-col");
+          if (el && col)
+            col.scrollTop += el.getBoundingClientRect().top - col.getBoundingClientRect().top - 120;
+        }, card);
+    },
+  })),
   {
     name: "progress-expand",
     go: async (page) => {

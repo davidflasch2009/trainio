@@ -237,7 +237,18 @@ export const timeAvg = (points: readonly Point[], days = 21) =>
     return { x: p.x, y: Math.round((w.reduce((s, q) => s + q.y, 0) / w.length) * 100) / 100 };
   });
 
-export const barDS = (label: string, data: number[], color: string | string[]) => ({
+export const barDS = (
+  label: string,
+  data: number[],
+  color: string | string[],
+  extra: {
+    borderRadius?: number;
+    borderColor?: string;
+    borderWidth?: number | { top: number };
+    /** How strongly the running period's bar fades. */
+    runAlpha?: number;
+  } = {},
+) => ({
   label,
   data,
   backgroundColor: color,
@@ -247,33 +258,52 @@ export const barDS = (label: string, data: number[], color: string | string[]) =
   maxBarThickness: 22,
   categoryPercentage: 0.8,
   barPercentage: 0.9,
+  ...extra,
+});
+
+/** A dashed line at the mean, drawn over bars. */
+export const meanLine = (values: readonly number[], mean: number, label = "Ø") => ({
+  type: "line" as const,
+  label,
+  data: values.map(() => mean),
+  borderColor: chartColors().dim,
+  borderDash: [4, 4],
+  borderWidth: 1.5,
+  pointRadius: 0,
+  fill: false,
 });
 
 /** Bars by category; without `yFmt` they are counts. `running` fades the bar of the period still running. */
 export function barChart(
   labels: string[],
-  datasets: ReturnType<typeof barDS>[],
+  datasets: (ReturnType<typeof barDS> | ReturnType<typeof meanLine>)[],
   {
     tooltipFmt,
     yFmt,
     horizontal = false,
+    stacked = false,
+    legend = false,
+    max,
     running = -1,
   }: {
     tooltipFmt: (v: number, i: number) => string;
     yFmt?: (v: number) => string;
     horizontal?: boolean;
+    stacked?: boolean;
+    legend?: boolean;
+    max?: number;
     running?: number;
   },
-): ChartConfiguration<"bar", number[]> {
+): ChartConfiguration<"bar" | "line", number[]> {
   for (const d of datasets) {
-    if (running < 0) continue;
+    if (running < 0 || !("backgroundColor" in d)) continue;
+    const fade = d.runAlpha ?? 0.35;
     const color = (j: number) =>
       Array.isArray(d.backgroundColor) ? (d.backgroundColor[j] ?? "") : d.backgroundColor;
-    const faded = d.data.map((_, j) => (j === running ? alpha(color(j), 0.35) : color(j)));
     d.hoverBackgroundColor = d.data.map((_, j) =>
-      j === running ? alpha(color(j), 0.45) : alpha(color(j), 0.8),
+      j === running ? alpha(color(j), fade + 0.1) : d.runAlpha ? color(j) : alpha(color(j), 0.8),
     );
-    d.backgroundColor = faded;
+    d.backgroundColor = d.data.map((_, j) => (j === running ? alpha(color(j), fade) : color(j)));
   }
   const value = horizontal ? "x" : "y";
   const category = horizontal ? "y" : "x";
@@ -286,14 +316,15 @@ export function barChart(
       interaction: { mode: "index", intersect: false },
       scales: {
         [category]: {
-          stacked: false,
+          stacked,
           grid: { display: false },
           border: { display: false },
           ticks: { maxRotation: 0, autoSkip: !horizontal, maxTicksLimit: horizontal ? 40 : 8 },
         },
         [value]: {
-          stacked: false,
+          stacked,
           beginAtZero: true,
+          ...(max === undefined ? {} : { max }),
           grid: { color: chartColors().grid },
           border: { display: false },
           ticks: {
@@ -304,7 +335,7 @@ export function barChart(
         },
       },
       plugins: {
-        legend: { display: false, position: "bottom" },
+        legend: { display: legend, position: "bottom" },
         tooltip: {
           callbacks: {
             title: (items) => {
@@ -647,6 +678,8 @@ export function ChartCard<T extends ChartType, D extends unknown[]>({
   small,
   delta,
   sub,
+  top,
+  extra,
   size = "",
   wide = false,
   draw,
@@ -660,6 +693,8 @@ export function ChartCard<T extends ChartType, D extends unknown[]>({
   small?: string;
   delta?: ReactNode;
   sub?: ReactNode;
+  top?: ReactNode;
+  extra?: ReactNode;
   size?: string;
   wide?: boolean;
   draw: () => ChartConfiguration<T, D> | null;
@@ -683,6 +718,7 @@ export function ChartCard<T extends ChartType, D extends unknown[]>({
           <Icon name="expand" />
         </button>
       </div>
+      {top}
       {big === undefined ? null : (
         <div className="cc-big">
           <b>{big}</b>
@@ -694,6 +730,7 @@ export function ChartCard<T extends ChartType, D extends unknown[]>({
       <div className={`chart-box ${size}`}>
         <ChartBox id={id} label={title} draw={draw} version={version} full={full} />
       </div>
+      {extra}
     </div>
   );
 }
