@@ -42,6 +42,13 @@ function build(docs: readonly Doc<Fields>[]) {
       weights.set(dayNumber(fields.date), kg);
   }
   const plansById: ReadonlyMap<string, Plan> = byId(plans);
+  const restingRates = entriesOf(docs, "heart")
+    .flatMap(({ fields }) =>
+      isDay(fields.date) && typeof fields.rhr === "number" && fields.rhr > 0
+        ? [{ day: dayNumber(fields.date), bpm: fields.rhr }]
+        : [],
+    )
+    .sort((a, b) => a.day - b.day);
   return {
     settings,
     settingsFields: settingsFields ?? {},
@@ -57,6 +64,7 @@ function build(docs: readonly Doc<Fields>[]) {
     records: new Map(entriesOf(docs, "prs").map((e) => [e.id, e.fields])),
     meta,
     index: buildIndex(workouts, meta, settings.e1rmFormula),
+    restingRates,
     bodyWeights: [...weights].map(([day, kg]) => ({ day, kg })).sort((a, b) => a.day - b.day),
   };
 }
