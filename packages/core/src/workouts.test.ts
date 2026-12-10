@@ -12,8 +12,11 @@ test("stored workouts are read leniently, as legacy/ reads them", () => {
       {
         exerciseId: "bench",
         formFix: { note: 3 },
+        effort: "hard",
+        hr: "150",
+        hiit: { rounds: 4, work: "240" },
         sets: [
-          { reps: "8", weightKg: "x", rpe: 0 },
+          { reps: "8", weightKg: "x", rpe: 0, kind: "drop" },
           { reps: 5, weightKg: 100, done: false, repsR: null, level: "4", warmup: true },
         ],
       },
@@ -35,8 +38,12 @@ test("stored workouts are read leniently, as legacy/ reads them", () => {
         exerciseId: "bench",
         exerciseName: "",
         formFix: { note: "" },
+        uni: false,
+        effort: "hard",
+        hr: 150,
+        hiit: { rounds: 4, work: 240 },
         sets: [
-          { reps: 8, weightKg: 0, rpe: null, done: true, warmup: false, fix: false },
+          { reps: 8, weightKg: 0, rpe: null, done: true, warmup: false, fix: false, kind: "drop" },
           { reps: 5, weightKg: 100, rpe: null, done: false, warmup: true, fix: false, level: 4 },
         ],
       },
