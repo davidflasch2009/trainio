@@ -1,5 +1,6 @@
 import { e1rmFormulas } from "./analytics.ts";
 import { weekStarts } from "./dates.ts";
+import { hiitConfigOf } from "./heart.ts";
 import type { JsonObject } from "./json.ts";
 import { units } from "./units.ts";
 
@@ -56,6 +57,7 @@ export const settingsOf = (fields: JsonObject | undefined) => {
     restSound: oneOf(["beep", "double", "gong", "bell"] as const, f.restSound, "beep"),
     restWarnSec: number(f.restWarnSec, 0),
     haptics: f.haptics !== false,
+    hiit: hiitConfigOf(f.hiit),
     numpad: f.numpad !== false,
     confetti: f.confetti !== false,
     wakeLock: f.wakeLock !== false,

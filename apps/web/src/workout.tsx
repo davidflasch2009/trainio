@@ -66,6 +66,7 @@ import { contextOf } from "./workout-context.ts";
 import { keypad, padMode, syncKeypad } from "./keypad.ts";
 import { swipeSets } from "./set-swipe.ts";
 import { FocusView } from "./focus.tsx";
+import { HiitPill, setupHiit } from "./hiit.tsx";
 import { finishWorkout } from "./summary.tsx";
 import { exerciseMenu, moreMenu, openGoalEditor, setMenu } from "./workout-menus.tsx";
 
@@ -860,6 +861,7 @@ export function CardioCard({
       </div>
       {heart ? (
         <>
+          {draft.hiit?.uid === en.uid ? <HiitPill run={draft.hiit} /> : null}
           <div className="cd-eff">
             <span className="cd-eff-l">
               {`${t("cd.effort")} `}
@@ -915,7 +917,12 @@ export function CardioCard({
               <Icon name="plus" />
               {` ${t("cd.section")}`}
             </button>
-            <button className="exs-add" data-act="hiitSetup" data-ei={ei}>
+            <button
+              className="exs-add"
+              data-act="hiitSetup"
+              data-ei={ei}
+              onClick={() => void setupHiit(ei)}
+            >
               <Icon name="timer" />
               {` ${t("cd.intervals")}`}
             </button>

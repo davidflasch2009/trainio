@@ -3,6 +3,7 @@ import { formatClock, isoDate } from "@trainio/core/dates";
 import { keyOf } from "@trainio/core/docs";
 import { cardioOf, kindOf } from "@trainio/core/exercises";
 import { formatter, type Format } from "@trainio/core/format";
+import { intervalLength } from "@trainio/core/heart";
 import { historyPage } from "@trainio/core/history";
 import { modelOf, type Model } from "@trainio/core/model";
 import { cardioTotals } from "@trainio/core/records";
@@ -334,9 +335,6 @@ function timedSummary(sets: readonly WorkoutSet[], uni: boolean) {
   if (times.every((x) => x.label === first.label)) return `${times.length} × ${first.label}`;
   return t("wd.secTotal", { n: times.reduce((sum, x) => sum + x.total, 0) });
 }
-
-const intervalLength = (s: number) =>
-  s % 60 === 0 ? `${s / 60} min` : s < 60 ? `${s} s` : `${Math.floor(s / 60)}:${pad(s % 60)} min`;
 
 const effortText = (en: WorkoutEntry) =>
   [

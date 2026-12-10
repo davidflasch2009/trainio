@@ -18,6 +18,10 @@ import {
   restLeft,
   startRest,
   addWarmups,
+  finishHiit,
+  skipHiitPhase,
+  startHiit,
+  toggleHiitPause,
   deleteSet,
   removeEntry,
   restoreSet,
@@ -350,6 +354,35 @@ test("a deleted set comes back at its place, even after its exercise moved", () 
   expect(restoreSet(deleteSet(d, 0, 2), first.uid, 5, gone).entries[0]?.sets.at(-1)).toBe(gone);
   const removed = removeEntry(deleteSet(d, 0, 1), 0);
   expect(restoreSet(removed, first.uid, 1, gone)).toEqual(removed);
+});
+
+test("the interval timer pauses, skips and logs its time as a hard section of its entry", () => {
+  const ctx = context();
+  const cardio = [...exercises.values()].find((e) => kindOf(e) === "cardio");
+  if (!cardio) throw new Error("no cardio");
+  const d = addExercises(startDraft({ name: "Free" }, ctx, null), ctx, [cardio]);
+  const [en] = d.entries;
+  if (!en) throw new Error("no entry");
+  const cfg = { warm: 60, work: 30, rest: 30, rounds: 2, cool: 0 };
+  let run = startHiit(d, en.uid, cfg, 0);
+  run = toggleHiitPause(run, 10_000);
+  run = toggleHiitPause(run, 40_000);
+  expect(run.hiit).toMatchObject({ pausedMs: 30_000, pausedAt: null });
+  // 50 s in (80 s minus the pause), so warm-up has 10 s left; skipping lands on round 1
+  run = skipHiitPhase(run, 80_000);
+  const early = finishHiit(run, 80_000, false);
+  expect(early).toMatchObject({ seconds: 60, rounds: 0 });
+  expect(early?.draft.hiit).toBeNull();
+  expect(early?.draft.entries[0]).toMatchObject({
+    effort: "hard",
+    extra: { hiit: { rounds: 0, work: 30, rest: 30 } },
+  });
+  expect(early?.draft.entries[0]?.sets[0]).toMatchObject({ durationSec: 60, done: true });
+  const done = finishHiit(startHiit(d, en.uid, cfg, 0), 999_000, true);
+  expect(done).toMatchObject({ seconds: 150, rounds: 2 });
+  const short = finishHiit(startHiit(d, en.uid, cfg, 0), 59_000, false);
+  expect(short?.entry).toBeNull();
+  expect(short?.draft.entries[0]?.sets.every((s) => !s.done)).toBe(true);
 });
 
 test("the rest timer can be shortened but not below now", () => {
