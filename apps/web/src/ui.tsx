@@ -163,14 +163,27 @@ export function EmptyState({
   );
 }
 
-export function Delta({ current, previous, f }: { current: number; previous: number; f: Format }) {
+/** The change against before: an arrow and percent, or `text` of the difference; `neutral` greys it. */
+export function Delta({
+  current,
+  previous,
+  f,
+  text,
+  neutral = false,
+}: {
+  current: number;
+  previous: number;
+  f: Format;
+  text?: (diff: number) => string;
+  neutral?: boolean;
+}) {
   if (!Number.isFinite(previous) || !Number.isFinite(current) || previous === 0) return null;
   const d = (current - previous) / Math.abs(previous);
   const flat = Math.abs(d) < 0.005;
   return (
-    <span className={`delta ${flat ? "flat" : d > 0 ? "up" : "down"}`}>
+    <span className={`delta ${flat || neutral ? "flat" : d > 0 ? "up" : "down"}`}>
       {flat ? null : <Icon name={d > 0 ? "arrowUp" : "arrowDown"} />}
-      {`${d > 0 ? "+" : ""}${f.number(d * 100, 0)} %`}
+      {text ? text(current - previous) : `${d > 0 ? "+" : ""}${f.number(d * 100, 0)} %`}
     </span>
   );
 }

@@ -101,6 +101,11 @@ const uiOf = (raw: unknown) => {
     trainSub: o.trainSub === "history" ? ("history" as const) : ("plans" as const),
     /** The calendar's month as "year-month", month from 0; empty for the current one. */
     calMonth: typeof o.calMonth === "string" ? o.calMonth : "",
+    progSub: typeof o.progSub === "string" ? o.progSub : "overview",
+    /** A preset, "custom", or "ph:<phase id>"; empty for everything. */
+    period: typeof o.period === "string" ? o.period : "",
+    customFrom: typeof o.customFrom === "string" ? o.customFrom : "",
+    customTo: typeof o.customTo === "string" ? o.customTo : "",
   };
 };
 export type UiState = ReturnType<typeof uiOf>;

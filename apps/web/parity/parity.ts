@@ -153,6 +153,66 @@ const steps: Step[] = [
       await page.locator(".modal-wrap.open").waitFor();
     },
   },
+  { name: "progress", go: tab("progress") },
+  ...["ppl", "ghHeat", "moreStats", "durh", "prm", "ms"].map((part) => ({
+    name: `progress-${part}`,
+    go: async (page: Page) => {
+      await tab("progress")(page);
+      await page.evaluate((id) => {
+        const el =
+          id === "ms"
+            ? document.querySelector("#tab-progress .badges-grid")
+            : document.querySelector(`#${id}, #cv-${id}`)?.closest(".chart-card, #moreStats");
+        const col = document.querySelector(".main-col");
+        if (el && col)
+          col.scrollTop += el.getBoundingClientRect().top - col.getBoundingClientRect().top - 120;
+      }, part);
+    },
+  })),
+  {
+    name: "progress-expand",
+    go: async (page) => {
+      await tab("progress")(page);
+      await page.locator('[data-act="chartExpand"][data-id="ppl"]').click();
+      await page.locator(".modal-wrap.open canvas").waitFor();
+    },
+  },
+  {
+    name: "progress-period",
+    go: async (page) => {
+      await tab("progress")(page);
+      await page.locator('[data-act="choosePeriod"]').click();
+      await page.locator(".modal-wrap.open .period-presets").waitFor();
+    },
+  },
+  {
+    name: "progress-4w",
+    go: async (page) => {
+      await tab("progress")(page);
+      await page.locator('[data-act="choosePeriod"]').click();
+      await page.locator('.modal-wrap.open [data-k="4w"]').click();
+      await page.waitForFunction(() => !document.querySelector(".modal-wrap"));
+    },
+  },
+  {
+    name: "progress-custom",
+    go: async (page) => {
+      await tab("progress")(page);
+      await page.locator('[data-act="choosePeriod"]').click();
+      await page.locator('.modal-wrap.open [data-k="custom"]').click();
+      await page.locator(".modal-wrap.open #cfFrom").waitFor();
+    },
+  },
+  {
+    name: "progress-phase",
+    go: async (page) => {
+      await tab("progress")(page);
+      await page.locator('[data-act="choosePeriod"]').click();
+      await page.locator('.modal-wrap.open [data-k="new"]').click();
+      await page.locator(".modal-wrap.open #phName").waitFor();
+      await page.locator('.modal-wrap.open [data-t="cut"]').click();
+    },
+  },
   { name: "training", go: tab("training") },
   {
     name: "training-analysis",
@@ -341,8 +401,6 @@ const steps: Step[] = [
           document.querySelector<HTMLElement>('.modal-wrap.open [data-x="skip"]')?.click();
       });
       await page.locator('.modal-wrap.open [data-x="ok"]').waitFor();
-      // The drawn badge rasterises differently from run to run in both apps; compare its end state.
-      await page.addStyleTag({ content: ".sum-draw, .sum-draw * { animation: none !important; }" });
     },
   },
   { name: "workout-focus", fresh: true, go: startFocus },
@@ -529,6 +587,12 @@ async function capture(
   await step.go(page);
   await settle(page);
   if (step.fresh) {
+    // The clones paint once in their end state: replayed entrance animations would leave
+    // mid-animation anti-aliasing behind again.
+    await page.addStyleTag({
+      content:
+        "*, *::before, *::after { animation: none !important; transition: none !important; }",
+    });
     await page.evaluate(() => {
       for (const node of document.querySelectorAll(".tab.active, .modal-wrap.open .modal"))
         node.replaceWith(node.cloneNode(true));

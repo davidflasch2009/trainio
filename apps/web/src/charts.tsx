@@ -2,8 +2,10 @@ import type { Session } from "@trainio/core/analytics";
 import { dayOfNumber } from "@trainio/core/dates";
 import Chart from "chart.js/auto";
 import type { ChartConfiguration, ChartDataset, ChartType, Plugin, Scale, Tick } from "chart.js";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { language, t } from "./ui.tsx";
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
+import { Modal, openDialog } from "./dialogs.tsx";
+import { Icon } from "./icons.tsx";
+import { InfoBtn, language, t } from "./ui.tsx";
 
 const root = document.documentElement;
 const cssVar = (name: string) => getComputedStyle(root).getPropertyValue(name).trim();
@@ -226,7 +228,122 @@ export const yAuto = (suffix = "") =>
     return nf(Number(value), step >= 1 ? 0 : step >= 0.1 ? 1 : 2) + suffix;
   };
 
-type Point = { x: number; y: number };
+type Point = { x: number; y: number; label?: string };
+
+/** Mean over a time window (days): smooths alternating training days. */
+export const timeAvg = (points: readonly Point[], days = 21) =>
+  points.map((p) => {
+    const w = points.filter((q) => q.x <= p.x && q.x > p.x - days);
+    return { x: p.x, y: Math.round((w.reduce((s, q) => s + q.y, 0) / w.length) * 100) / 100 };
+  });
+
+export const barDS = (label: string, data: number[], color: string | string[]) => ({
+  label,
+  data,
+  backgroundColor: color,
+  hoverBackgroundColor: Array.isArray(color) ? color.map((x) => alpha(x, 0.8)) : alpha(color, 0.8),
+  borderRadius: 4,
+  borderSkipped: "start" as const,
+  maxBarThickness: 22,
+  categoryPercentage: 0.8,
+  barPercentage: 0.9,
+});
+
+/** Bars of counts by category; `running` fades the bar of the period still running. */
+export function barChart(
+  labels: string[],
+  datasets: ReturnType<typeof barDS>[],
+  { tooltipFmt, running = -1 }: { tooltipFmt: (v: number) => string; running?: number },
+): ChartConfiguration<"bar", number[]> {
+  for (const d of datasets) {
+    if (running < 0) continue;
+    const color = (j: number) =>
+      Array.isArray(d.backgroundColor) ? (d.backgroundColor[j] ?? "") : d.backgroundColor;
+    const faded = d.data.map((_, j) => (j === running ? alpha(color(j), 0.35) : color(j)));
+    d.hoverBackgroundColor = d.data.map((_, j) =>
+      j === running ? alpha(color(j), 0.45) : alpha(color(j), 0.8),
+    );
+    d.backgroundColor = faded;
+  }
+  return {
+    type: "bar",
+    data: { labels, datasets },
+    options: {
+      indexAxis: "x",
+      layout: { padding: { top: 0 } },
+      interaction: { mode: "index", intersect: false },
+      scales: {
+        x: {
+          stacked: false,
+          grid: { display: false },
+          border: { display: false },
+          ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 8 },
+        },
+        y: {
+          stacked: false,
+          beginAtZero: true,
+          grid: { color: chartColors().grid },
+          border: { display: false },
+          ticks: { maxTicksLimit: 5, callback: (v) => nf(Number(v), 0), precision: 0 },
+        },
+      },
+      plugins: {
+        legend: { display: false, position: "bottom" },
+        tooltip: {
+          callbacks: {
+            title: (items) => {
+              const first = items[0];
+              if (!first) return "";
+              return `${first.label}${first.dataIndex === running ? ` · ${t("chart.running")}` : ""}`;
+            },
+            label: (ctx) => `${ctx.dataset.label ?? ""}: ${tooltipFmt(ctx.parsed.y)}`,
+          },
+        },
+      },
+    },
+  };
+}
+
+export function donut(
+  labels: string[],
+  data: number[],
+  colors: string[],
+  tooltipFmt: (v: number) => string,
+): ChartConfiguration<"doughnut", number[]> {
+  const total = data.reduce((s, v) => s + v, 0);
+  return {
+    type: "doughnut",
+    data: {
+      labels,
+      datasets: [
+        {
+          data,
+          backgroundColor: colors,
+          borderColor: chartColors().surface,
+          borderWidth: 2,
+          hoverOffset: 6,
+        },
+      ],
+    },
+    options: {
+      cutout: "62%",
+      plugins: {
+        legend: { position: "right", labels: { padding: 10 } },
+        tooltip: {
+          callbacks: {
+            label: (ctx) =>
+              `${ctx.label}: ${tooltipFmt(ctx.parsed)} (${nf(total ? (ctx.parsed / total) * 100 : 0, 0)} %)`,
+          },
+        },
+      },
+    },
+  };
+}
+
+export const heatColor = (level: number) =>
+  level <= 0
+    ? "var(--surface-2)"
+    : `color-mix(in srgb, var(--accent) ${[0, 28, 50, 75, 100][Math.min(4, level)]}%, var(--surface-2))`;
 
 export function lineDS(label: string, data: Point[], color: string): ChartDataset<"line", Point[]> {
   const c = chartColors();
@@ -254,7 +371,16 @@ export function timeLine(
   {
     tooltipFmt = (v: number) => nf(v, 1),
     thresholds,
-  }: { tooltipFmt?: (v: number) => string; thresholds?: Thresholds | undefined },
+    legend = false,
+    yMin,
+    yMax,
+  }: {
+    tooltipFmt?: (v: number) => string;
+    thresholds?: Thresholds | undefined;
+    legend?: boolean;
+    yMin?: number;
+    yMax?: number;
+  },
 ): ChartConfiguration<"line", Point[]> {
   const xs = datasets.flatMap((d) => d.data.map((p) => p.x)).filter(Number.isFinite);
   const single = xs.length > 0 && Math.min(...xs) === Math.max(...xs);
@@ -279,11 +405,13 @@ export function timeLine(
         y: {
           grid: { color: chartColors().grid },
           border: { display: false },
+          ...(yMin === undefined ? {} : { min: yMin }),
+          ...(yMax === undefined ? {} : { max: yMax }),
           ticks: { maxTicksLimit: 5, callback: yAuto() },
         },
       },
       plugins: {
-        legend: { display: false, position: "bottom" },
+        legend: { display: legend, position: "bottom" },
         thresholds: thresholds ?? {},
         tooltip: {
           callbacks: {
@@ -298,7 +426,12 @@ export function timeLine(
                   })
                 : "";
             },
-            label: (ctx) => `${ctx.dataset.label ?? ""}: ${tooltipFmt(ctx.parsed.y)}`,
+            label: (ctx) => {
+              const raw: unknown = ctx.raw;
+              const own =
+                typeof raw === "object" && raw !== null && "label" in raw ? raw.label : null;
+              return `${ctx.dataset.label ?? ""}: ${typeof own === "string" ? own : tooltipFmt(ctx.parsed.y)}`;
+            },
           },
         },
       },
@@ -319,7 +452,7 @@ document.addEventListener("scroll", () => (lastScroll = performance.now()), {
   passive: true,
 });
 
-export function ChartBox({
+export function ChartBox<T extends ChartType, D extends unknown[]>({
   id,
   label,
   draw,
@@ -328,7 +461,7 @@ export function ChartBox({
 }: {
   id: string;
   label: string;
-  draw: () => ChartConfiguration | null;
+  draw: () => ChartConfiguration<T, D> | null;
   version: unknown;
   full: boolean;
 }) {
@@ -382,5 +515,159 @@ export function ChartBox({
       />
       {empty ? <div className="chart-empty">{t("chart.notEnough")}</div> : null}
     </>
+  );
+}
+
+const value = (v: unknown) =>
+  v === null || v === undefined
+    ? "–"
+    : typeof v === "object" && "y" in v
+      ? nf(Number(v.y), 1)
+      : nf(Number(v), 1);
+const xOf = (p: unknown) =>
+  typeof p === "object" && p !== null && "x" in p ? Number(p.x) : Number.NaN;
+
+/** Every chart has a table as its twin, in the full-screen view. */
+function ChartTable<T extends ChartType, D extends unknown[]>({
+  config,
+}: {
+  config: ChartConfiguration<T, D> | null;
+}) {
+  if (!config) return <p className="dim">{t("chart.noData")}</p>;
+  const sets = config.data.datasets;
+  const labels = config.data.labels;
+  if (labels)
+    return (
+      <table className="tbl">
+        <thead>
+          <tr>
+            <th />
+            {sets.map((d) => (
+              <th key={d.label} className="r">
+                {d.label ?? ""}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {labels.map((l, i) => (
+            <tr key={String(l)}>
+              <td>{Array.isArray(l) ? l.join(" ") : String(l)}</td>
+              {sets.map((d) => (
+                <td key={d.label} className="r">
+                  {value(d.data[i])}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    );
+  const xs = [...new Set(sets.flatMap((d) => d.data.map(xOf)))].sort((a, b) => b - a);
+  return (
+    <table className="tbl">
+      <thead>
+        <tr>
+          <th>{t("chart.date")}</th>
+          {sets.map((d) => (
+            <th key={d.label} className="r">
+              {d.label ?? ""}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {xs.slice(0, 400).map((x) => (
+          <tr key={x}>
+            <td>
+              {formatDay(Math.round(x), { day: "2-digit", month: "2-digit", year: "2-digit" })}
+            </td>
+            {sets.map((d) => {
+              const p = d.data.find((q) => xOf(q) === x);
+              return (
+                <td key={d.label} className="r">
+                  {p === undefined ? "" : value(p)}
+                </td>
+              );
+            })}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+const expandChart = <T extends ChartType, D extends unknown[]>(
+  id: string,
+  title: string,
+  draw: () => ChartConfiguration<T, D> | null,
+  full: boolean,
+) =>
+  openDialog<null>(({ id: dialog }) => (
+    <Modal dialog={dialog} title={title} size="full">
+      <div className="chart-box" style={{ height: "min(62vh,520px)" }}>
+        <ChartBox id={`${id}__full`} label={title} draw={draw} version={null} full={full} />
+      </div>
+      <h4 className="mt-24 mb-8">{t("chart.table")}</h4>
+      <div className="table-wrap">
+        <ChartTable config={draw()} />
+      </div>
+    </Modal>
+  ));
+
+/** A card with a figure and its chart, as the progress views show them. */
+export function ChartCard<T extends ChartType, D extends unknown[]>({
+  id,
+  title,
+  info,
+  big,
+  small,
+  delta,
+  size = "",
+  wide = false,
+  draw,
+  version,
+  full,
+}: {
+  id: string;
+  title: string;
+  info?: string;
+  big?: ReactNode;
+  small?: string;
+  delta?: ReactNode;
+  size?: string;
+  wide?: boolean;
+  draw: () => ChartConfiguration<T, D> | null;
+  version: unknown;
+  full: boolean;
+}) {
+  return (
+    <div className={`chart-card ${wide ? "wide" : ""}`}>
+      <div className="cc-head">
+        <span className="cc-title">{title}</span>
+        {info ? <InfoBtn text={info} /> : null}
+        <button
+          className="btn-icon"
+          style={{ width: 36, height: 36 }}
+          data-act="chartExpand"
+          data-id={id}
+          data-title={title}
+          aria-label={t("chart.full")}
+          onClick={() => void expandChart(id, title, draw, full)}
+        >
+          <Icon name="expand" />
+        </button>
+      </div>
+      {big === undefined ? null : (
+        <div className="cc-big">
+          <b>{big}</b>
+          {small ? <small>{small}</small> : null}
+          {delta}
+        </div>
+      )}
+      <div className={`chart-box ${size}`}>
+        <ChartBox id={id} label={title} draw={draw} version={version} full={full} />
+      </div>
+    </div>
   );
 }
