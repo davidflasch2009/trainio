@@ -1,6 +1,6 @@
 import { expect, test } from "vite-plus/test";
 import { buildIndex, type ExerciseMeta } from "./analytics.ts";
-import { bestForReps, goalState, goalsOf } from "./goals.ts";
+import { bestForReps, goalState, goalsOf, goalsReached } from "./goals.ts";
 import { entry, set, workout } from "./testing.ts";
 
 const meta = new Map<string, ExerciseMeta>([
@@ -58,4 +58,24 @@ test("goal progress counts from the last form fix on", () => {
     reached: true,
   });
   expect(goalState({ ...wr, kg: 200, reachedAt: 5 }, index, workouts).reached).toBe(true);
+});
+
+test("a workout reaches open goals by a heavy enough set or e1RM", () => {
+  const goal = { id: "g", exerciseId: "bench", reps: 8, reachedAt: null };
+  const [a] = workouts;
+  if (!a) throw new Error("no workout");
+  const reached = goalsReached(
+    [
+      { ...goal, type: "wr", kg: 100 },
+      { ...goal, type: "wr", kg: 101 },
+      { ...goal, type: "e1rm", kg: 120 },
+      { ...goal, type: "e1rm", kg: 100, reachedAt: 1 },
+    ],
+    a,
+    "epley",
+  );
+  expect(reached.map((r) => [r.goal.type, r.goal.kg, Math.round(r.best)])).toEqual([
+    ["wr", 100, 100],
+    ["e1rm", 120, 127],
+  ]);
 });
