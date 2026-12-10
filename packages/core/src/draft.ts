@@ -60,7 +60,8 @@ export type Draft = {
   open: number | null;
   /** The exercise the focus view shows. */
   focus: number | null;
-  rest: { endsAt: number; total: number } | null;
+  /** The running rest, and the set it leads to, as it was when the rest started. */
+  rest: { endsAt: number; total: number; next: { name: string; set: number } | null } | null;
 };
 
 export type DraftContext = {
@@ -507,14 +508,20 @@ export function completeSet(
   };
 }
 
-export const startRest = (draft: Draft, seconds: number, now: number): Draft =>
-  seconds > 0 ? { ...draft, rest: { endsAt: now + seconds * 1000, total: seconds } } : draft;
+export function startRest(draft: Draft, seconds: number, now: number): Draft {
+  if (seconds <= 0) return draft;
+  const sel = draft.selected;
+  const entry = sel && draft.entries[sel.entry];
+  const next = sel && entry ? { name: entry.exerciseName, set: sel.set + 1 } : null;
+  return { ...draft, rest: { endsAt: now + seconds * 1000, total: seconds, next } };
+}
 
 export const adjustRest = (draft: Draft, delta: number, now: number): Draft =>
   draft.rest
     ? {
         ...draft,
         rest: {
+          ...draft.rest,
           endsAt: Math.max(now, draft.rest.endsAt + delta * 1000),
           total: Math.max(draft.rest.total + delta, 5),
         },

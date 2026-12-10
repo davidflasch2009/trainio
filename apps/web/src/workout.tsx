@@ -51,6 +51,7 @@ import {
   addSetAt,
   completeAt,
   editPinNote,
+  focusShown,
   fillAt,
   goalReps,
   goalText,
@@ -62,25 +63,26 @@ import {
   workSets,
 } from "./workout-actions.tsx";
 import { contextOf } from "./workout-context.ts";
+import { FocusView } from "./focus.tsx";
 import { finishWorkout } from "./summary.tsx";
 import { exerciseMenu, moreMenu, openGoalEditor, setMenu } from "./workout-menus.tsx";
 
 const rpeValues: readonly string[] = ["", "6", "6.5", "7", "7.5", "8", "8.5", "9", "9.5", "10"];
 const noteIcon = { size: 13, style: { ...smallIcon, flexShrink: 0 } };
 
-const kgOf = (settings: Settings, text: string) => {
+export const kgOf = (settings: Settings, text: string) => {
   const v = parseNumber(text);
   return v === null ? null : Math.max(0, fromUnit(v, settings.unit));
 };
-const countOf = (text: string) => {
+export const countOf = (text: string) => {
   const v = parseNumber(text);
   return v === null ? null : Math.max(0, Math.round(v));
 };
 const countText = (n: number | null) => (n === null ? "" : String(n));
-const cleanCount = (text: string) => countText(countOf(text));
+export const cleanCount = (text: string) => countText(countOf(text));
 
 /** A number field that keeps what is typed ("62,") while the draft holds the parsed value. */
-function NumberInput({
+export function NumberInput({
   value,
   canonical,
   onText,
@@ -112,15 +114,16 @@ export function ActiveWorkout({ model, draft, f }: { model: Model; draft: Draft;
   const { settings } = model;
   const stats = liveStats(draft);
   const open = openIndex(draft);
+  const focus = focusShown(model, draft);
   const [lit, setLit] = useState<string | null>(null);
   const opened = useRef<string | null>(null);
   const openUid = draft.entries[open]?.uid ?? null;
 
   useLayoutEffect(() => {
-    if (openUid && opened.current && openUid !== opened.current && motionFull(settings))
+    if (!focus && openUid && opened.current && openUid !== opened.current && motionFull(settings))
       replay(document.getElementById(`ex-${openUid}`), "fx-open");
     opened.current = openUid;
-  }, [openUid, settings]);
+  }, [focus, openUid, settings]);
 
   return (
     <>
@@ -168,7 +171,9 @@ export function ActiveWorkout({ model, draft, f }: { model: Model; draft: Draft;
         </div>
       </div>
       <div className="wo-body">
-        {draft.entries.length ? (
+        {focus ? (
+          <FocusView model={model} draft={draft} f={f} />
+        ) : draft.entries.length ? (
           draft.entries.map((en, ei) =>
             settings.collapse && ei !== open ? (
               <CollapsedCard key={en.uid} model={model} entry={en} index={ei} f={f} />
@@ -179,6 +184,7 @@ export function ActiveWorkout({ model, draft, f }: { model: Model; draft: Draft;
                 draft={draft}
                 index={ei}
                 current={ei === open}
+                focus={false}
                 f={f}
                 lit={lit}
                 onLight={setLit}
@@ -201,7 +207,7 @@ export function ActiveWorkout({ model, draft, f }: { model: Model; draft: Draft;
             <EmptyState icon="dumbbell" title={t("wo.emptyTitle")} text={t("wo.emptyText")} />
           </div>
         )}
-        {stats.total && stats.done === stats.total ? (
+        {!focus && stats.total && stats.done === stats.total ? (
           <button
             className="btn btn-primary btn-block btn-lg mb-12"
             id="woFinishEnd"
@@ -295,44 +301,43 @@ function CollapsedCard({
   );
 }
 
-function EntryNotes({
+export function PinNote({
   model,
-  entry: en,
+  exerciseId,
   className,
 }: {
   model: Model;
-  entry: DraftEntry;
+  exerciseId: string;
   className: string;
 }) {
-  const pinned = model.exerciseById.get(en.exerciseId)?.myNote;
-  return (
-    <>
-      {pinned ? (
-        <div className={className}>
-          <button
-            className="pin-note"
-            data-act="pinNoteEdit"
-            data-id={en.exerciseId}
-            aria-label={t("wo.editNote")}
-            onClick={() => void editPinNote(model, en.exerciseId)}
-          >
-            <Icon name="note" {...noteIcon} />
-            {` ${pinned}`}
-          </button>
-        </div>
-      ) : null}
-      {[
-        ["plan", en.target.notes],
-        ["today", en.note],
-      ].map(([key, note]) =>
-        note ? (
-          <div key={key} className={className}>
-            <Icon name="note" {...noteIcon} />
-            {` ${note}`}
-          </div>
-        ) : null,
-      )}
-    </>
+  const pinned = model.exerciseById.get(exerciseId)?.myNote;
+  return pinned ? (
+    <div className={className}>
+      <button
+        className="pin-note"
+        data-act="pinNoteEdit"
+        data-id={exerciseId}
+        aria-label={t("wo.editNote")}
+        onClick={() => void editPinNote(model, exerciseId)}
+      >
+        <Icon name="note" {...noteIcon} />
+        {` ${pinned}`}
+      </button>
+    </div>
+  ) : null;
+}
+
+export function EntryNotes({ entry: en, className }: { entry: DraftEntry; className: string }) {
+  return [
+    ["plan", en.target.notes],
+    ["today", en.note],
+  ].map(([key, note]) =>
+    note ? (
+      <div key={key} className={className}>
+        <Icon name="note" {...noteIcon} />
+        {` ${note}`}
+      </div>
+    ) : null,
   );
 }
 
@@ -442,7 +447,8 @@ function SimpleCard({
           {` ${t("wo.fixSets", { list: fixed.join(", ") })}`}
         </div>
       ) : null}
-      <EntryNotes model={model} entry={en} className="exs-last" />
+      <PinNote model={model} exerciseId={en.exerciseId} className="exs-last" />
+      <EntryNotes entry={en} className="exs-last" />
       <div className={`exs-sets ${rpe ? "rpe" : ""} ${uni ? "uni" : ""} ${fill ? "fill" : ""}`}>
         <div className="set-head">
           <span />
@@ -614,11 +620,12 @@ const levelHead = (level: Cardio["level"]) =>
         ? t(`level.${level}`)
         : "";
 
-function CardioCard({
+export function CardioCard({
   model,
   draft,
   index: ei,
   current,
+  focus,
   f,
   lit,
   onLight,
@@ -627,6 +634,7 @@ function CardioCard({
   draft: Draft;
   index: number;
   current: boolean;
+  focus: boolean;
   f: Format;
   lit: string | null;
   onLight: (key: string | null) => void;
@@ -666,7 +674,7 @@ function CardioCard({
   };
   return (
     <div
-      className={`ex-card ex-open${current ? " ex-cur" : ""} exs cd-card ${complete ? "complete" : ""}`}
+      className={`ex-card ${focus ? "exs fc-cardio" : `ex-open${current ? " ex-cur" : ""} exs`} cd-card ${complete ? "complete" : ""}`}
       id={`ex-${en.uid}`}
     >
       <div className="exs-head">
@@ -730,7 +738,8 @@ function CardioCard({
           ) : null}
         </div>
       ) : null}
-      <EntryNotes model={model} entry={en} className="exs-last" />
+      <PinNote model={model} exerciseId={en.exerciseId} className="exs-last" />
+      <EntryNotes entry={en} className="exs-last" />
       <div className="exs-sets cd-sets" style={{ "--cd-cols": columns }}>
         <div className="set-head">
           <span />
@@ -937,7 +946,7 @@ const pulseText = (text: string) => {
 };
 
 /** Set labels: "W" for warm-ups, work sets counted from 1. */
-const setNumbers = (sets: readonly DraftSet[]) => {
+export const setNumbers = (sets: readonly DraftSet[]) => {
   let n = 0;
   return sets.map((s) => (s.warmup ? "W" : ++n));
 };
@@ -946,9 +955,8 @@ const ringLength = 2 * Math.PI * 17;
 const bigRingLength = 2 * Math.PI * 120;
 
 function restLabel(draft: Draft) {
-  const sel = draft.selected;
-  const en = sel ? draft.entries[sel.entry] : undefined;
-  return sel && en ? t("rest.next", { name: en.exerciseName, n: sel.set + 1 }) : "";
+  const next = draft.rest?.next;
+  return next ? t("rest.next", { name: next.name, n: next.set }) : "";
 }
 
 const restText = (left: number) => (left > 0 ? formatClock(Math.ceil(left)) : t("rest.go"));

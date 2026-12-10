@@ -100,7 +100,12 @@ test("completing a set fills it from last time, carries values on and starts the
   const done = completeSet(d, ctx, 0, 0);
   if (done.problem) throw new Error(done.problem);
   expect(done.restSec).toBe(90);
-  expect(done.draft.rest).toEqual({ endsAt: ctx.now + 90_000, total: 90 });
+  expect(done.draft.rest).toEqual({
+    endsAt: ctx.now + 90_000,
+    total: 90,
+    next: { name: "Bankdrücken", set: 2 },
+  });
+  expect(adjustRest(done.draft, 15, ctx.now).rest?.next).toEqual({ name: "Bankdrücken", set: 2 });
   expect(done.draft.entries[0]?.sets[0]).toMatchObject({
     weightKg: 62.5,
     reps: 12,
@@ -330,7 +335,7 @@ test("the rest timer can be shortened but not below now", () => {
   const ctx = context();
   const d = startRest(startDraft({ name: "Free" }, ctx, null), 90, ctx.now);
   expect(restLeft(adjustRest(d, 15, ctx.now), ctx.now)).toBe(105);
-  expect(adjustRest(d, -200, ctx.now).rest).toEqual({ endsAt: ctx.now, total: 5 });
+  expect(adjustRest(d, -200, ctx.now).rest).toEqual({ endsAt: ctx.now, total: 5, next: null });
   expect(restLeft(startDraft({ name: "Free" }, ctx, null), ctx.now)).toBeNull();
   expect(restLeft(d, ctx.now - 800)).toBe(90);
   expect(restLeft(d, ctx.now + 100_000)).toBe(-10);
