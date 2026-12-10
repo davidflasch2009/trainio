@@ -63,7 +63,20 @@ const improvements = (r: RecordResult) =>
       ? [r.duration && t("sum.imp.duration"), r.km && t("sum.imp.km"), r.kmh && t("sum.imp.kmh")]
       : [];
 
-function ScoreRing({ score, celebrate }: { score: Score; celebrate: boolean }) {
+/** The score ring: fills and counts up; gold at 100, with confetti right after a workout. */
+export function ScoreRing({
+  score,
+  celebrate,
+  small = false,
+  open,
+  onToggle,
+}: {
+  score: Score;
+  celebrate: boolean;
+  small?: boolean;
+  open: boolean;
+  onToggle: () => void;
+}) {
   const ring = useRef<HTMLButtonElement>(null);
   const settings = modelOf(store.docs()).settings;
   const [perfect, setPerfect] = useState(false);
@@ -122,10 +135,11 @@ function ScoreRing({ score, celebrate }: { score: Score; celebrate: boolean }) {
     <button
       ref={ring}
       type="button"
-      className={`score-ring${perfect ? ` perfect${motionFull(settings) ? " pop" : ""}` : ""}`}
+      className={`score-ring${small ? " sm" : ""}${perfect ? ` perfect${motionFull(settings) ? " pop" : ""}` : ""}${open ? " open" : ""}`}
       data-act="scoreMore"
       data-score={score.score}
-      aria-expanded="false"
+      aria-expanded={open}
+      onClick={onToggle}
       aria-label={t("sum.scoreAria", { score: score.score })}
     >
       <svg viewBox="0 0 120 120">
@@ -161,7 +175,16 @@ function ScoreRing({ score, celebrate }: { score: Score; celebrate: boolean }) {
   );
 }
 
-function Breakdown({ score, open }: { score: Score; open: boolean }) {
+/** The toggle and the parts of the score under the ring. */
+export function Breakdown({
+  score,
+  open,
+  onToggle,
+}: {
+  score: Score;
+  open: boolean;
+  onToggle: () => void;
+}) {
   const item = (key: keyof Score["parts"], label: string, why: string) => {
     const part = score.parts[key];
     const weight = scoreWeights[key];
@@ -182,20 +205,36 @@ function Breakdown({ score, open }: { score: Score; open: boolean }) {
       </div>
     );
   };
+  const more = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (open) replay(more.current, "fx-open");
+  }, [open]);
   return (
-    <div className="score-more" hidden={!open}>
-      <div className="score-bd">
-        {item("progress", t("sum.progress"), t("sum.noCompare"))}
-        {item("done", t("sum.done"), "")}
-        {item("effort", t("sum.effort"), t("sum.noRpe"))}
-        <div className="sb-item">
-          <span>{t("sum.bonus")}</span>
-          <b>{score.bonus ? `+${score.bonus}` : "0"}</b>
-          <small>{score.prs ? t("sum.prs", { count: score.prs }) : t("sum.noPr")}</small>
+    <>
+      <button
+        type="button"
+        className={`score-toggle${open ? " open" : ""}`}
+        data-act="scoreMore"
+        aria-expanded={open}
+        aria-label={t("sum.breakdownAria")}
+        onClick={onToggle}
+      >
+        <Icon name="chevD" />
+      </button>
+      <div className="score-more" ref={more} hidden={!open}>
+        <div className="score-bd">
+          {item("progress", t("sum.progress"), t("sum.noCompare"))}
+          {item("done", t("sum.done"), "")}
+          {item("effort", t("sum.effort"), t("sum.noRpe"))}
+          <div className="sb-item">
+            <span>{t("sum.bonus")}</span>
+            <b>{score.bonus ? `+${score.bonus}` : "0"}</b>
+            <small>{score.prs ? t("sum.prs", { count: score.prs }) : t("sum.noPr")}</small>
+          </div>
         </div>
+        {score.scaled ? <p className="tiny faint center mt-8">{t("sum.scaled")}</p> : null}
       </div>
-      {score.scaled ? <p className="tiny faint center mt-8">{t("sum.scaled")}</p> : null}
-    </div>
+    </>
   );
 }
 
@@ -287,13 +326,7 @@ function Summary({
     if (motionFull(model.settings)) countUp(root.querySelectorAll(".pr-box b"), 900, 150);
   }, [model.settings]);
 
-  const toggle = () => {
-    setOpen(!open);
-    if (!open)
-      requestAnimationFrame(() =>
-        replay(body.current?.querySelector(".score-more") ?? null, "fx-open"),
-      );
-  };
+  const toggle = () => setOpen(!open);
 
   return (
     <Modal
@@ -324,15 +357,9 @@ function Summary({
       }
     >
       <div ref={body}>
-        <div
-          className="center"
-          style={{ padding: "14px 0 4px" }}
-          onClick={(e) => {
-            if (e.target instanceof Element && e.target.closest('[data-act="scoreMore"]')) toggle();
-          }}
-        >
+        <div className="center" style={{ padding: "14px 0 4px" }}>
           {score ? (
-            <ScoreRing score={score} celebrate />
+            <ScoreRing score={score} celebrate open={open} onToggle={toggle} />
           ) : (
             <div className="sum-badge sum-draw">
               <Icon name={real.length ? "trophy" : "checkCircle"} />
@@ -347,21 +374,7 @@ function Summary({
             })}
           </p>
         </div>
-        {score ? (
-          <>
-            <button
-              type="button"
-              className={`score-toggle${open ? " open" : ""}`}
-              data-act="scoreMore"
-              aria-expanded={open}
-              aria-label={t("sum.breakdownAria")}
-              onClick={toggle}
-            >
-              <Icon name="chevD" />
-            </button>
-            <Breakdown score={score} open={open} />
-          </>
-        ) : null}
+        {score ? <Breakdown score={score} open={open} onToggle={toggle} /> : null}
         <div
           className={`pr-grid ${n === 3 ? "n3" : n % 2 ? "odd" : ""} sum-tiles mt-16 fx-stagger`}
         >

@@ -28,6 +28,7 @@ import { pickExercises } from "./picker.tsx";
 import { rawDoc, saveSettings, store, uiState, useModel, type UiState } from "./store.ts";
 import { toast, withUndo } from "./toast.tsx";
 import { Dropdown, EmptyState, InfoBtn, smallIcon, t } from "./ui.tsx";
+import { History } from "./history.tsx";
 import { ActiveWorkout } from "./workout.tsx";
 import { startWorkout } from "./workout-actions.tsx";
 
@@ -132,12 +133,14 @@ export function Training({
   today,
   draft,
   f,
+  now,
 }: {
   model: Model;
   ui: UiState;
   today: number;
   draft: Draft | null;
   f: Format;
+  now: number;
 }) {
   const sub = ui.trainSub;
   if (draft) return <ActiveWorkout model={model} draft={draft} f={f} />;
@@ -155,7 +158,11 @@ export function Training({
         onPick={(trainSub) => uiState.set({ ...ui, trainSub })}
       />
       <div id="trainBody" role="tabpanel" aria-labelledby={`tab-trainBody-${sub}`}>
-        {sub === "plans" ? <Plans model={model} today={today} /> : null}
+        {sub === "plans" ? (
+          <Plans model={model} today={today} />
+        ) : (
+          <History model={model} ui={ui} f={f} now={now} />
+        )}
       </div>
     </>
   );

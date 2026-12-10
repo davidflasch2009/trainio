@@ -10,6 +10,7 @@ import { nextPlanDay, plannedDays, templateMinutes } from "@trainio/core/templat
 import { toUnit } from "@trainio/core/units";
 import type { CSSProperties, ReactNode } from "react";
 import { actionMenu } from "./dialogs.tsx";
+import { MiniWorkout } from "./history.tsx";
 import { Icon, type IconName } from "./icons.tsx";
 import { pickExercises } from "./picker.tsx";
 import { uiState, workoutDraft } from "./store.ts";
@@ -24,7 +25,7 @@ import {
   smallIcon,
   t,
 } from "./ui.tsx";
-import { repeatWorkout, startCardio, startWorkout } from "./workout-actions.tsx";
+import { loadWorkout, startCardio, startWorkout } from "./workout-actions.tsx";
 
 const weekdays = [
   "weekday.0",
@@ -36,20 +37,6 @@ const weekdays = [
   "weekday.6",
 ] as const;
 const weekdaysShort = ["wd.0", "wd.1", "wd.2", "wd.3", "wd.4", "wd.5", "wd.6"] as const;
-const months = [
-  "month.0",
-  "month.1",
-  "month.2",
-  "month.3",
-  "month.4",
-  "month.5",
-  "month.6",
-  "month.7",
-  "month.8",
-  "month.9",
-  "month.10",
-  "month.11",
-] as const;
 const tileFeatures: Record<string, string> = {
   score: "f_score",
   prs: "f_prs",
@@ -147,7 +134,7 @@ async function startSheet(model: Model, today: number) {
     const last = model.workouts.toSorted(
       (a, b) => b.date.localeCompare(a.date) || b.startedAt - a.startedAt,
     )[0];
-    if (last) repeatWorkout(model, last.id);
+    if (last) loadWorkout(model, last.id, "repeat");
   }
 }
 
@@ -191,41 +178,6 @@ function Stat({
     </button>
   ) : (
     <div className="stat">{body}</div>
-  );
-}
-
-function MiniWorkout({ row, f }: { row: Row; f: Format }) {
-  const [, month = 1, day = 1] = row.date.split("-").map(Number);
-  return (
-    <button
-      className="card clickable tight mini-wo"
-      data-act="openWorkout"
-      data-id={row.id}
-      style={{ width: "100%", textAlign: "left", color: "inherit", font: "inherit" }}
-    >
-      <div className="date-box">
-        <b>{day}</b>
-        <span>{t(months[month - 1] ?? "month.0")}</span>
-      </div>
-      <div className="grow">
-        <div className="bold ellipsis">{row.name}</div>
-        <div className="mw-stats">
-          <span>
-            <Icon name="timer" size={13} style={smallIcon} />
-            {` ${f.duration(row.durationSec)}`}
-          </span>
-          {row.sets || !row.cardioSec ? <span>{f.volume(row.volume)}</span> : null}
-          {row.cardioSec || row.cardioKm ? (
-            <span>
-              <Icon name="heart" size={13} style={smallIcon} />
-              {` ${f.duration(row.cardioSec)}`}
-              {row.cardioKm ? ` · ${f.number(row.cardioKm, row.cardioKm < 100 ? 2 : 1)} km` : ""}
-            </span>
-          ) : null}
-        </div>
-      </div>
-      <Icon name="chevR" className="li-chev" />
-    </button>
   );
 }
 
@@ -742,7 +694,14 @@ export function Start({
           <div className="section-head">
             <h2>{t("start.recent")}</h2>
             {rows.length ? (
-              <button className="link-btn" data-act="showHistory">
+              <button
+                className="link-btn"
+                data-act="showHistory"
+                onClick={() => {
+                  uiState.set({ ...uiState.get(), trainSub: "history" });
+                  onTab("training");
+                }}
+              >
                 {t("start.showAll")}
               </button>
             ) : null}

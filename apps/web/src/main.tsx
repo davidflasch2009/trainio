@@ -191,7 +191,7 @@ function App() {
                     onTab={goTab}
                   />
                 ) : k === "training" ? (
-                  <Training model={model} ui={ui} today={today} draft={draft} f={f} />
+                  <Training model={model} ui={ui} today={today} draft={draft} f={f} now={now} />
                 ) : k === "exercises" ? (
                   <Exercises model={model} f={f} today={today} ui={ui} />
                 ) : null}
