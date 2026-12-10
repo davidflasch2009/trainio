@@ -10,6 +10,8 @@ import {
   adjustRest,
   fillFromLast,
   fillable,
+  focusIndex,
+  focusOn,
   moveEntry,
   openEntry,
   openIndex,
@@ -98,7 +100,12 @@ test("completing a set fills it from last time, carries values on and starts the
   const done = completeSet(d, ctx, 0, 0);
   if (done.problem) throw new Error(done.problem);
   expect(done.restSec).toBe(90);
-  expect(done.draft.rest).toEqual({ endsAt: ctx.now + 90_000, total: 90 });
+  expect(done.draft.rest).toEqual({
+    endsAt: ctx.now + 90_000,
+    total: 90,
+    next: { name: "Bankdrücken", set: 2 },
+  });
+  expect(adjustRest(done.draft, 15, ctx.now).rest?.next).toEqual({ name: "Bankdrücken", set: 2 });
   expect(done.draft.entries[0]?.sets[0]).toMatchObject({
     weightKg: 62.5,
     reps: 12,
@@ -131,6 +138,30 @@ test("an exercise opened by hand stays open until it is done and moves with its 
   for (const i of [0, 1, 2]) d = completeSet(d, ctx, 1, i).draft;
   expect(d.open).toBeNull();
   expect(openIndex(d)).toBe(0);
+});
+
+test("the focus view follows the selection, moves on when an exercise is done and moves with it", () => {
+  const two = {
+    ...template,
+    exercises: [template.exercises[0], template.exercises[0]].flatMap((x) => (x ? [x] : [])),
+  };
+  const run = (settings: JsonObject) => {
+    const ctx = context([lastTime], settings);
+    let d = startDraft({ template: two, planId: null }, ctx, null);
+    expect(focusIndex(d)).toBe(0);
+    d = focusOn(d, 1);
+    expect([focusIndex(d), d.selected]).toEqual([1, { entry: 1, set: 0 }]);
+    expect(focusIndex(moveEntry(d, 1, 0))).toBe(0);
+    d = focusOn(d, 0);
+    for (const i of [0, 1, 2]) d = completeSet(d, ctx, 0, i).draft;
+    expect(focusOn(d, 0).selected).toEqual({ entry: 0, set: 2 });
+    return d;
+  };
+  expect(focusIndex(run({}))).toBe(1);
+  const stay = run({ autoScroll: false });
+  expect(focusIndex(stay)).toBe(0);
+  expect(focusIndex(addSet(stay, context(), 1))).toBe(1);
+  expect(focusIndex({ ...stay, focus: null, selected: null })).toBe(1);
 });
 
 test("without history the weight is required and the next set gets this one's values", () => {
@@ -304,7 +335,7 @@ test("the rest timer can be shortened but not below now", () => {
   const ctx = context();
   const d = startRest(startDraft({ name: "Free" }, ctx, null), 90, ctx.now);
   expect(restLeft(adjustRest(d, 15, ctx.now), ctx.now)).toBe(105);
-  expect(adjustRest(d, -200, ctx.now).rest).toEqual({ endsAt: ctx.now, total: 5 });
+  expect(adjustRest(d, -200, ctx.now).rest).toEqual({ endsAt: ctx.now, total: 5, next: null });
   expect(restLeft(startDraft({ name: "Free" }, ctx, null), ctx.now)).toBeNull();
   expect(restLeft(d, ctx.now - 800)).toBe(90);
   expect(restLeft(d, ctx.now + 100_000)).toBe(-10);

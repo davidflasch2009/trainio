@@ -29,7 +29,7 @@ import {
 import { formatter } from "@trainio/core/format";
 import type { Format } from "@trainio/core/format";
 import { recentBodyWeight, type Model } from "@trainio/core/model";
-import type { Settings } from "@trainio/core/settings";
+import { feature, type Settings } from "@trainio/core/settings";
 import { newId } from "@trainio/core/store";
 import type { Template } from "@trainio/core/templates";
 import { fromUnit, parseNumber, toUnit } from "@trainio/core/units";
@@ -44,6 +44,10 @@ import { goTab, language, motionFull, relDays, replay, t } from "./ui.tsx";
 import { contextOf } from "./workout-context.ts";
 
 export const save = (next: Draft | null) => flushSync(() => workoutDraft.set(next));
+
+/** Whether the running workout shows one exercise at a time. */
+export const focusShown = (model: Model, draft: Draft) =>
+  model.settings.focusView && feature(model.settingsFields, "f_focus") && draft.entries.length > 0;
 export const kindIn = (model: Model, id: string) => kindOf(model.exerciseById.get(id));
 export const workSets = (en: DraftEntry) => en.sets.filter((s) => !s.warmup);
 export const column = () => document.querySelector<HTMLElement>(".main-col");
@@ -319,6 +323,12 @@ export function completeAt(model: Model, ei: number, si: number) {
   const after = liveStats(result.draft);
   if (after.total && after.done === after.total && pctBefore.done < pctBefore.total)
     replay(document.querySelector(".wo-progress i"), "fx-glow");
+  if (focusShown(model, result.draft)) {
+    if (result.draft.focus !== ei) column()?.scrollTo({ top: 0, behavior: "smooth" });
+    else if (!result.exerciseDone && settings.autoScroll)
+      requestAnimationFrame(() => revealAboveDock(settings, result.draft));
+    return;
+  }
   if (!settings.autoScroll) return;
   const next = result.draft.entries[openIndex(result.draft)];
   requestAnimationFrame(() => {
@@ -350,7 +360,10 @@ export function addSetAt(model: Model, ei: number) {
   const next = addSet(draft, contextOf(model), ei);
   withCards(model.settings, () => save(next));
   const si = (next.entries[ei]?.sets.length ?? 1) - 1;
-  replay(document.querySelector(rowSelector(ei, si)), "fx-up");
+  replay(
+    document.querySelector(`${rowSelector(ei, si)}, .fc-pill[data-ei="${ei}"][data-si="${si}"]`),
+    "fx-up",
+  );
 }
 
 export function openCard(model: Model, ei: number) {

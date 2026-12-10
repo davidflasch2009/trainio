@@ -49,6 +49,7 @@ export const settingsOf = (fields: JsonObject | undefined) => {
     autoRest: f.autoRest !== false,
     showLast: f.woPrev !== false,
     collapse: f.woCollapse !== false,
+    focusView: f.woView === "focus",
     rpeColumn: f.simpleRPE === true,
     autoScroll: f.autoScroll !== false,
     sound: f.sound !== false,

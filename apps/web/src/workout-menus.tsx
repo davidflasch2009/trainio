@@ -5,6 +5,7 @@ import {
   addWarmups,
   applyGoal,
   autoSelect,
+  focusOn,
   cardioTotals,
   deleteSet,
   duplicateSet,
@@ -38,7 +39,7 @@ import { vibrate } from "./feedback.ts";
 import { Icon } from "./icons.tsx";
 import { pickExercises } from "./picker.tsx";
 import { openPlates } from "./plates.tsx";
-import { rawDoc, store, workoutDraft } from "./store.ts";
+import { rawDoc, store, saveSettings, workoutDraft } from "./store.ts";
 import { toast } from "./toast.tsx";
 import { replay, t, useClock } from "./ui.tsx";
 import {
@@ -47,8 +48,10 @@ import {
   cardioGoal,
   cardioText,
   cardOf,
+  column,
   Details,
   editPinNote,
+  focusShown,
   fillAt,
   goalReps,
   kindIn,
@@ -517,6 +520,7 @@ function jump(model: Model, ei: number) {
   const draft = workoutDraft.get();
   const en = draft?.entries[ei];
   if (!draft || !en) return;
+  if (focusShown(model, draft)) return save(focusOn(draft, ei));
   if (model.settings.collapse) return openCard(model, ei);
   const set = en.sets.findIndex((s) => !s.done);
   if (set >= 0) save({ ...draft, selected: { entry: ei, set } });
@@ -684,8 +688,15 @@ function Overview({ dialog, model, f }: { dialog: Dialog<null>; model: Model; f:
 export async function moreMenu(model: Model, f: Format) {
   const draft = workoutDraft.get();
   if (!draft) return;
+  const focus = focusShown(model, draft);
   const key = await actionMenu(draft.name, [
     draft.entries.length > 0 && { key: "ov", label: t("ov.menu"), icon: "layers" },
+    feature(model.settingsFields, "f_focus") &&
+      draft.entries.length > 0 && {
+        key: "view",
+        label: t(focus ? "wo.listView" : "wo.focusView"),
+        icon: focus ? "list" : "target",
+      },
     { key: "rename", label: t("wo.rename"), icon: "edit" },
     feature(model.settingsFields, "f_woExtras") && {
       key: "notes",
@@ -702,7 +713,11 @@ export async function moreMenu(model: Model, f: Format) {
   ]);
   if (key === "ov")
     void openDialog<null>((dialog) => <Overview dialog={dialog} model={model} f={f} />);
-  else if (key === "rename") void rename();
+  else if (key === "view") {
+    if (!focus) save({ ...draft, focus: draft.selected?.entry ?? 0 });
+    void saveSettings({ woView: focus ? "list" : "focus" });
+    column()?.scrollTo({ top: 0 });
+  } else if (key === "rename") void rename();
   else if (key === "notes")
     void openDialog<null>((dialog) => <Details dialog={dialog} settings={model.settings} />);
   else if (key === "tpl") void saveAsTemplate(model, draft);

@@ -69,6 +69,20 @@ async function startTemplate(page: Page) {
   await page.waitForFunction(() => !document.querySelector("#toastRoot")?.children.length);
 }
 
+/** Starts the first workout and switches it to the focus view. */
+async function startFocus(page: Page) {
+  await startTemplate(page);
+  await page.locator('[data-act="woMore"]').click();
+  await page.locator('.modal-wrap.open [data-k="view"]').click();
+  await page.locator(".focus .fc-cur").waitFor();
+  await page.waitForFunction(() => !document.querySelector(".modal-wrap"));
+}
+
+const doneInFocus = async (page: Page) => {
+  await page.locator('.fc-cur [data-act="setDone"]').click();
+  await page.waitForFunction(() => !document.querySelector("#toastRoot")?.children.length);
+};
+
 const steps: Step[] = [
   { name: "start", go: async () => {} },
   { name: "exercises", go: tab("exercises") },
@@ -145,6 +159,7 @@ const steps: Step[] = [
   },
   {
     name: "workout-setmenu",
+    fresh: true,
     go: async (page) => {
       await startTemplate(page);
       await page.locator('.ex-cur [data-act="setMenu"]').first().click();
@@ -227,6 +242,28 @@ const steps: Step[] = [
       await page.locator(".modal-wrap.open [data-pick]").first().click();
       await page.locator(".cd-card").waitFor();
       await page.waitForFunction(() => !document.querySelector("#toastRoot")?.children.length);
+    },
+  },
+  { name: "workout-focus", fresh: true, go: startFocus },
+  {
+    name: "workout-focus-set",
+    fresh: true,
+    go: async (page) => {
+      await startFocus(page);
+      await doneInFocus(page);
+      await page.locator(".fc-pill.done").first().waitFor();
+    },
+  },
+  {
+    name: "workout-focus-back",
+    fresh: true,
+    go: async (page) => {
+      await startFocus(page);
+      await doneInFocus(page);
+      await doneInFocus(page);
+      await doneInFocus(page);
+      await page.locator('.fc-head [data-act="focusNav"]').first().click();
+      await page.locator(".fc-pill.done.cur").waitFor();
     },
   },
   {
