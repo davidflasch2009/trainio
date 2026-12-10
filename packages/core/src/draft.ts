@@ -52,6 +52,8 @@ export type Draft = {
   notes: string;
   entries: DraftEntry[];
   selected: { entry: number; set: number } | null;
+  /** The exercise opened by hand while the others stay collapsed. */
+  open: number | null;
   rest: { endsAt: number; total: number } | null;
 };
 
@@ -149,7 +151,7 @@ export function hintsFor(
     level: null,
   };
   if (!entry || !set) return none;
-  const last = lastSession(draft, ctx, entry.exerciseId);
+  const last = ctx.settings.showLast ? lastSession(draft, ctx, entry.exerciseId) : undefined;
   const kind = kindIn(ctx, entry.exerciseId);
   if (kind === "cardio") {
     const previous = last?.kind === "cardio" ? last.list[setIndex] : undefined;
@@ -290,6 +292,7 @@ export function startDraft(
     notes: "",
     entries,
     selected: null,
+    open: null,
     rest: null,
   });
 }
@@ -367,6 +370,7 @@ export function draftFromWorkout(
     notes: editing ? text(fields.notes) : "",
     entries,
     selected: null,
+    open: null,
     rest: null,
   });
 }
@@ -437,6 +441,7 @@ export function completeSet(
     s.done = true;
     s.doneAt = ctx.now;
     d.selected = nextOpenAfter(d, entryIndex, setIndex);
+    if (d.open === entryIndex && en.sets.every((x) => x.done)) d.open = null;
     const following = en.sets[setIndex + 1];
     if (
       settings.carryNext &&
@@ -579,40 +584,61 @@ export function stepValue(
   );
 }
 
-export function fillFromLast(draft: Draft, ctx: DraftContext, entryIndex: number) {
+/** Fills the set's empty fields from last time; false when there is nothing to fill. */
+function fillIn(en: DraftEntry, index: number, last: Session | undefined, kind: ExerciseKind) {
+  const s = en.sets[index];
+  if (!s || s.done) return false;
+  if (kind === "cardio") {
+    const p = last?.kind === "cardio" ? last.list[index] : undefined;
+    if (!p) return false;
+    const before = [s.durationSec, s.distKm, s.level].join();
+    if (s.durationSec === null && p.seconds) s.durationSec = p.seconds;
+    if (s.distKm === null && p.km) s.distKm = p.km;
+    if (s.level === null && p.level !== null) s.level = p.level;
+    return [s.durationSec, s.distKm, s.level].join() !== before;
+  }
+  const p = previousFor(en, index, last);
+  if (!p) return false;
+  const key = kind === "sec" ? "durationSec" : "reps";
+  const keyR = kind === "sec" ? "durationSecR" : "repsR";
+  const [left, right] = kind === "sec" ? p.secondsSides : p.repsSides;
+  const countEmpty = s[key] === null && Boolean(left);
+  const weightEmpty = s.weightKg === null && (Boolean(p.weight) || kind === "kg");
+  if (!countEmpty && !weightEmpty) return false;
+  if (weightEmpty) s.weightKg = p.weight || 0;
+  s[key] ??= left || null;
+  if (en.uni && p.sided) s[keyR] ??= right || null;
+  return true;
+}
+
+/** Fills the open sets of an entry (or only `setIndex`) from last time. */
+export function fillFromLast(
+  draft: Draft,
+  ctx: DraftContext,
+  entryIndex: number,
+  setIndex?: number,
+) {
   let filled = 0;
   const next = edit(draft, (d) => {
     const en = d.entries[entryIndex];
     if (!en) return;
     const last = lastSession(d, ctx, en.exerciseId);
     const kind = kindIn(ctx, en.exerciseId);
-    en.sets.forEach((s, i) => {
-      if (s.done) return;
-      if (kind === "cardio") {
-        const p = last?.kind === "cardio" ? last.list[i] : undefined;
-        if (!p) return;
-        const before = [s.durationSec, s.distKm, s.level].join();
-        if (s.durationSec === null && p.seconds) s.durationSec = p.seconds;
-        if (s.distKm === null && p.km) s.distKm = p.km;
-        if (s.level === null && p.level !== null) s.level = p.level;
-        if ([s.durationSec, s.distKm, s.level].join() !== before) filled++;
-        return;
-      }
-      const p = previousFor(en, i, last);
-      if (!p) return;
-      const key = kind === "sec" ? "durationSec" : "reps";
-      const keyR = kind === "sec" ? "durationSecR" : "repsR";
-      const [left, right] = kind === "sec" ? p.secondsSides : p.repsSides;
-      const countEmpty = s[key] === null && Boolean(left);
-      const weightEmpty = s.weightKg === null && (Boolean(p.weight) || kind === "kg");
-      if (!countEmpty && !weightEmpty) return;
-      if (weightEmpty) s.weightKg = p.weight || 0;
-      s[key] ??= left || null;
-      if (en.uni && p.sided) s[keyR] ??= right || null;
-      filled++;
-    });
+    for (const i of en.sets.keys())
+      if ((setIndex === undefined || i === setIndex) && fillIn(en, i, last, kind)) filled++;
+    if (setIndex !== undefined && filled) d.selected = { entry: entryIndex, set: setIndex };
   });
   return { draft: next, filled };
+}
+
+/** Which sets of an entry last time could fill, for the fill buttons. */
+export function fillable(draft: Draft, ctx: DraftContext, entryIndex: number) {
+  const en = draft.entries[entryIndex];
+  if (!en) return [];
+  const copy: DraftEntry = JSON.parse(JSON.stringify(en));
+  const last = lastSession(draft, ctx, en.exerciseId);
+  const kind = kindIn(ctx, en.exerciseId);
+  return en.sets.map((_, i) => fillIn(copy, i, last, kind));
 }
 
 const entryEdit = (draft: Draft, entryIndex: number, change: (e: DraftEntry, d: Draft) => void) =>
@@ -767,12 +793,30 @@ export const replaceExercise = (
 
 export const moveEntry = (draft: Draft, entryIndex: number, to: number) =>
   edit(draft, (d) => {
+    const open = d.open === null ? undefined : d.entries[d.open];
     const [moved] = d.entries.splice(entryIndex, 1);
     if (moved) d.entries.splice(Math.max(0, Math.min(to, d.entries.length)), 0, moved);
+    d.open = open ? d.entries.indexOf(open) : null;
   });
 
 export const removeEntry = (draft: Draft, entryIndex: number) =>
-  autoSelect(edit(draft, (d) => void d.entries.splice(entryIndex, 1)));
+  autoSelect(
+    edit(draft, (d) => {
+      d.entries.splice(entryIndex, 1);
+      d.open = null;
+    }),
+  );
+
+/** The exercise shown open: the one opened by hand, else the first with open sets, else -1. */
+export const openIndex = (draft: Draft) =>
+  draft.open !== null && draft.entries[draft.open]
+    ? draft.open
+    : draft.entries.findIndex((e) => e.sets.some((s) => !s.done));
+
+export const openEntry = (draft: Draft, entryIndex: number): Draft => {
+  const set = draft.entries[entryIndex]?.sets.findIndex((s) => !s.done) ?? -1;
+  return { ...draft, open: entryIndex, selected: set >= 0 ? { entry: entryIndex, set } : null };
+};
 
 export const liveStats = (draft: Draft) => {
   let total = 0;
