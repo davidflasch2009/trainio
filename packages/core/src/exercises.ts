@@ -56,6 +56,8 @@ export type Exercise = {
   isCustom: boolean;
   unilateral?: boolean;
   cardioMode?: CardioMode;
+  /** The user's own note, shown in every workout. */
+  myNote?: string;
 };
 
 export type SeedRow = readonly [
@@ -94,6 +96,8 @@ export const exerciseOf = (id: string, fields: JsonObject): Exercise => {
   if (typeof fields.unilateral === "boolean") exercise.unilateral = fields.unilateral;
   const mode = cardioModes.find((m) => m === fields.cardioMode);
   if (mode) exercise.cardioMode = mode;
+  const myNote = text(fields.myNote).trim();
+  if (myNote) exercise.myNote = myNote;
   return exercise;
 };
 

@@ -1,4 +1,6 @@
 import { formatClock } from "@trainio/core/dates";
+import type { Draft } from "@trainio/core/draft";
+import type { Format } from "@trainio/core/format";
 import { keyOf, type Fields } from "@trainio/core/docs";
 import { isUnilateral, kindOf, muscles, type Muscle } from "@trainio/core/exercises";
 import { categoryLabel, muscleLabel, type Key } from "@trainio/core/i18n";
@@ -26,6 +28,7 @@ import { pickExercises } from "./picker.tsx";
 import { rawDoc, saveSettings, store, uiState, useModel, type UiState } from "./store.ts";
 import { toast, withUndo } from "./toast.tsx";
 import { Dropdown, EmptyState, InfoBtn, smallIcon, t } from "./ui.tsx";
+import { ActiveWorkout, startWorkout } from "./workout.tsx";
 
 const days = [0, 1, 2, 3, 4, 5, 6] as const;
 const weekdayKeys = [
@@ -122,8 +125,21 @@ export function Tabs<K extends string>({
   );
 }
 
-export function Training({ model, ui, today }: { model: Model; ui: UiState; today: number }) {
+export function Training({
+  model,
+  ui,
+  today,
+  draft,
+  f,
+}: {
+  model: Model;
+  ui: UiState;
+  today: number;
+  draft: Draft | null;
+  f: Format;
+}) {
   const sub = ui.trainSub;
+  if (draft) return <ActiveWorkout model={model} draft={draft} f={f} />;
   return (
     <>
       <Tabs
@@ -385,7 +401,8 @@ async function templateMenu(model: Model, template: Template) {
     { key: "dup", label: t("menu.duplicate"), icon: "copy" },
     { key: "del", label: t("menu.delete"), icon: "trash", danger: true },
   ]);
-  if (key === "edit") void openTemplateEditor(template);
+  if (key === "start") startWorkout(model, { template });
+  else if (key === "edit") void openTemplateEditor(template);
   else if (key === "dup") duplicate("templates", template.id, template.name);
   else if (key === "del") {
     const inPlans = model.plans.filter((p) => p.schedule.includes(template.id));

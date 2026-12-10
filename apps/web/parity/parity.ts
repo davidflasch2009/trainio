@@ -48,11 +48,26 @@ const views = [
   { name: "desktop", viewport: { width: 1280, height: 800 }, touch: false },
 ] as const;
 
-type Step = { name: string; go: (page: Page) => Promise<void> };
+/**
+ * `fresh`: legacy re-creates the view on every change, React keeps its nodes, and Chromium may keep
+ * their old anti-aliasing. Such steps repaint the active tab from cloned nodes in both apps before
+ * the shot (no canvas survives a clone).
+ */
+type Step = { name: string; go: (page: Page) => Promise<void>; fresh?: true };
 
 const tab = (name: string) => async (page: Page) => {
   await page.locator(`[data-tab="${name}"]:visible`).first().click();
 };
+
+/** Starts the first workout at a frozen time, so the timer and the rest countdown stand still. */
+async function startTemplate(page: Page) {
+  await page.clock.setFixedTime(new Date(now.getTime() + 60_000));
+  await tab("training")(page);
+  await page.locator('.tpl-card [data-act="tplMenu"]').first().click();
+  await page.locator('.modal-wrap.open [data-k="start"]').click();
+  await page.locator(".wo-head").waitFor();
+  await page.waitForFunction(() => !document.querySelector("#toastRoot")?.children.length);
+}
 
 const steps: Step[] = [
   { name: "start", go: async () => {} },
@@ -106,6 +121,16 @@ const steps: Step[] = [
       await page.locator('.section-head [data-act="tplNew"]').click();
       await page.locator('.modal-wrap.open [data-pa="exAdd"]').click();
       await page.locator(".modal-wrap.open #pkList").waitFor();
+    },
+  },
+  { name: "workout", go: startTemplate },
+  {
+    name: "workout-set",
+    fresh: true,
+    go: async (page) => {
+      await startTemplate(page);
+      await page.locator(".ex-cur .set-row .set-check").first().click();
+      await page.locator("#restBox").waitFor();
     },
   },
 ];
@@ -195,6 +220,13 @@ async function capture(
   await settle(page);
   await step.go(page);
   await settle(page);
+  if (step.fresh) {
+    await page.evaluate(() => {
+      const active = document.querySelector(".tab.active");
+      active?.replaceWith(active.cloneNode(true));
+    });
+    await settle(page);
+  }
   const image = await shot(page);
   await page.context().close();
   return { image, errors };

@@ -1,6 +1,7 @@
 import { dayNumber, formatClock, isoDate } from "@trainio/core/dates";
 import { formatter, type Format } from "@trainio/core/format";
 import { pickLanguage, translator } from "@trainio/core/i18n";
+import { modelOf } from "@trainio/core/model";
 import {
   Children,
   useEffect,
@@ -11,9 +12,10 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
-import { createPortal } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import { Icon, type IconName } from "./icons.tsx";
-import { useModel } from "./store.ts";
+import type { Settings } from "@trainio/core/settings";
+import { store, uiState, useModel, type Tab } from "./store.ts";
 
 const root = document.documentElement;
 export const language = pickLanguage(navigator.languages);
@@ -27,6 +29,36 @@ const setPopover = (next: Anchor | null) => {
   for (const listener of popoverListeners) listener();
 };
 export const closePopover = () => popover && setPopover(null);
+
+/** Opens a tab; `motion` zooms the new content in or out, like starting or finishing a workout. */
+export const goTab = (next: Tab, motion?: "fx-zoom-in" | "fx-zoom-out") => {
+  closePopover();
+  const ui = uiState.get();
+  if (next !== ui.tab) {
+    flushSync(() => uiState.set({ ...ui, tab: next }));
+    document.querySelector(".main-col")?.scrollTo({ top: 0 });
+  }
+  if (motion && motionFull(modelOf(store.docs()).settings))
+    replay(document.querySelector(".tab.active"), motion);
+};
+
+export const motionFull = (settings: Settings) =>
+  settings.motion === "full" && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** Restarts a one-shot CSS animation class on each node. */
+export function replay(nodes: Element | null | Iterable<Element>, name: string) {
+  const list = nodes === null ? [] : nodes instanceof Element ? [nodes] : nodes;
+  for (const node of list) {
+    node.classList.remove(name);
+    if (node instanceof HTMLElement) void node.offsetWidth;
+    node.classList.add(name);
+    node.addEventListener("animationend", function done(event) {
+      if (event.target !== node) return;
+      node.classList.remove(name);
+      node.removeEventListener("animationend", done);
+    });
+  }
+}
 const subscribePopover = (listener: () => void) => {
   popoverListeners.add(listener);
   return () => void popoverListeners.delete(listener);
@@ -310,7 +342,10 @@ const subscribeClock = (listener: () => void) => {
   };
 };
 
+/** The current time, updated every second. */
+export const useClock = () => useSyncExternalStore(subscribeClock, () => clock);
+
 export function Clock({ since }: { since: number }) {
-  const now = useSyncExternalStore(subscribeClock, () => clock);
+  const now = useClock();
   return <>{formatClock((now - since) / 1000)}</>;
 }
