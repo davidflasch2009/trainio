@@ -284,6 +284,16 @@ const steps: Step[] = [
     },
   },
   {
+    name: "workout-share",
+    fresh: true,
+    go: async (page) => {
+      await page.locator('.mini-wo[data-act="openWorkout"]').first().click();
+      await page.locator('.modal-wrap.open [data-x="share"]').click();
+      await page.locator(".modal-wrap.open .share-prev img").waitFor();
+      await page.locator('.modal-wrap.open [data-x="img"]:not([disabled])').waitFor();
+    },
+  },
+  {
     name: "workout-meta",
     fresh: true,
     go: async (page) => {

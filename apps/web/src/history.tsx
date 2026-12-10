@@ -23,6 +23,7 @@ import { openExerciseDetail } from "./exercise-detail.tsx";
 import { Icon } from "./icons.tsx";
 import { rawDoc, store, uiState, useModel, type UiState } from "./store.ts";
 import { Breakdown, ScoreRing } from "./summary.tsx";
+import { shareWorkout } from "./share.tsx";
 import { toast, withUndo } from "./toast.tsx";
 import { Dropdown, EmptyState, language, motionFull, smallIcon, t, useMinute } from "./ui.tsx";
 import { cardioText, loadWorkout } from "./workout-actions.tsx";
@@ -604,6 +605,7 @@ function WorkoutDetail({ dialog, id }: { dialog: Dialog<null>; id: string }) {
           <button
             className="btn btn-secondary"
             data-x="share"
+            onClick={() => shareWorkout(model, workout)}
             aria-label={t("sum.share")}
             title={t("sum.share")}
             style={{ flex: "0 0 auto" }}

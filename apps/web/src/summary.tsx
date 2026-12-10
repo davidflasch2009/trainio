@@ -16,6 +16,7 @@ import { confirmDialog, Modal, openDialog, type Dialog } from "./dialogs.tsx";
 import { confetti, vibrate } from "./feedback.ts";
 import { Icon } from "./icons.tsx";
 import { saveSettings, store, workoutDraft } from "./store.ts";
+import { shareWorkout } from "./share.tsx";
 import { toast } from "./toast.tsx";
 import { countUp, Delta, goTab, language, motionFull, replay, smallIcon, t } from "./ui.tsx";
 import { save, saveAsTemplate } from "./workout-actions.tsx";
@@ -337,6 +338,7 @@ function Summary({
           <button
             className="btn btn-secondary"
             data-x="share"
+            onClick={() => shareWorkout(model, workout)}
             aria-label={t("sum.share")}
             style={{ flex: "0 0 auto" }}
           >
