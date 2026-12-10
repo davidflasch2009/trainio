@@ -4,12 +4,27 @@ import type { Draft } from "@trainio/core/draft";
 import type { Format } from "@trainio/core/format";
 import { goalState, goalsOf, type Goal } from "@trainio/core/goals";
 import type { Model } from "@trainio/core/model";
+import { kindOf } from "@trainio/core/exercises";
 import { feature } from "@trainio/core/settings";
-import { nextPlanDay, plannedDays } from "@trainio/core/templates";
+import { nextPlanDay, plannedDays, templateMinutes } from "@trainio/core/templates";
 import { toUnit } from "@trainio/core/units";
 import type { ReactNode } from "react";
+import { actionMenu } from "./dialogs.tsx";
 import { Icon, type IconName } from "./icons.tsx";
-import { Clock, Delta, EmptyState, InfoBtn, language, relDays, smallIcon, t } from "./ui.tsx";
+import { pickExercises } from "./picker.tsx";
+import { uiState, workoutDraft } from "./store.ts";
+import {
+  Clock,
+  Delta,
+  EmptyState,
+  goTab,
+  InfoBtn,
+  language,
+  relDays,
+  smallIcon,
+  t,
+} from "./ui.tsx";
+import { repeatWorkout, startWorkout } from "./workout.tsx";
 
 const weekdays = [
   "weekday.0",
@@ -65,6 +80,74 @@ const whenLabel = (n: { inDays: number; dow: number }) =>
     : n.inDays === 1
       ? t("start.tomorrow")
       : t(weekdays[n.dow] ?? "weekday.0");
+/** The next planned workout of the active plan; today's counts until trained today. */
+const nextOf = (model: Model, today: number) =>
+  model.activePlan
+    ? nextPlanDay(
+        model.activePlan,
+        model.templateById,
+        today,
+        model.index.rows.some((r) => r.day === today),
+      )
+    : null;
+
+function startNext(model: Model, today: number) {
+  if (workoutDraft.get()) return goTab("training");
+  const next = nextOf(model, today);
+  if (next) return startWorkout(model, { template: next.template });
+  uiState.set({ ...uiState.get(), trainSub: "plans" });
+  goTab("training");
+}
+
+async function startSheet(model: Model, today: number) {
+  if (workoutDraft.get()) return goTab("training");
+  const next = nextOf(model, today);
+  const key = await actionMenu(t("start.workout"), [
+    next && {
+      key: "next",
+      label: next.template.name,
+      kicker: whenLabel(next),
+      icon: "play",
+      featured: true,
+    },
+    model.templates.length > 0 && { key: "pick", label: t("sheet.mine"), icon: "layers" },
+    { key: "compose", label: t("sheet.compose"), icon: "list" },
+    { key: "free", label: t("sheet.empty"), icon: "plus" },
+    model.workouts.length > 0 && { key: "repeat", label: t("sheet.repeat"), icon: "repeat" },
+  ]);
+  if (key === "next" && next) startWorkout(model, { template: next.template });
+  else if (key === "pick") {
+    const isCardio = (id: string) => kindOf(model.exerciseById.get(id)) === "cardio";
+    const id = await actionMenu(
+      t("sheet.which"),
+      model.templates.map((x) => ({
+        key: x.id,
+        label: x.name,
+        sub: t("sheet.templateSub", {
+          count: x.exercises.length,
+          minutes: templateMinutes(x, isCardio, model.settings.defaultRestSec),
+        }),
+        icon: "dumbbell",
+      })),
+    );
+    const template = id ? model.templateById.get(id) : undefined;
+    if (template) startWorkout(model, { template });
+  } else if (key === "free") startWorkout(model, { name: t("wo.free") });
+  else if (key === "compose") {
+    const ids = await pickExercises({ multi: true, title: t("sheet.pickTitle") });
+    if (ids?.length)
+      startWorkout(model, {
+        name: t("wo.custom"),
+        exercises: ids.flatMap((id) => model.exerciseById.get(id) ?? []),
+      });
+  } else if (key === "repeat") {
+    const last = model.workouts.toSorted(
+      (a, b) => b.date.localeCompare(a.date) || b.startedAt - a.startedAt,
+    )[0];
+    if (last) repeatWorkout(model, last.id);
+  }
+}
+
 const clickable = {
   textAlign: "left",
   color: "inherit",
@@ -249,9 +332,7 @@ function Tile({ kind, model, today, now, f, onTab }: TileProps) {
   const run = streak(rows, today, settings.weekStart);
   const { volume, before } = weekVolume(rows, today, settings.weekStart);
   const trainedToday = rows.some((r) => r.day === today);
-  const next = model.activePlan
-    ? nextPlanDay(model.activePlan, model.templateById, today, trainedToday)
-    : null;
+  const next = nextOf(model, today);
   const unit = settings.unit;
   const inRange = (a: number, b: number) => rows.filter((r) => r.day >= a && r.day <= b);
   const end = trainedToday ? today : today - 1;
@@ -316,7 +397,12 @@ function Tile({ kind, model, today, now, f, onTab }: TileProps) {
       );
     case "next":
       return (
-        <button className="stat clickable" data-act="startNext" style={clickable}>
+        <button
+          className="stat clickable"
+          data-act="startNext"
+          style={clickable}
+          onClick={() => startNext(model, today)}
+        >
           <div className="stat-label">
             <Icon name="calendar" />
             {` ${next ? whenLabel(next) : t("tile.next")}`}
@@ -640,7 +726,11 @@ export function Start({
             {` ${t("start.continue")}`}
           </button>
         ) : (
-          <button className="btn btn-hero" data-act="startSheet">
+          <button
+            className="btn btn-hero"
+            data-act="startSheet"
+            onClick={() => void startSheet(model, today)}
+          >
             <Icon name="play" />
             {` ${t("start.workout")}`}
           </button>

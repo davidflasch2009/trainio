@@ -17,8 +17,10 @@ const subscribe = (listener: () => void) => {
   listeners.add(listener);
   return () => void listeners.delete(listener);
 };
-const requestClose = (id: number) =>
-  publish(entries.map((e) => (e.id === id && !e.closing ? { ...e, closing: true } : e)));
+const requestClose = (id: number) => {
+  if (entries.some((e) => e.id === id && !e.closing))
+    publish(entries.map((e) => (e.id === id ? { ...e, closing: true } : e)));
+};
 const remove = (id: number) => {
   const entry = entries.find((e) => e.id === id);
   publish(entries.filter((e) => e.id !== id));

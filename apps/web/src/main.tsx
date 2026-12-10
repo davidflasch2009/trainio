@@ -16,12 +16,14 @@ import { Exercises } from "./exercises.tsx";
 import { Icon, type IconName } from "./icons.tsx";
 import { Start } from "./start.tsx";
 import { Training } from "./training.tsx";
+import { RestDock } from "./workout.tsx";
+import { useWakeLock } from "./feedback.ts";
 import { ready, store, tabs, uiState, workoutDraft, type Tab } from "./store.ts";
 import { DialogHost } from "./dialogs.tsx";
 import { openExerciseForm } from "./exercise-detail.tsx";
 import { exerciseQuery } from "./exercises.tsx";
 import { ToastHost } from "./toast.tsx";
-import { Clock, closePopover, language, Popover, t, useMinute } from "./ui.tsx";
+import { Clock, goTab, language, motionFull, Popover, replay, t, useMinute } from "./ui.tsx";
 
 const tabIcons: Record<Tab, IconName> = {
   start: "home",
@@ -66,21 +68,6 @@ function applyLook(model: Model, systemLight: boolean, hour: number) {
     ?.setAttribute("content", bg.startsWith("#") ? bg : scheme === "light" ? "#f3f5f8" : "#0b0d10");
 }
 
-const motionFull = (model: Model) =>
-  model.settings.motion === "full" && !matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-function replay(node: Element | null, name: string) {
-  if (!node) return;
-  node.classList.remove(name);
-  if (node instanceof HTMLElement) void node.offsetWidth;
-  node.classList.add(name);
-  node.addEventListener("animationend", function done(event) {
-    if (event.target !== node) return;
-    node.classList.remove(name);
-    node.removeEventListener("animationend", done);
-  });
-}
-
 function countUp(scope: Element | null, numbers: Intl.NumberFormat[]) {
   for (const el of scope?.querySelectorAll(".stat-value, .cc-big > b") ?? []) {
     const node = [...el.childNodes].find((n) => n.nodeType === 3 && /\d/.test(n.nodeValue ?? ""));
@@ -117,7 +104,6 @@ function App() {
   const systemLight = useSyncExternalStore(subscribeLight, () => light.matches);
   const now = useMinute();
   const [scrolled, setScrolled] = useState(false);
-  const column = useRef<HTMLDivElement>(null);
   const model = modelOf(docs);
   const f = formatter(language, model.settings.unit);
   const today = dayNumber(isoDate(new Date(now)));
@@ -128,7 +114,8 @@ function App() {
       (k !== "progress" || feature(model.settingsFields, "f_progress")),
   );
   const tab = visible.includes(ui.tab) ? ui.tab : "start";
-  const full = motionFull(model);
+  const full = motionFull(model.settings);
+  useWakeLock(Boolean(draft && !draft.editing && model.settings.wakeLock));
 
   useLayoutEffect(() => applyLook(model, systemLight, hour), [model, systemLight, hour]);
   useEffect(() => {
@@ -148,13 +135,6 @@ function App() {
     countUp(section, numberFormats);
   }, [tab, full]);
 
-  const go = (next: Tab) => {
-    closePopover();
-    if (next !== tab) {
-      uiState.set({ ...ui, tab: next });
-      column.current?.scrollTo({ top: 0 });
-    }
-  };
   const navButton = (k: Tab, cls: "nav-btn" | "side-btn") => (
     <button
       key={k}
@@ -163,7 +143,7 @@ function App() {
       data-tab={k}
       aria-label={cls === "nav-btn" ? t(`tab.${k}`) : undefined}
       aria-current={cls === "nav-btn" && tab === k ? "page" : undefined}
-      onClick={() => go(k)}
+      onClick={() => goTab(k)}
     >
       <Icon name={tabIcons[k]} />
       <span>{t(`tab.${k}`)}</span>
@@ -186,7 +166,6 @@ function App() {
         </aside>
         <div
           className="main-col"
-          ref={column}
           onScroll={(event) => setScrolled(event.currentTarget.scrollTop > 4)}
         >
           <header className={`topbar empty${scrolled ? " scrolled" : ""}`} id="topbar" />
@@ -198,7 +177,7 @@ function App() {
                 data-act="go"
                 data-tab="training"
                 style={{ width: "calc(100% - 32px)" }}
-                onClick={() => go("training")}
+                onClick={() => goTab("training")}
               >
                 <span className="pulse" />
                 <span className="grow">
@@ -222,9 +201,16 @@ function App() {
             {tabs.map((k) => (
               <section key={k} className={`tab${k === tab ? " active" : ""}`} id={`tab-${k}`}>
                 {k !== tab ? null : k === "start" ? (
-                  <Start model={model} today={today} now={now} f={f} running={draft} onTab={go} />
+                  <Start
+                    model={model}
+                    today={today}
+                    now={now}
+                    f={f}
+                    running={draft}
+                    onTab={goTab}
+                  />
                 ) : k === "training" ? (
-                  <Training model={model} ui={ui} today={today} />
+                  <Training model={model} ui={ui} today={today} draft={draft} f={f} />
                 ) : k === "exercises" ? (
                   <Exercises model={model} f={f} today={today} ui={ui} />
                 ) : null}
@@ -241,7 +227,7 @@ function App() {
       >
         {visible.map((k) => navButton(k, "nav-btn"))}
       </nav>
-      <div id="restDock" />
+      <RestDock draft={draft} settings={model.settings} />
       <div id="fabRoot">
         {tab === "exercises" ? (
           <button

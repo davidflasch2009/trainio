@@ -5,6 +5,10 @@ import {
   addSet,
   adjustRest,
   fillFromLast,
+  fillable,
+  moveEntry,
+  openEntry,
+  openIndex,
   restLeft,
   startRest,
   addWarmups,
@@ -101,6 +105,28 @@ test("completing a set fills it from last time, carries values on and starts the
   expect(done.draft.selected).toEqual({ entry: 0, set: 1 });
   const undone = completeSet(done.draft, ctx, 0, 0);
   expect(undone.draft.entries[0]?.sets[0]).toMatchObject({ done: false, doneAt: null });
+});
+
+test("without last time shown, hints fall back to the target and nothing fills", () => {
+  const ctx = context([lastTime], { woPrev: false });
+  const d = startDraft({ template, planId: null }, ctx, null);
+  expect(hintsFor(d, ctx, 0, 0)).toMatchObject({ weightKg: null, count: 8 });
+});
+
+test("an exercise opened by hand stays open until it is done and moves with its card", () => {
+  const ctx = context([lastTime]);
+  const two = {
+    ...template,
+    exercises: [template.exercises[0], template.exercises[0]].flatMap((x) => (x ? [x] : [])),
+  };
+  let d = startDraft({ template: two, planId: null }, ctx, null);
+  expect(openIndex(d)).toBe(0);
+  d = openEntry(d, 1);
+  expect([openIndex(d), d.selected]).toEqual([1, { entry: 1, set: 0 }]);
+  expect(openIndex(moveEntry(d, 1, 0))).toBe(0);
+  for (const i of [0, 1, 2]) d = completeSet(d, ctx, 1, i).draft;
+  expect(d.open).toBeNull();
+  expect(openIndex(d)).toBe(0);
 });
 
 test("without history the weight is required and the next set gets this one's values", () => {
@@ -254,6 +280,8 @@ test("filling from last time touches only open, empty sets; added sets copy the 
   let d = startDraft({ template, planId: null }, ctx, null);
   d = setValue(d, 0, 1, "reps", 10);
   const done = completeSet(d, ctx, 0, 0).draft;
+  expect(fillable(done, ctx, 0)).toEqual([false, true, true]);
+  expect(fillFromLast(done, ctx, 0, 2).draft.entries[0]?.sets[1]?.weightKg).toBeNull();
   const { draft: filled, filled: count } = fillFromLast(done, ctx, 0);
   expect(count).toBe(2);
   expect(filled.entries[0]?.sets.map((s) => [s.weightKg, s.reps])).toEqual([
