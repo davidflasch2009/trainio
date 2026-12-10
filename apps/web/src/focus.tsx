@@ -20,6 +20,7 @@ import { nf } from "./charts.tsx";
 import { openExerciseDetail } from "./exercise-detail.tsx";
 import { vibrate } from "./feedback.ts";
 import { Icon, type IconName } from "./icons.tsx";
+import { padMode } from "./keypad.ts";
 import { openPlates } from "./plates.tsx";
 import { workoutDraft } from "./store.ts";
 import { motionFull, replay, smallIcon, t } from "./ui.tsx";
@@ -328,7 +329,7 @@ function Current({
         >
           <NumberInput
             className="fc-in"
-            inputMode="decimal"
+            inputMode={padMode(settings, "decimal")}
             data-in="setW"
             {...d}
             value={inputWeight(settings, s.weightKg)}
@@ -346,7 +347,7 @@ function Current({
         >
           <NumberInput
             className="fc-in"
-            inputMode="numeric"
+            inputMode={padMode(settings, "numeric")}
             data-in="setB"
             {...d}
             value={count === null ? "" : String(count)}
@@ -367,7 +368,7 @@ function Current({
           >
             <NumberInput
               className="fc-in"
-              inputMode="numeric"
+              inputMode={padMode(settings, "numeric")}
               data-in="setBR"
               {...d}
               value={countR === null ? "" : String(countR)}

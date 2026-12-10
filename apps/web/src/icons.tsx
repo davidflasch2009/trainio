@@ -89,6 +89,10 @@ export const iconPaths = {
 
 export type IconName = keyof typeof iconPaths;
 
+/** The markup `Icon` renders, for DOM built outside React. */
+export const iconSvg = (name: IconName) =>
+  `<svg class="i-${name}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconPaths[name]}</svg>`;
+
 export function Icon({
   name,
   className,
