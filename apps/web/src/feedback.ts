@@ -118,7 +118,11 @@ export function confetti(
   if (!ctx) return canvas.remove();
   ctx.scale(ratio, ratio);
   const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
-  const palette = colors ?? [accent, "#ffffff", "#ffb020", "#5aa9ff", "#ff6fae"];
+  const palette =
+    colors ??
+    (settings.design === "fokus" || settings.design === "schlicht"
+      ? ["#ffffff", "#000000", "#8e8e8e", "#d6d6d6", "#4a4a4a"]
+      : [accent, "#ffffff", "#ffb020", "#5aa9ff", "#ff6fae"]);
   const parts = Array.from({ length: 130 }, () => ({
     x: (x ?? w / 2) + (Math.random() - 0.5) * 60,
     y: y ?? h * 0.32,

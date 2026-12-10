@@ -65,7 +65,11 @@ function applyLook(model: Model, systemLight: boolean, hour: number) {
   for (const [name, value] of Object.entries(lookAttributes(model.settings)))
     if (value === null) root.removeAttribute(name);
     else root.setAttribute(name, value);
-  for (const href of [designFont, userFonts[model.settings.font]]) {
+  const fonts = [
+    model.settings.design === "gymlog" ? designFont : "",
+    userFonts[model.settings.font],
+  ];
+  for (const href of fonts) {
     if (!href || document.querySelector(`link[href="${href}"]`)) continue;
     const link = document.createElement("link");
     link.rel = "stylesheet";

@@ -10,7 +10,7 @@ import { nextPlanDay, plannedDays, templateMinutes } from "@trainio/core/templat
 import { toUnit } from "@trainio/core/units";
 import type { CSSProperties, ReactNode } from "react";
 import { actionMenu } from "./dialogs.tsx";
-import { MiniWorkout } from "./history.tsx";
+import { MiniWorkout, openWorkoutDetail } from "./history.tsx";
 import { Icon, type IconName } from "./icons.tsx";
 import { pickExercises } from "./picker.tsx";
 import { uiState, workoutDraft } from "./store.ts";
@@ -277,6 +277,13 @@ type TileProps = {
   onTab: (tab: "training" | "progress") => void;
 };
 
+const plainStat = (label: string, value: ReactNode) => (
+  <div className="stat">
+    <div className="stat-label">{label}</div>
+    <div className="stat-value">{value}</div>
+  </div>
+);
+
 function Tile({ kind, model, today, now, f, onTab }: TileProps) {
   const { index, settings, settingsFields } = model;
   const rows = index.rows;
@@ -296,6 +303,37 @@ function Tile({ kind, model, today, now, f, onTab }: TileProps) {
     const x = toUnit(current - old, unit);
     return t("tile.in4w", { delta: `${x > 0 ? "+" : ""}${f.number(x, digits)}`, unit });
   };
+
+  // Schlicht: the figures as plain text lines, without icons and extras.
+  if (settings.design === "schlicht" && kind !== "score") {
+    if (kind === "streak")
+      return plainStat(
+        t("tile.streak"),
+        `${run.current} ${t("unit.weeks", { count: run.current })}`,
+      );
+    if (kind === "volume") return plainStat(t("tile.volumeWeek"), f.volume(volume));
+    if (kind === "workouts") return plainStat(t("tile.workouts"), rows.length);
+    if (kind === "next")
+      return (
+        <button
+          className="stat clickable"
+          data-act="startNext"
+          onClick={() => startNext(model, today)}
+        >
+          <div className="stat-label">
+            <Icon name="calendar" />
+            {` ${t("tile.next")}`}
+          </div>
+          <div className="stat-value">
+            {next
+              ? next.template.name
+              : model.activePlan
+                ? t("tile.noDays")
+                : t("tile.makePlanPlain")}
+          </div>
+        </button>
+      );
+  }
 
   switch (kind) {
     case "streak":
@@ -708,9 +746,24 @@ export function Start({
           </div>
           {recent.length ? (
             <div className="col">
-              {recent.map((r) => (
-                <MiniWorkout key={r.id} row={r} f={f} />
-              ))}
+              {recent.map((r) =>
+                settings.design === "schlicht" ? (
+                  <button
+                    key={r.id}
+                    className="home-workout"
+                    data-act="openWorkout"
+                    data-id={r.id}
+                    onClick={() => openWorkoutDetail(r.id)}
+                  >
+                    <span>{r.name}</span>
+                    <time dateTime={r.date}>
+                      {f.day(r.date, { day: "2-digit", month: "short" })}
+                    </time>
+                  </button>
+                ) : (
+                  <MiniWorkout key={r.id} row={r} f={f} />
+                ),
+              )}
             </div>
           ) : (
             <div className="card">
