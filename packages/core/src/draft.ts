@@ -1,6 +1,7 @@
-import type { Session, StrengthSession } from "./analytics.ts";
+import { kmhValid, type Session, type StrengthSession } from "./analytics.ts";
 import { isoDate } from "./dates.ts";
 import { isUnilateral, kindOf, type Exercise, type ExerciseKind } from "./exercises.ts";
+import { efforts, type Effort } from "./heart.ts";
 import { isObject, text, type JsonObject } from "./json.ts";
 import { parseRange, suggestion, weightStepKg, type Suggestion } from "./records.ts";
 import type { Settings } from "./settings.ts";
@@ -34,6 +35,9 @@ export type DraftEntry = {
   target: { sets: number; reps: string; restSec: number; notes: string; weightKg?: number | null };
   note: string;
   formFix: { note: string; at: number } | null;
+  /** How hard a cardio entry felt, and its average pulse. */
+  effort: Effort | null;
+  hr: number | null;
   suggestion: Suggestion | null;
   sets: DraftSet[];
   extra: JsonObject;
@@ -195,6 +199,8 @@ export function entryFor(
     exerciseName: exercise.name,
     note: "",
     formFix: null,
+    effort: null,
+    hr: null,
     extra: {},
   };
   if (kindOf(exercise) === "cardio") {
@@ -318,6 +324,8 @@ export function draftFromWorkout(
         uni: _uni,
         sets: _sets,
         formFix,
+        effort,
+        hr,
         ...extra
       } = en;
       const fix = formFix !== undefined && isObject(formFix) ? formFix : null;
@@ -331,6 +339,8 @@ export function draftFromWorkout(
         target: { sets: sets.length, reps: "", restSec: ctx.settings.defaultRestSec, notes: "" },
         note: text(en.note),
         formFix: editing && fix ? { note: text(fix.note), at: numberOr(fix.at) ?? 0 } : null,
+        effort: editing ? (efforts.find((e) => e === effort) ?? null) : null,
+        hr: editing ? numberOr(hr) : null,
         suggestion: null,
         extra: editing ? extra : {},
         sets: sets.map((s) => {
@@ -908,6 +918,39 @@ export function plateWeight(draft: Draft, ctx: DraftContext, entryIndex: number,
     : { kg: before, from: "prev" as const };
 }
 
+export const setEffort = (draft: Draft, entryIndex: number, effort: Effort) =>
+  entryEdit(draft, entryIndex, (e) => void (e.effort = e.effort === effort ? null : effort));
+
+/** Average pulse of a cardio entry; anything outside 40–230 clears it. */
+export const setHeartRate = (draft: Draft, entryIndex: number, bpm: number | null) =>
+  entryEdit(draft, entryIndex, (e) => {
+    e.hr = bpm !== null && bpm >= 40 && bpm <= 230 ? Math.round(bpm) : null;
+  });
+
+/** Time, distance and top level of cardio sections; km/h only from sections with both. */
+export function cardioTotals(sets: readonly DraftSet[]) {
+  let seconds = 0;
+  let km = 0;
+  let timedSeconds = 0;
+  let timedKm = 0;
+  let level: number | null = null;
+  for (const s of sets) {
+    if (s.warmup || !s.done) continue;
+    const a = s.durationSec ?? 0;
+    const b = s.distKm ?? 0;
+    if (!a && !b) continue;
+    seconds += a;
+    km += b;
+    if (a && b) {
+      timedSeconds += a;
+      timedKm += b;
+    }
+    if (s.level !== null && (level === null || s.level > level)) level = s.level;
+  }
+  const kmh = kmhValid(timedKm, timedSeconds) ? timedKm / (timedSeconds / 3600) : 0;
+  return { seconds, km, level, kmh };
+}
+
 /** The exercise shown open: the one opened by hand, else the first with open sets, else -1. */
 export const openIndex = (draft: Draft) =>
   draft.open !== null && draft.entries[draft.open]
@@ -972,6 +1015,8 @@ export function finishDraft(draft: Draft, ctx: DraftContext) {
       const entry: JsonObject = { exerciseId: en.exerciseId, exerciseName: en.exerciseName };
       if (en.note) entry.note = en.note;
       if (en.uni) entry.uni = true;
+      if (en.effort) entry.effort = en.effort;
+      if (en.hr && en.hr > 0) entry.hr = en.hr;
       Object.assign(entry, en.extra);
       if (en.formFix) entry.formFix = en.formFix;
       entry.sets = sets;

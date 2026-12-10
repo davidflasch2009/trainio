@@ -24,7 +24,7 @@ import {
   smallIcon,
   t,
 } from "./ui.tsx";
-import { repeatWorkout, startWorkout } from "./workout-actions.tsx";
+import { repeatWorkout, startCardio, startWorkout } from "./workout-actions.tsx";
 
 const weekdays = [
   "weekday.0",
@@ -113,6 +113,7 @@ async function startSheet(model: Model, today: number) {
     },
     model.templates.length > 0 && { key: "pick", label: t("sheet.mine"), icon: "layers" },
     { key: "compose", label: t("sheet.compose"), icon: "list" },
+    { key: "cardio", label: t("sheet.cardio"), icon: "heart", featured: "plain" },
     { key: "free", label: t("sheet.empty"), icon: "plus" },
     model.workouts.length > 0 && { key: "repeat", label: t("sheet.repeat"), icon: "repeat" },
   ]);
@@ -134,6 +135,7 @@ async function startSheet(model: Model, today: number) {
     const template = id ? model.templateById.get(id) : undefined;
     if (template) startWorkout(model, { template });
   } else if (key === "free") startWorkout(model, { name: t("wo.free") });
+  else if (key === "cardio") void startCardio(model);
   else if (key === "compose") {
     const ids = await pickExercises({ multi: true, title: t("sheet.pickTitle") });
     if (ids?.length)

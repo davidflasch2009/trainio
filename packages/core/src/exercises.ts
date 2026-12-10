@@ -176,7 +176,7 @@ const unilateralSeeds = new Set(
 export const isUnilateral = (exercise: Exercise) =>
   exercise.unilateral ?? unilateralSeeds.has(exercise.id);
 
-type Cardio = { mode: CardioMode; level: LevelField | null };
+export type Cardio = { mode: CardioMode; level: LevelField | null };
 
 const cardioSeeds: Record<string, Cardio> = {};
 for (const [mode, level, ids] of [
