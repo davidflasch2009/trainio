@@ -433,15 +433,26 @@ export type MenuItem = {
   featured?: true | "plain";
 };
 
+/** A folded section of an action menu; hidden when none of its items is shown. */
+export type MenuGroup = {
+  label: string;
+  icon: IconName;
+  items: readonly (MenuItem | false | null | undefined)[];
+};
+
+const shown = <T,>(list: readonly (T | false | null | undefined)[]) =>
+  list.filter((x): x is T => Boolean(x));
+
 export const actionMenu = (
   title: string,
-  items: readonly (MenuItem | false | null | undefined)[],
+  items: readonly (MenuItem | MenuGroup | false | null | undefined)[],
 ) =>
   openDialog<string>(({ id, close }) => {
-    const all = items.filter((x): x is MenuItem => Boolean(x));
-    const featured = all.filter((x) => x.featured === true);
-    const solo = all.filter((x) => x.featured === "plain");
-    const rest = all.filter((x) => !x.featured);
+    const all = shown(items);
+    const flat = all.filter((x): x is MenuItem => !("items" in x));
+    const featured = flat.filter((x) => x.featured === true);
+    const solo = flat.filter((x) => x.featured === "plain");
+    const rest = all.filter((x) => "items" in x || !x.featured);
     const row = (it: MenuItem, cls = "") => (
       <button
         key={it.key}
@@ -466,7 +477,24 @@ export const actionMenu = (
         {solo.map((it, i) => row(it, `am-solo fx-up${featured.length || i ? " mt-8" : ""}`))}
         {rest.length ? (
           <div className={`list fx-stagger${featured.length || solo.length ? " mt-12" : ""}`}>
-            {rest.map((it) => row(it))}
+            {rest.map((it) => {
+              if (!("items" in it)) return row(it);
+              const children = shown(it.items);
+              return children.length ? (
+                <details key={it.label} className="am-group" name="am-sections">
+                  <summary className="list-item" tabIndex={0}>
+                    <span className="li-icon">
+                      <Icon name={it.icon} />
+                    </span>
+                    <span className="li-main">
+                      <span className="li-title">{it.label}</span>
+                    </span>
+                    <Icon name="chevD" className="li-chev" />
+                  </summary>
+                  <div className="am-children">{children.map((child) => row(child))}</div>
+                </details>
+              ) : null;
+            })}
           </div>
         ) : null}
       </Modal>

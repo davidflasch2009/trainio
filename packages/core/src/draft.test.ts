@@ -2,6 +2,8 @@ import { expect, test } from "vite-plus/test";
 import { buildIndex, type ExerciseMeta } from "./analytics.ts";
 import {
   addDropSet,
+  addExercises,
+  applyGoal,
   addSet,
   adjustRest,
   fillFromLast,
@@ -304,4 +306,45 @@ test("the rest timer can be shortened but not below now", () => {
   expect(restLeft(startDraft({ name: "Free" }, ctx, null), ctx.now)).toBeNull();
   expect(restLeft(d, ctx.now - 800)).toBe(90);
   expect(restLeft(d, ctx.now + 100_000)).toBe(-10);
+});
+
+test("a goal adds or drops open work sets and fills the open ones", () => {
+  const ctx = context([lastTime]);
+  let d = startDraft({ template, planId: null }, ctx, null);
+  d = completeSet(setValue(d, 0, 0, "weightKg", 60), ctx, 0, 0).draft;
+  const goal = {
+    sets: 1,
+    low: 6,
+    high: 8,
+    weightKg: 70,
+    restSec: 120,
+    note: " wide grip",
+    apply: true,
+  };
+  const fewer = applyGoal(d, ctx, 0, goal);
+  expect(fewer.entries[0]?.sets.map((s) => [s.done, s.weightKg, s.reps])).toEqual([[true, 60, 12]]);
+  expect(fewer.entries[0]?.target).toMatchObject({
+    sets: 1,
+    reps: "6-8",
+    restSec: 120,
+    weightKg: 70,
+  });
+  const more = applyGoal(d, ctx, 0, { ...goal, sets: 4, high: null });
+  expect(more.entries[0]?.sets.slice(1).map((s) => [s.weightKg, s.reps])).toEqual([
+    [70, 6],
+    [70, 6],
+    [70, 6],
+  ]);
+  expect(more.entries[0]?.target.reps).toBe("6");
+});
+
+test("entries started together get distinct ids even when new ids share a time prefix", () => {
+  let n = 0;
+  const ctx = { ...context(), newId: () => `mxhe50go${++n}` };
+  const d = addExercises(
+    startDraft({ name: "Free" }, ctx, null),
+    ctx,
+    [...exercises.values()].slice(0, 3),
+  );
+  expect(new Set(d.entries.map((e) => e.uid)).size).toBe(3);
 });

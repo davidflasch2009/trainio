@@ -24,7 +24,7 @@ import {
   smallIcon,
   t,
 } from "./ui.tsx";
-import { repeatWorkout, startWorkout } from "./workout.tsx";
+import { repeatWorkout, startWorkout } from "./workout-actions.tsx";
 
 const weekdays = [
   "weekday.0",
@@ -92,11 +92,12 @@ const nextOf = (model: Model, today: number) =>
     : null;
 
 function startNext(model: Model, today: number) {
-  if (workoutDraft.get()) return goTab("training");
   const next = nextOf(model, today);
-  if (next) return startWorkout(model, { template: next.template });
-  uiState.set({ ...uiState.get(), trainSub: "plans" });
-  goTab("training");
+  if (next && !workoutDraft.get()) startWorkout(model, { template: next.template });
+  else {
+    if (!next && !workoutDraft.get()) uiState.set({ ...uiState.get(), trainSub: "plans" });
+    goTab("training");
+  }
 }
 
 async function startSheet(model: Model, today: number) {

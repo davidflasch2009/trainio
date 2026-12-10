@@ -28,7 +28,8 @@ import { pickExercises } from "./picker.tsx";
 import { rawDoc, saveSettings, store, uiState, useModel, type UiState } from "./store.ts";
 import { toast, withUndo } from "./toast.tsx";
 import { Dropdown, EmptyState, InfoBtn, smallIcon, t } from "./ui.tsx";
-import { ActiveWorkout, startWorkout } from "./workout.tsx";
+import { ActiveWorkout } from "./workout.tsx";
+import { startWorkout } from "./workout-actions.tsx";
 
 const days = [0, 1, 2, 3, 4, 5, 6] as const;
 const weekdayKeys = [
