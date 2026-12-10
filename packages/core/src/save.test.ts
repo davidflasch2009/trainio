@@ -10,7 +10,7 @@ import {
 } from "./draft.ts";
 import { seedDocs } from "./legacy.ts";
 import { modelOf, type Model } from "./model.ts";
-import { saveWorkout } from "./save.ts";
+import { recordsWithout, saveWorkout } from "./save.ts";
 
 const doc = (collection: Parameters<typeof keyOf>[0], id: string, data: Fields) => ({
   id: keyOf(collection, id),
@@ -93,4 +93,10 @@ test("a stored draft is recognised, junk is not", () => {
       JSON.parse('{"id":"x","name":"","date":"2026-12-01","startedAt":1,"entries":[{"sets":[]}]}'),
     ),
   ).toBe(false);
+});
+
+test("removing the only workout of an exercise drops its records", () => {
+  const { puts, removes } = recordsWithout(model, "old", 9000);
+  expect(puts).toEqual([]);
+  expect(removes.toSorted()).toEqual(["ex_bankdruecken", "ex_gone"]);
 });

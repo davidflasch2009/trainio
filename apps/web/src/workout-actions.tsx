@@ -191,15 +191,12 @@ export function startWorkout(
   toast(t("wo.started", { name: draft.name }), "success", { cat: "workout" });
 }
 
-export function repeatWorkout(model: Model, id: string) {
+/** Repeats a saved workout as a new one, or reopens it for editing its sets. */
+export function loadWorkout(model: Model, id: string, mode: "edit" | "repeat") {
   const fields = model.workoutFields.get(id);
   if (!fields) return;
-  if (workoutDraft.get()) {
-    toast(t("wo.running"), "warn");
-    goTab("training");
-    return;
-  }
-  save(draftFromWorkout(id, fields, "repeat", contextOf(model)));
+  if (workoutDraft.get()) return toast(t("wo.finishFirst"), "warn");
+  save(draftFromWorkout(id, fields, mode, contextOf(model)));
   goTab("training", "fx-zoom-in");
 }
 

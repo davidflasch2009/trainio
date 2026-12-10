@@ -99,6 +99,8 @@ const uiOf = (raw: unknown) => {
     exSort: pick(exerciseSorts, o.exSort, "az"),
     exChart: typeof o.exChart === "string" ? o.exChart : "e1rm",
     trainSub: o.trainSub === "history" ? ("history" as const) : ("plans" as const),
+    /** The calendar's month as "year-month", month from 0; empty for the current one. */
+    calMonth: typeof o.calMonth === "string" ? o.calMonth : "",
   };
 };
 export type UiState = ReturnType<typeof uiOf>;

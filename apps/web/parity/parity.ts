@@ -255,6 +255,44 @@ const steps: Step[] = [
       await page.waitForFunction(() => !document.querySelector("#toastRoot")?.children.length);
     },
   },
+  {
+    name: "history",
+    go: async (page) => {
+      await tab("training")(page);
+      await page.locator('[role="tab"]').last().click();
+      await page.locator("#workoutHistory .mini-wo").first().waitFor();
+    },
+  },
+  {
+    name: "history-more",
+    go: async (page) => {
+      await tab("training")(page);
+      await page.locator('[role="tab"]').last().click();
+      await page.locator('[data-act="histMore"]').click();
+      await page.locator(".history-month").nth(1).waitFor();
+      // Where the click leaves the page depends on timing; compare the opened month from one place.
+      await page.waitForFunction(() => !document.querySelector(".revealing"));
+      await page.evaluate(() => document.querySelector(".main-col")?.scrollTo({ top: 400 }));
+    },
+  },
+  {
+    name: "workout-detail",
+    fresh: true,
+    go: async (page) => {
+      await page.locator('.mini-wo[data-act="openWorkout"]').first().click();
+      await page.locator(".modal-wrap.open .tbl").first().waitFor();
+    },
+  },
+  {
+    name: "workout-meta",
+    fresh: true,
+    go: async (page) => {
+      await page.locator('.mini-wo[data-act="openWorkout"]').first().click();
+      await page.locator('.modal-wrap.open [data-x="edit"]').click();
+      await page.locator('.modal-wrap.open [data-k="meta"]').click();
+      await page.locator(".modal-wrap.open #wmName").waitFor();
+    },
+  },
 ];
 
 const settle = (page: Page) =>

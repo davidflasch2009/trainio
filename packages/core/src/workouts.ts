@@ -1,3 +1,5 @@
+import type { SetKind } from "./draft.ts";
+import { efforts, type Effort } from "./heart.ts";
 import { isObject, text, type Json, type JsonObject } from "./json.ts";
 
 export type WorkoutSet = {
@@ -13,12 +15,17 @@ export type WorkoutSet = {
   distKm?: number;
   level?: number;
   doneAt?: number;
+  kind?: SetKind;
 };
 
 export type WorkoutEntry = {
   exerciseId: string;
   exerciseName: string;
   formFix: { note: string } | null;
+  uni: boolean;
+  effort: Effort | null;
+  hr: number | null;
+  hiit: { rounds: number; work: number } | null;
   sets: WorkoutSet[];
 };
 
@@ -54,6 +61,7 @@ const setOf = (fields: JsonObject): WorkoutSet => {
     warmup: fields.warmup === true,
     fix: fields.fix === true,
   };
+  if (fields.kind === "drop" || fields.kind === "fail") set.kind = fields.kind;
   const optional = ["repsR", "durationSec", "durationSecR", "distKm", "level", "doneAt"] as const;
   for (const key of optional) {
     const value = present(fields[key]);
@@ -84,12 +92,19 @@ export const workoutOf = (id: string, fields: JsonObject): Workout | null => {
       const exerciseId = text(entry.exerciseId);
       if (!exerciseId) return [];
       const formFix = entry.formFix ?? null;
+      const hiit = entry.hiit ?? null;
+      const sets = objectsOf(entry.sets).map(setOf);
+      const hr = loose(entry.hr);
       return [
         {
           exerciseId,
           exerciseName: text(entry.exerciseName),
           formFix: isObject(formFix) ? { note: text(formFix.note) } : null,
-          sets: objectsOf(entry.sets).map(setOf),
+          uni: entry.uni === true || sets.some(isUnilateralSet),
+          effort: efforts.find((e) => e === entry.effort) ?? null,
+          hr: hr > 0 ? hr : null,
+          hiit: isObject(hiit) ? { rounds: loose(hiit.rounds), work: loose(hiit.work) } : null,
+          sets,
         },
       ];
     }),
