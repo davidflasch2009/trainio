@@ -270,6 +270,9 @@ const steps: Step[] = [
       await page.locator('[role="tab"]').last().click();
       await page.locator('[data-act="histMore"]').click();
       await page.locator(".history-month").nth(1).waitFor();
+      // Where the click leaves the page depends on timing; compare the opened month from one place.
+      await page.waitForFunction(() => !document.querySelector(".revealing"));
+      await page.evaluate(() => document.querySelector(".main-col")?.scrollTo({ top: 400 }));
     },
   },
   {
@@ -282,6 +285,7 @@ const steps: Step[] = [
   },
   {
     name: "workout-meta",
+    fresh: true,
     go: async (page) => {
       await page.locator('.mini-wo[data-act="openWorkout"]').first().click();
       await page.locator('.modal-wrap.open [data-x="edit"]').click();
