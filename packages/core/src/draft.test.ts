@@ -4,6 +4,8 @@ import {
   addDropSet,
   addExercises,
   applyGoal,
+  plateTarget,
+  plateWeight,
   addSet,
   adjustRest,
   fillFromLast,
@@ -347,4 +349,16 @@ test("entries started together get distinct ids even when new ids share a time p
     [...exercises.values()].slice(0, 3),
   );
   expect(new Set(d.entries.map((e) => e.uid)).size).toBe(3);
+});
+
+test("the plate calculator opens on the first open weighted set with the weight its field shows", () => {
+  const ctx = context([lastTime]);
+  let d = startDraft({ template, planId: null }, ctx, null);
+  expect(plateTarget(d, ctx)).toEqual({ entry: 0, set: 0 });
+  expect(plateWeight(d, ctx, 0, 0)).toEqual({ kg: 60, from: "last" });
+  d = completeSet(setValue(d, 0, 0, "weightKg", 70), ctx, 0, 0).draft;
+  expect(plateTarget(d, ctx, 0)).toEqual({ entry: 0, set: 1 });
+  expect(plateWeight(d, ctx, 0, 0)).toEqual({ kg: 70, from: "set" });
+  const fresh = startDraft({ template, planId: null }, context(), null);
+  expect(plateWeight(fresh, context(), 0, 0)).toEqual({ kg: null, from: null });
 });

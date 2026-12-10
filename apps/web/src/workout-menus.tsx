@@ -21,6 +21,7 @@ import {
   toggleSetFix,
   toggleUnilateral,
   type Draft,
+  goalWeight,
 } from "@trainio/core/draft";
 import { isUnilateral } from "@trainio/core/exercises";
 import type { Format } from "@trainio/core/format";
@@ -45,7 +46,6 @@ import {
   editPinNote,
   fillAt,
   goalReps,
-  goalWeight,
   kindIn,
   openCard,
   rename,

@@ -6,6 +6,7 @@ import {
   completeSet,
   draftFromWorkout,
   fillFromLast,
+  goalWeight,
   liveStats,
   openEntry,
   openIndex,
@@ -52,11 +53,6 @@ export const secText = (s: DraftSet) =>
     ? `${formatClock(s.durationSec ?? 0)}/${formatClock(s.durationSecR)}`
     : formatClock(s.durationSec ?? 0);
 
-export function goalWeight(en: DraftEntry) {
-  if (en.target.weightKg !== undefined && en.target.weightKg !== null) return en.target.weightKg;
-  if (en.suggestion?.weightKg) return en.suggestion.weightKg;
-  return workSets(en).find((s) => s.weightKg !== null)?.weightKg ?? null;
-}
 export function goalReps(en: DraftEntry, kind: ExerciseKind) {
   if (en.target.reps) return en.target.reps.replace("-", "–");
   const s = workSets(en).find((x) => (kind === "sec" ? x.durationSec : x.reps) !== null);

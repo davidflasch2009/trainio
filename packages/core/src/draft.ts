@@ -867,6 +867,47 @@ export const applyGoal = (draft: Draft, ctx: DraftContext, entryIndex: number, g
     }),
   );
 
+/** The weight an entry aims for: its goal, the suggested increase, else its first weighted work set. */
+export function goalWeight(en: DraftEntry) {
+  if (en.target.weightKg !== undefined && en.target.weightKg !== null) return en.target.weightKg;
+  if (en.suggestion?.weightKg) return en.suggestion.weightKg;
+  return en.sets.find((s) => !s.warmup && s.weightKg !== null)?.weightKg ?? null;
+}
+
+/** The set the plate calculator opens on: the first open set of the entry (or of the selected or first weighted entry). */
+export function plateTarget(draft: Draft, ctx: DraftContext, entryIndex?: number) {
+  const weighted = (i: number) => kindIn(ctx, draft.entries[i]?.exerciseId ?? "") === "kg";
+  const open = (i: number) => draft.entries[i]?.sets.some((s) => !s.done) ?? false;
+  const sel = draft.selected?.entry;
+  const ei =
+    entryIndex ??
+    (sel !== undefined && weighted(sel) && open(sel)
+      ? sel
+      : draft.entries.findIndex((_, i) => weighted(i) && open(i)));
+  const sets = draft.entries[ei]?.sets;
+  if (!sets?.length || !weighted(ei)) return null;
+  const si = sets.findIndex((s) => !s.done);
+  return { entry: ei, set: si < 0 ? sets.length - 1 : si };
+}
+
+/** A set's weight as its field shows it: entered, else last time, the goal, or the set before. */
+export function plateWeight(draft: Draft, ctx: DraftContext, entryIndex: number, setIndex: number) {
+  const en = draft.entries[entryIndex];
+  const s = en?.sets[setIndex];
+  if (!en || !s) return { kg: null, from: null };
+  if (s.weightKg !== null) return { kg: s.weightKg, from: "set" as const };
+  const last = hintsFor(draft, ctx, entryIndex, setIndex).weightKg;
+  if (last) return { kg: last, from: "last" as const };
+  const goal = s.warmup ? null : goalWeight(en);
+  if (goal) return { kg: goal, from: "goal" as const };
+  const before = en.sets
+    .slice(0, setIndex)
+    .findLast((x) => x.weightKg !== null && x.warmup === s.warmup)?.weightKg;
+  return before === undefined || before === null
+    ? { kg: null, from: null }
+    : { kg: before, from: "prev" as const };
+}
+
 /** The exercise shown open: the one opened by hand, else the first with open sets, else -1. */
 export const openIndex = (draft: Draft) =>
   draft.open !== null && draft.entries[draft.open]
