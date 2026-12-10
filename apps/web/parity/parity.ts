@@ -103,6 +103,17 @@ const swipeRow = (dx: number) => async (page: Page) => {
   }, dx);
 };
 
+/** Taps a field of the first open set; on touch screens the own number pad opens. */
+const padOn = (field: string) => async (page: Page) => {
+  await startTemplate(page);
+  await page.locator(`.ex-cur .set-row [data-in="${field}"]`).first().click();
+};
+const keys = (page: Page, ...list: string[]) =>
+  list.reduce(
+    (done, k) => done.then(() => page.locator(`#numpad [data-k="${k}"]`).click()),
+    Promise.resolve(),
+  );
+
 const steps: Step[] = [
   { name: "start", go: async () => {} },
   { name: "exercises", go: tab("exercises") },
@@ -165,6 +176,22 @@ const steps: Step[] = [
       await startTemplate(page);
       await page.locator(".ex-cur .set-row .set-check").first().click();
       await page.locator("#restBox").waitFor();
+    },
+  },
+  { name: "workout-keypad", go: padOn("setW") },
+  {
+    name: "workout-keypad-next",
+    go: async (page) => {
+      await padOn("setW")(page);
+      if (await page.locator("#numpad.open").count()) await keys(page, "7", "sep", "5", "go");
+    },
+  },
+  {
+    name: "workout-keypad-tick",
+    fresh: true,
+    go: async (page) => {
+      await padOn("setB")(page);
+      if (await page.locator("#numpad.open").count()) await keys(page, "plus", "go");
     },
   },
   { name: "workout-swipe", go: swipeRow(150) },

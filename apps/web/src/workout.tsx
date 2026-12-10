@@ -63,6 +63,7 @@ import {
   workSets,
 } from "./workout-actions.tsx";
 import { contextOf } from "./workout-context.ts";
+import { keypad, padMode, syncKeypad } from "./keypad.ts";
 import { swipeSets } from "./set-swipe.ts";
 import { FocusView } from "./focus.tsx";
 import { finishWorkout } from "./summary.tsx";
@@ -121,6 +122,8 @@ export function ActiveWorkout({ model, draft, f }: { model: Model; draft: Draft;
   const openUid = draft.entries[open]?.uid ?? null;
 
   useEffect(swipeSets, []);
+  useEffect(keypad, []);
+  useLayoutEffect(syncKeypad);
 
   useLayoutEffect(() => {
     if (!focus && openUid && opened.current && openUid !== opened.current && motionFull(settings))
@@ -477,10 +480,10 @@ function SimpleCard({
           const count = kind === "sec" ? s.durationSec : s.reps;
           const countR = kind === "sec" ? s.durationSecR : s.repsR;
           const light = () => {
-            if (lit !== key) onLight(key);
-            const now = workoutDraft.get();
-            if (now && (now.selected?.entry !== ei || now.selected.set !== si))
-              workoutDraft.set({ ...now, selected: { entry: ei, set: si } });
+            const live = workoutDraft.get();
+            if (!live || (live.selected?.entry === ei && live.selected.set === si)) return;
+            onLight(key);
+            workoutDraft.set({ ...live, selected: { entry: ei, set: si } });
           };
           return (
             <div
@@ -506,7 +509,7 @@ function SimpleCard({
               </button>
               <NumberInput
                 className="set-in"
-                inputMode="decimal"
+                inputMode={padMode(settings, "decimal")}
                 data-in="setW"
                 {...d}
                 value={inputWeight(settings, s.weightKg)}
@@ -519,7 +522,7 @@ function SimpleCard({
               />
               <NumberInput
                 className="set-in"
-                inputMode="numeric"
+                inputMode={padMode(settings, "numeric")}
                 data-in="setB"
                 {...d}
                 value={countText(count)}
@@ -541,7 +544,7 @@ function SimpleCard({
               {uni ? (
                 <NumberInput
                   className="set-in"
-                  inputMode="numeric"
+                  inputMode={padMode(settings, "numeric")}
                   data-in="setBR"
                   {...d}
                   value={countText(countR)}
@@ -757,7 +760,10 @@ export function CardioCard({
           const d = { "data-ei": ei, "data-si": si };
           const key = `${ei}:${si}`;
           const light = () => {
-            if (lit !== key) onLight(key);
+            const live = workoutDraft.get();
+            if (!live || (live.selected?.entry === ei && live.selected.set === si)) return;
+            onLight(key);
+            workoutDraft.set({ ...live, selected: { entry: ei, set: si } });
           };
           return (
             <div
@@ -776,7 +782,7 @@ export function CardioCard({
               </button>
               <NumberInput
                 className="set-in"
-                inputMode="decimal"
+                inputMode={padMode(settings, "decimal")}
                 data-in="cdDur"
                 {...d}
                 value={minutesText(s.durationSec)}
@@ -790,7 +796,7 @@ export function CardioCard({
               {dist ? (
                 <NumberInput
                   className="set-in"
-                  inputMode="decimal"
+                  inputMode={padMode(settings, "decimal")}
                   data-in="cdKm"
                   {...d}
                   value={s.distKm === null ? "" : nf(s.distKm, 3)}
@@ -805,7 +811,7 @@ export function CardioCard({
               {level ? (
                 <NumberInput
                   className="set-in"
-                  inputMode="decimal"
+                  inputMode={padMode(settings, "decimal")}
                   data-in="cdLvl"
                   {...d}
                   value={s.level === null ? "" : nf(s.level, 1)}

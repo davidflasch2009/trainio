@@ -1,15 +1,13 @@
 import { deleteSet, restoreSet } from "@trainio/core/draft";
 import { modelOf } from "@trainio/core/model";
 import { vibrate } from "./feedback.ts";
-import { iconPaths, type IconName } from "./icons.tsx";
+import { iconSvg } from "./icons.tsx";
 import { store, workoutDraft } from "./store.ts";
 import { toast } from "./toast.tsx";
 import { replay, t } from "./ui.tsx";
 import { completeAt, rowSelector, save } from "./workout-actions.tsx";
 
 const model = () => modelOf(store.docs());
-const svg = (name: IconName) =>
-  `<svg class="i-${name}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconPaths[name]}</svg>`;
 
 function deleteWithUndo(ei: number, si: number) {
   const draft = workoutDraft.get();
@@ -90,7 +88,7 @@ export function swipeSets() {
       const done = row.classList.contains("done");
       bg = document.createElement("div");
       bg.className = "swipe-bg";
-      bg.innerHTML = `<span class="sw-l">${svg(done ? "undo" : "check")}<b>${t(done ? "wo.swipeBack" : "wo.swipeDone")}</b></span><span class="sw-r"><b>${t("menu.delete")}</b>${svg("trash")}</span>`;
+      bg.innerHTML = `<span class="sw-l">${iconSvg(done ? "undo" : "check")}<b>${t(done ? "wo.swipeBack" : "wo.swipeDone")}</b></span><span class="sw-r"><b>${t("menu.delete")}</b>${iconSvg("trash")}</span>`;
       const parent = row.parentElement;
       if (!parent) return;
       if (getComputedStyle(parent).position === "static") parent.style.position = "relative";
