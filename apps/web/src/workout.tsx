@@ -63,6 +63,7 @@ import {
   workSets,
 } from "./workout-actions.tsx";
 import { contextOf } from "./workout-context.ts";
+import { swipeSets } from "./set-swipe.ts";
 import { FocusView } from "./focus.tsx";
 import { finishWorkout } from "./summary.tsx";
 import { exerciseMenu, moreMenu, openGoalEditor, setMenu } from "./workout-menus.tsx";
@@ -118,6 +119,8 @@ export function ActiveWorkout({ model, draft, f }: { model: Model; draft: Draft;
   const [lit, setLit] = useState<string | null>(null);
   const opened = useRef<string | null>(null);
   const openUid = draft.entries[open]?.uid ?? null;
+
+  useEffect(swipeSets, []);
 
   useLayoutEffect(() => {
     if (!focus && openUid && opened.current && openUid !== opened.current && motionFull(settings))

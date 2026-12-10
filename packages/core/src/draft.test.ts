@@ -18,6 +18,9 @@ import {
   restLeft,
   startRest,
   addWarmups,
+  deleteSet,
+  removeEntry,
+  restoreSet,
   completeSet,
   draftFromWorkout,
   finishDraft,
@@ -329,6 +332,24 @@ test("filling from last time touches only open, empty sets; added sets copy the 
     reps: 12,
     done: false,
   });
+});
+
+test("a deleted set comes back at its place, even after its exercise moved", () => {
+  const ctx = context([lastTime]);
+  const d = addExercises(
+    startDraft({ template, planId: null }, ctx, null),
+    ctx,
+    [...exercises.values()].slice(0, 1),
+  );
+  const [first] = d.entries;
+  const gone = first?.sets[1];
+  if (!first || !gone) throw new Error("no set");
+  const moved = moveEntry(deleteSet(d, 0, 1), 0, 1);
+  const back = restoreSet(moved, first.uid, 1, gone);
+  expect(back.entries[1]?.sets.map((s) => s.uid)).toEqual(first.sets.map((s) => s.uid));
+  expect(restoreSet(deleteSet(d, 0, 2), first.uid, 5, gone).entries[0]?.sets.at(-1)).toBe(gone);
+  const removed = removeEntry(deleteSet(d, 0, 1), 0);
+  expect(restoreSet(removed, first.uid, 1, gone)).toEqual(removed);
 });
 
 test("the rest timer can be shortened but not below now", () => {
