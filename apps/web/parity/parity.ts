@@ -229,6 +229,32 @@ const steps: Step[] = [
       await page.waitForFunction(() => !document.querySelector("#toastRoot")?.children.length);
     },
   },
+  {
+    name: "workout-finish",
+    go: async (page) => {
+      await startTemplate(page);
+      await page.locator('.wo-head [data-act="woFinish"]').click();
+      await page
+        .locator(".modal-wrap.open .alert, .modal-wrap.open.alert, .modal-wrap.open")
+        .first()
+        .waitFor();
+    },
+  },
+  {
+    name: "workout-summary",
+    fresh: true,
+    go: async (page) => {
+      await startTemplate(page);
+      const check = () => page.locator(".ex-cur .set-row:not(.done) .set-check").first().click();
+      await check();
+      await check();
+      await check();
+      await page.locator('.wo-head [data-act="woFinish"]').click();
+      await page.locator('.modal-wrap.open [data-x="ok"]').click();
+      await page.locator(".modal-wrap.open .sum-tiles").waitFor();
+      await page.waitForFunction(() => !document.querySelector("#toastRoot")?.children.length);
+    },
+  },
 ];
 
 const settle = (page: Page) =>

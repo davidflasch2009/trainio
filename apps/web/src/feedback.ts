@@ -97,3 +97,61 @@ export function useWakeLock(on: boolean) {
     };
   }, [on]);
 }
+
+const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** A burst of confetti on a canvas over the page; black and white in the monochrome designs. */
+export function confetti(
+  settings: Settings,
+  { x, y, colors }: { x?: number; y?: number; colors?: readonly string[] } = {},
+) {
+  if (reducedMotion() || !settings.confetti || settings.motion === "off") return;
+  const canvas = document.createElement("canvas");
+  canvas.className = "confetti";
+  document.body.append(canvas);
+  const ratio = devicePixelRatio || 1;
+  const w = innerWidth;
+  const h = innerHeight;
+  canvas.width = w * ratio;
+  canvas.height = h * ratio;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return canvas.remove();
+  ctx.scale(ratio, ratio);
+  const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
+  const palette = colors ?? [accent, "#ffffff", "#ffb020", "#5aa9ff", "#ff6fae"];
+  const parts = Array.from({ length: 130 }, () => ({
+    x: (x ?? w / 2) + (Math.random() - 0.5) * 60,
+    y: y ?? h * 0.32,
+    vx: (Math.random() - 0.5) * 15,
+    vy: -Math.random() * 13 - 4,
+    size: Math.random() * 6 + 4,
+    turn: Math.random() * 6,
+    spin: (Math.random() - 0.5) * 0.35,
+    color: palette[Math.floor(Math.random() * palette.length)] ?? "#ffffff",
+  }));
+  let last = performance.now();
+  const frame = (now: number) => {
+    const dt = Math.min(32, now - last) / 16;
+    last = now;
+    ctx.clearRect(0, 0, w, h);
+    let alive = 0;
+    for (const p of parts) {
+      p.vy += 0.33 * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= 0.99;
+      p.turn += p.spin * dt;
+      if (p.y < h + 20) alive++;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.turn);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+      ctx.restore();
+    }
+    if (alive && canvas.isConnected) requestAnimationFrame(frame);
+    else canvas.remove();
+  };
+  requestAnimationFrame(frame);
+  setTimeout(() => canvas.remove(), 6000);
+}

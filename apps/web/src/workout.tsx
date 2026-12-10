@@ -62,6 +62,7 @@ import {
   workSets,
 } from "./workout-actions.tsx";
 import { contextOf } from "./workout-context.ts";
+import { finishWorkout } from "./summary.tsx";
 import { exerciseMenu, moreMenu, openGoalEditor, setMenu } from "./workout-menus.tsx";
 
 const rpeValues: readonly string[] = ["", "6", "6.5", "7", "7.5", "8", "8.5", "9", "9.5", "10"];
@@ -153,7 +154,11 @@ export function ActiveWorkout({ model, draft, f }: { model: Model; draft: Draft;
           >
             <Icon name="dots" />
           </button>
-          <button className="btn btn-primary" data-act="woFinish">
+          <button
+            className="btn btn-primary"
+            data-act="woFinish"
+            onClick={() => void finishWorkout(model)}
+          >
             <Icon name="check" />
             {` ${t(draft.editing ? "wo.save" : "wo.done")}`}
           </button>
@@ -201,6 +206,7 @@ export function ActiveWorkout({ model, draft, f }: { model: Model; draft: Draft;
             className="btn btn-primary btn-block btn-lg mb-12"
             id="woFinishEnd"
             data-act="woFinish"
+            onClick={() => void finishWorkout(model)}
           >
             <Icon name="check" />
             {` ${t(draft.editing ? "wo.saveChanges" : "wo.finish")}`}
