@@ -201,6 +201,34 @@ const steps: Step[] = [
       await page.locator(".modal-wrap.open .plate-pick").waitFor();
     },
   },
+  {
+    name: "start-sheet",
+    go: async (page) => {
+      await page.locator('[data-act="startSheet"]').click();
+      await page.locator('.modal-wrap.open [data-k="cardio"]').waitFor();
+    },
+  },
+  {
+    name: "cardio-menu",
+    go: async (page) => {
+      await page.locator('[data-act="startSheet"]').click();
+      await page.locator('.modal-wrap.open [data-k="cardio"]').click();
+      await page.locator('.modal-wrap.open [data-k="__all"]').waitFor();
+    },
+  },
+  {
+    name: "workout-cardio",
+    fresh: true,
+    go: async (page) => {
+      await page.clock.setFixedTime(new Date(now.getTime() + 60_000));
+      await page.locator('[data-act="startSheet"]').click();
+      await page.locator('.modal-wrap.open [data-k="cardio"]').click();
+      await page.locator('.modal-wrap.open [data-k="__all"]').click();
+      await page.locator(".modal-wrap.open [data-pick]").first().click();
+      await page.locator(".cd-card").waitFor();
+      await page.waitForFunction(() => !document.querySelector("#toastRoot")?.children.length);
+    },
+  },
 ];
 
 const settle = (page: Page) =>

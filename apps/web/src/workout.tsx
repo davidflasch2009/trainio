@@ -1,5 +1,6 @@
-import { formatClock } from "@trainio/core/dates";
+import { formatClock, parseDuration } from "@trainio/core/dates";
 import {
+  cardioTotals,
   fillable,
   hintsFor,
   lastSession,
@@ -8,26 +9,45 @@ import {
   restLeft,
   adjustRest,
   setValue,
+  setEffort,
+  setHeartRate,
   stopRest,
   type Draft,
   type DraftEntry,
   type DraftSet,
   goalWeight,
 } from "@trainio/core/draft";
+import { cardioOf, type Cardio } from "@trainio/core/exercises";
 import type { Format } from "@trainio/core/format";
+import { efforts, maxHeartRate, restingAt, zoneBounds, zoneOf } from "@trainio/core/heart";
 import type { Model } from "@trainio/core/model";
-import type { Settings } from "@trainio/core/settings";
+import { feature, type Settings } from "@trainio/core/settings";
 import { fromUnit, parseNumber, toUnit } from "@trainio/core/units";
 import { useEffect, useLayoutEffect, useRef, useState, type InputHTMLAttributes } from "react";
+import { nf } from "./charts.tsx";
 import { openExerciseDetail } from "./exercise-detail.tsx";
 import { Modal, openDialog, type Dialog } from "./dialogs.tsx";
 import { playSound, vibrate } from "./feedback.ts";
 import { Icon } from "./icons.tsx";
 import { workoutDraft } from "./store.ts";
 import { toast } from "./toast.tsx";
-import { Dropdown, EmptyState, motionFull, replay, smallIcon, t, useClock } from "./ui.tsx";
+import {
+  Dropdown,
+  EmptyState,
+  InfoBtn,
+  motionFull,
+  replay,
+  smallIcon,
+  t,
+  useClock,
+} from "./ui.tsx";
 import {
   addExercisesTo,
+  cardioGoal,
+  cardioSum,
+  cardioText,
+  minutesText,
+  startCardio,
   addSetAt,
   completeAt,
   editPinNote,
@@ -147,6 +167,17 @@ export function ActiveWorkout({ model, draft, f }: { model: Model; draft: Draft;
           draft.entries.map((en, ei) =>
             settings.collapse && ei !== open ? (
               <CollapsedCard key={en.uid} model={model} entry={en} index={ei} f={f} />
+            ) : kindIn(model, en.exerciseId) === "cardio" ? (
+              <CardioCard
+                key={en.uid}
+                model={model}
+                draft={draft}
+                index={ei}
+                current={ei === open}
+                f={f}
+                lit={lit}
+                onLight={setLit}
+              />
             ) : (
               <SimpleCard
                 key={en.uid}
@@ -188,6 +219,7 @@ export function ActiveWorkout({ model, draft, f }: { model: Model; draft: Draft;
             className="btn btn-secondary btn-lg"
             data-act="startCardio"
             aria-label={t("wo.addCardio")}
+            onClick={() => void startCardio(model)}
           >
             <Icon name="heart" />
             {` ${t("wo.cardio")}`}
@@ -218,17 +250,23 @@ function CollapsedCard({
   const done = ws.filter((s) => s.done);
   const complete = en.sets.length > 0 && en.sets.every((s) => s.done);
   const weight = goalWeight(en);
-  const sub = done.length
-    ? done
-        .map((s) =>
-          kind === "sec"
-            ? secText(s)
-            : s.weightKg
-              ? `${f.number(toUnit(s.weightKg, model.settings.unit))}×${repsText(s)}`
-              : repsText(s),
-        )
-        .join(" · ")
-    : `${ws.length} × ${goalReps(en, kind)}${kind === "sec" ? " s" : ""}${en.uni ? t("wo.perSide") : ""}${weight ? ` · ${f.weight(weight)}` : ""}`;
+  const cardio = kind === "cardio";
+  const exercise = model.exerciseById.get(en.exerciseId);
+  const sub = cardio
+    ? done.length && exercise
+      ? cardioText(f, cardioTotals(done), cardioOf(exercise))
+      : cardioGoal(en)
+    : done.length
+      ? done
+          .map((s) =>
+            kind === "sec"
+              ? secText(s)
+              : s.weightKg
+                ? `${f.number(toUnit(s.weightKg, model.settings.unit))}×${repsText(s)}`
+                : repsText(s),
+          )
+          .join(" · ")
+      : `${ws.length} × ${goalReps(en, kind)}${kind === "sec" ? " s" : ""}${en.uni ? t("wo.perSide") : ""}${weight ? ` · ${f.weight(weight)}` : ""}`;
   return (
     <div className={`ex-card exc ${complete ? "complete" : ""}`} id={`ex-${en.uid}`}>
       <button
@@ -560,6 +598,337 @@ function SimpleCard({
     </div>
   );
 }
+
+const levelHead = (level: Cardio["level"]) =>
+  level === "incline"
+    ? t("cd.inclineHead")
+    : level === "weight"
+      ? "kg"
+      : level
+        ? t(`level.${level}`)
+        : "";
+
+function CardioCard({
+  model,
+  draft,
+  index: ei,
+  current,
+  f,
+  lit,
+  onLight,
+}: {
+  model: Model;
+  draft: Draft;
+  index: number;
+  current: boolean;
+  f: Format;
+  lit: string | null;
+  onLight: (key: string | null) => void;
+}) {
+  const { settings } = model;
+  const en = draft.entries[ei];
+  const exercise = en && model.exerciseById.get(en.exerciseId);
+  const now = useClock();
+  if (!en || !exercise) return null;
+  const ctx = contextOf(model);
+  const info = cardioOf(exercise);
+  const lastAny = lastSession(draft, ctx, en.exerciseId);
+  const last = settings.showLast && lastAny?.kind === "cardio" ? lastAny : undefined;
+  const complete = en.sets.length > 0 && en.sets.every((s) => s.done);
+  const doneN = en.sets.filter((s) => s.done).length;
+  const dist = info.mode === "dist";
+  const level = info.level;
+  const fill = Boolean(last);
+  const canFill = fillable(draft, ctx, ei);
+  const columns = `30px repeat(${1 + (dist ? 1 : 0) + (level ? 1 : 0)}, minmax(0, 1fr))${fill ? " 36px" : ""} 48px`;
+  const nextSet = current ? en.sets.findIndex((s) => !s.done) : -1;
+  const sum = cardioSum(f, en, info);
+  const goal = cardioGoal(en);
+  const heart = feature(model.settingsFields, "f_heart");
+  const max = maxHeartRate(model.settingsFields, new Date(now).getFullYear());
+  const resting = model.restingRates.at(-1);
+  const zone =
+    max && en.hr
+      ? zoneOf(
+          en.hr,
+          zoneBounds(max.bpm, resting ? restingAt(model.restingRates, resting.day) : null),
+        )
+      : null;
+  const change = (si: number, field: "durationSec" | "distKm" | "level", text: string) => {
+    const live = workoutDraft.get();
+    if (live) workoutDraft.set(setValue(live, ei, si, field, cardioValue(field, text)));
+  };
+  return (
+    <div
+      className={`ex-card ex-open${current ? " ex-cur" : ""} exs cd-card ${complete ? "complete" : ""}`}
+      id={`ex-${en.uid}`}
+    >
+      <div className="exs-head">
+        <div className="grow" style={{ minWidth: 0 }}>
+          <button
+            className="ex-name"
+            data-act="openExercise"
+            data-id={en.exerciseId}
+            onClick={() => void openExerciseDetail(en.exerciseId)}
+          >
+            {en.exerciseName}
+          </button>
+          {goal ? (
+            <div className="exs-goal" style={{ textDecoration: "none" }}>
+              {goal}
+            </div>
+          ) : null}
+        </div>
+        <span className={`exs-count ${complete ? "ok" : ""}`}>
+          {complete ? (
+            <Icon name="check" />
+          ) : en.sets.length > 1 ? (
+            <>
+              <i className="roll">{doneN}</i>
+              {`/${en.sets.length}`}
+            </>
+          ) : null}
+        </span>
+        <button
+          className="btn-icon"
+          data-act="exMenu"
+          data-ei={ei}
+          aria-label={t("wo.exerciseOptions")}
+          onClick={() => void exerciseMenu(model, ei)}
+        >
+          <Icon name="dots" />
+        </button>
+      </div>
+      {last ? (
+        <div className="exs-last">
+          <span className="grow">
+            {t("cd.last", {
+              date: f.day(last.date, { day: "2-digit", month: "2-digit" }),
+              text: cardioText(
+                f,
+                { seconds: last.seconds, km: last.km, level: last.level || null },
+                info,
+              ),
+            })}
+          </span>
+          {canFill.some(Boolean) ? (
+            <button
+              className="link-btn"
+              data-act="exFill"
+              data-ei={ei}
+              onClick={() => fillAt(model, ei)}
+            >
+              <Icon name="fillIn" />
+              {` ${t("cd.take")}`}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      <EntryNotes model={model} entry={en} className="exs-last" />
+      <div className="exs-sets cd-sets" style={{ "--cd-cols": columns }}>
+        <div className="set-head">
+          <span />
+          <span>{t("cd.minutes")}</span>
+          {dist ? <span>km</span> : null}
+          {level ? <span>{levelHead(level)}</span> : null}
+          {fill ? <span /> : null}
+          <span />
+        </div>
+        {en.sets.map((s, si) => {
+          const hints = hintsFor(draft, ctx, ei, si);
+          const d = { "data-ei": ei, "data-si": si };
+          const key = `${ei}:${si}`;
+          const light = () => {
+            if (lit !== key) onLight(key);
+          };
+          return (
+            <div
+              key={s.uid}
+              className={`set-row ${s.done ? "done" : ""}${si === nextSet ? " set-next" : ""}${lit === key ? " sel" : ""}`}
+              {...d}
+            >
+              <button
+                className="set-num"
+                data-act="setMenu"
+                {...d}
+                aria-label={t("cd.sectionOptions", { n: si + 1 })}
+                onClick={() => void setMenu(model, ei, si, f)}
+              >
+                {si + 1}
+              </button>
+              <NumberInput
+                className="set-in"
+                inputMode="decimal"
+                data-in="cdDur"
+                {...d}
+                value={minutesText(s.durationSec)}
+                placeholder={hints.durationSec ? minutesText(hints.durationSec) : "min"}
+                aria-label={t("cd.duration")}
+                enterKeyHint="next"
+                onFocus={light}
+                canonical={(text) => cardioCanonical("durationSec", text)}
+                onText={(text) => change(si, "durationSec", text)}
+              />
+              {dist ? (
+                <NumberInput
+                  className="set-in"
+                  inputMode="decimal"
+                  data-in="cdKm"
+                  {...d}
+                  value={s.distKm === null ? "" : nf(s.distKm, 3)}
+                  placeholder={hints.distKm ? nf(hints.distKm, 2) : "km"}
+                  aria-label={t("cd.distance")}
+                  enterKeyHint={level ? "next" : "done"}
+                  onFocus={light}
+                  canonical={(text) => cardioCanonical("distKm", text)}
+                  onText={(text) => change(si, "distKm", text)}
+                />
+              ) : null}
+              {level ? (
+                <NumberInput
+                  className="set-in"
+                  inputMode="decimal"
+                  data-in="cdLvl"
+                  {...d}
+                  value={s.level === null ? "" : nf(s.level, 1)}
+                  placeholder={hints.level !== null ? nf(hints.level, 1) : "–"}
+                  aria-label={t(`level.${level}`)}
+                  enterKeyHint="done"
+                  onFocus={light}
+                  canonical={(text) => cardioCanonical("level", text)}
+                  onText={(text) => change(si, "level", text)}
+                />
+              ) : null}
+              {fill ? (
+                canFill[si] ? (
+                  <button
+                    className="set-fill"
+                    data-act="setFill"
+                    {...d}
+                    aria-label={t("wo.fill")}
+                    title={t("wo.fillTitle")}
+                    onClick={() => fillAt(model, ei, si)}
+                  >
+                    <Icon name="fillIn" />
+                  </button>
+                ) : (
+                  <span />
+                )
+              ) : null}
+              <button
+                className="set-check"
+                data-act="setDone"
+                {...d}
+                aria-label={t(s.done ? "cd.sectionUndo" : "cd.sectionDone")}
+                onClick={() => {
+                  onLight(null);
+                  completeAt(model, ei, si);
+                }}
+              >
+                <Icon name="check" />
+              </button>
+            </div>
+          );
+        })}
+      </div>
+      <div className="cd-sum" data-cdsum={ei} hidden={!sum}>
+        {sum}
+      </div>
+      {heart ? (
+        <>
+          <div className="cd-eff">
+            <span className="cd-eff-l">
+              {`${t("cd.effort")} `}
+              <InfoBtn text={t("cd.effortInfo")} />
+            </span>
+            <label className="cd-hr">
+              <small data-hz={ei}>{zone ? t("cd.zone", { n: zone }) : ""}</small>
+              <NumberInput
+                className="input"
+                inputMode="numeric"
+                data-in="cdHr"
+                data-ei={ei}
+                value={en.hr ? String(en.hr) : ""}
+                placeholder={t("cd.pulse")}
+                autoComplete="off"
+                aria-label={t("cd.pulseAria")}
+                canonical={pulseText}
+                onText={(text) => {
+                  const live = workoutDraft.get();
+                  if (live)
+                    workoutDraft.set(setHeartRate(live, ei, Number.parseInt(text, 10) || null));
+                }}
+              />
+            </label>
+            <div className="seg sm cd-eff-seg" role="group" aria-label={t("cd.effort")}>
+              {efforts.map((k) => (
+                <button
+                  key={k}
+                  className={en.effort === k ? "active" : ""}
+                  data-act="cdEffort"
+                  data-ei={ei}
+                  data-v={k}
+                  aria-pressed={en.effort === k}
+                  onClick={() => {
+                    const live = workoutDraft.get();
+                    if (!live) return;
+                    vibrate(settings, 8);
+                    workoutDraft.set(setEffort(live, ei, k));
+                  }}
+                >
+                  {t(`effort.${k}`)}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="cd-foot">
+            <button
+              className="exs-add"
+              data-act="setAdd"
+              data-ei={ei}
+              onClick={() => addSetAt(model, ei)}
+            >
+              <Icon name="plus" />
+              {` ${t("cd.section")}`}
+            </button>
+            <button className="exs-add" data-act="hiitSetup" data-ei={ei}>
+              <Icon name="timer" />
+              {` ${t("cd.intervals")}`}
+            </button>
+          </div>
+        </>
+      ) : (
+        <button
+          className="exs-add"
+          data-act="setAdd"
+          data-ei={ei}
+          onClick={() => addSetAt(model, ei)}
+        >
+          <Icon name="plus" />
+          {` ${t("cd.section")}`}
+        </button>
+      )}
+    </div>
+  );
+}
+
+const cardioValue = (field: "durationSec" | "distKm" | "level", text: string) => {
+  if (field === "durationSec") return parseDuration(text);
+  const v = parseNumber(text);
+  return v === null || (field === "distKm" && v < 0) ? null : v;
+};
+const cardioCanonical = (field: "durationSec" | "distKm" | "level", text: string) => {
+  const v = cardioValue(field, text);
+  return field === "durationSec"
+    ? minutesText(v)
+    : v === null
+      ? ""
+      : nf(v, field === "distKm" ? 3 : 1);
+};
+const pulseText = (text: string) => {
+  const v = Number.parseInt(text, 10);
+  return v >= 40 && v <= 230 ? String(v) : "";
+};
 
 /** Set labels: "W" for warm-ups, work sets counted from 1. */
 const setNumbers = (sets: readonly DraftSet[]) => {

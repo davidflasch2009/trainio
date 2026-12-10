@@ -5,6 +5,7 @@ import {
   addWarmups,
   applyGoal,
   autoSelect,
+  cardioTotals,
   deleteSet,
   duplicateSet,
   fillable,
@@ -24,7 +25,7 @@ import {
   goalWeight,
   plateTarget,
 } from "@trainio/core/draft";
-import { isUnilateral } from "@trainio/core/exercises";
+import { cardioOf, isUnilateral } from "@trainio/core/exercises";
 import type { Format } from "@trainio/core/format";
 import type { Model } from "@trainio/core/model";
 import { parseRange } from "@trainio/core/records";
@@ -43,6 +44,8 @@ import { replay, t, useClock } from "./ui.tsx";
 import {
   addExercisesTo,
   cancel,
+  cardioGoal,
+  cardioText,
   cardOf,
   Details,
   editPinNote,
@@ -565,10 +568,12 @@ function Overview({ dialog, model, f }: { dialog: Dialog<null>; model: Model; f:
             const weight = goalWeight(en);
             const cardio = kind === "cardio";
             const goal = cardio
-              ? ""
+              ? cardioGoal(en)
               : `${ws.length} × ${goalReps(en, kind)}${kind === "sec" ? " s" : ""}${en.uni ? t("wo.perSide") : ""}${weight ? ` · ${f.weight(weight)}` : ""} · ${t("ov.restIn", { clock: formatClock(en.target.restSec || settings.defaultRestSec) })}`;
             const doneText = cardio
-              ? ""
+              ? done.length && exercise
+                ? cardioText(f, cardioTotals(done), cardioOf(exercise))
+                : ""
               : done
                   .map((s) =>
                     kind === "sec"

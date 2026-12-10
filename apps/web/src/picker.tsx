@@ -16,15 +16,17 @@ function Picker({
   dialog,
   multi,
   title,
+  start,
 }: {
   dialog: Dialog<string[]>;
   multi: boolean;
   title: string;
+  start: Category;
 }) {
   const model = useModel();
   const [picked, setPicked] = useState<string[]>([]);
   const [text, setText] = useState("");
-  const [category, setCategory] = useState<Category>("all");
+  const [category, setCategory] = useState<Category>(start);
   const query = useDeferredValue(text);
 
   const usage = new Map<string, number>();
@@ -144,5 +146,8 @@ function Picker({
 export const pickExercises = ({
   multi = true,
   title = t("pick.title"),
-}: { multi?: boolean; title?: string } = {}) =>
-  openDialog<string[]>((dialog) => <Picker dialog={dialog} multi={multi} title={title} />);
+  category = "all",
+}: { multi?: boolean; title?: string; category?: Category } = {}) =>
+  openDialog<string[]>((dialog) => (
+    <Picker dialog={dialog} multi={multi} title={title} start={category} />
+  ));

@@ -3,7 +3,10 @@ import { keyOf } from "@trainio/core/docs";
 import {
   addExercises,
   addSet,
+  autoSelect,
+  cardioTotals,
   completeSet,
+  entryFor,
   draftFromWorkout,
   fillFromLast,
   goalWeight,
@@ -15,7 +18,15 @@ import {
   type DraftEntry,
   type DraftSet,
 } from "@trainio/core/draft";
-import { kindOf, type Exercise, type ExerciseKind } from "@trainio/core/exercises";
+import { kmhValid } from "@trainio/core/analytics";
+import {
+  cardioOf,
+  kindOf,
+  type Cardio,
+  type Exercise,
+  type ExerciseKind,
+} from "@trainio/core/exercises";
+import { formatter } from "@trainio/core/format";
 import type { Format } from "@trainio/core/format";
 import { recentBodyWeight, type Model } from "@trainio/core/model";
 import type { Settings } from "@trainio/core/settings";
@@ -23,12 +34,13 @@ import { newId } from "@trainio/core/store";
 import type { Template } from "@trainio/core/templates";
 import { fromUnit, parseNumber, toUnit } from "@trainio/core/units";
 import { flushSync } from "react-dom";
-import { Modal, promptDialog, type Dialog } from "./dialogs.tsx";
+import { nf } from "./charts.tsx";
+import { actionMenu, Modal, promptDialog, type Dialog } from "./dialogs.tsx";
 import { vibrate } from "./feedback.ts";
 import { pickExercises } from "./picker.tsx";
 import { rawDoc, store, workoutDraft } from "./store.ts";
 import { toast } from "./toast.tsx";
-import { goTab, motionFull, replay, t } from "./ui.tsx";
+import { goTab, language, motionFull, relDays, replay, t } from "./ui.tsx";
 import { contextOf } from "./workout-context.ts";
 
 export const save = (next: Draft | null) => flushSync(() => workoutDraft.set(next));
@@ -59,6 +71,97 @@ export function goalReps(en: DraftEntry, kind: ExerciseKind) {
   return s ? String(kind === "sec" ? s.durationSec : s.reps) : "–";
 }
 /** "2 × 4–8 per side · 82.5 kg ↑" – the arrow marks a suggested increase. */
+/** Short text of cardio: "30 min · 3,20 km · 6,4 km/h · Stufe 8". */
+export function cardioText(
+  f: Format,
+  x: { seconds: number; km: number; level: number | null },
+  info: Cardio,
+) {
+  const parts: string[] = [];
+  if (x.seconds)
+    parts.push(x.seconds % 60 ? `${formatClock(x.seconds)} min` : f.duration(x.seconds));
+  if (x.km) parts.push(`${nf(x.km, x.km < 100 ? 2 : 1)} km`);
+  if (x.km && x.seconds && kmhValid(x.km, x.seconds))
+    parts.push(`${nf(x.km / (x.seconds / 3600), 1)} km/h`);
+  if (x.level !== null && info.level)
+    parts.push(
+      `${t(`level.${info.level}`)} ${nf(x.level, 1)}${info.level === "incline" ? " %" : info.level === "weight" ? " kg" : ""}`,
+    );
+  return parts.join(" · ") || "–";
+}
+
+export const cardioGoal = (en: DraftEntry) => {
+  const minutes = parseNumber(en.target.reps);
+  return minutes ? t("cd.goal", { n: nf(minutes, 0) }) : "";
+};
+
+/** The running total under a cardio card; one section only when it yields a speed. */
+export function cardioSum(f: Format, en: DraftEntry, info: Cardio) {
+  const total = cardioTotals(en.sets.map((s) => ({ ...s, done: true })));
+  if (!total.seconds && !total.km) return "";
+  if (en.sets.length < 2 && !(info.mode === "dist" && total.kmh)) return "";
+  const text = cardioText(
+    f,
+    { seconds: total.seconds, km: info.mode === "dist" ? total.km : 0, level: null },
+    info,
+  );
+  return en.sets.length > 1 ? t("cd.sum", { text }) : text;
+}
+
+/** A duration for the minutes field: whole minutes as "30", else "30:15". */
+export const minutesText = (seconds: number | null) =>
+  seconds === null ? "" : seconds % 60 ? formatClock(seconds) : String(Math.round(seconds / 60));
+
+export async function startCardio(model: Model) {
+  const uses = new Map<string, { count: number; day: number }>();
+  for (const row of model.index.rows)
+    for (const id of Object.keys(row.cardioBy))
+      uses.set(id, { count: (uses.get(id)?.count ?? 0) + 1, day: row.day });
+  const use = (id: string) => uses.get(id) ?? { count: 0, day: 0 };
+  const recent = model.exercises
+    .filter((e) => kindOf(e) === "cardio" && uses.has(e.id))
+    .sort((a, b) => use(b.id).day - use(a.id).day || use(b.id).count - use(a.id).count)
+    .slice(0, 5);
+  const f = formatter(language, model.settings.unit);
+  const today = dayNumber(isoDate());
+  const running = workoutDraft.get();
+  const key = await actionMenu(t(running ? "wo.addCardio" : "cd.start"), [
+    ...recent.map((e) => {
+      const last = model.index.sessions.get(e.id)?.at(-1);
+      return {
+        key: e.id,
+        label: e.name,
+        sub:
+          last?.kind === "cardio"
+            ? t("cd.lastUsed", {
+                when: relDays(last.day, today),
+                text: cardioText(
+                  f,
+                  { seconds: last.seconds, km: last.km, level: null },
+                  cardioOf(e),
+                ),
+              })
+            : "",
+        icon: "heart" as const,
+      };
+    }),
+    { key: "__all", label: t(recent.length ? "cd.other" : "cd.choose"), icon: "list" },
+  ]);
+  if (!key) return;
+  const id =
+    key === "__all"
+      ? (await pickExercises({ multi: false, title: t("cd.pickTitle"), category: "cardio" }))?.[0]
+      : key;
+  const exercise = id ? model.exerciseById.get(id) : undefined;
+  if (!exercise) return;
+  const draft = workoutDraft.get();
+  if (!draft) return startWorkout(model, { name: exercise.name, exercises: [exercise] });
+  const entry = entryFor(exercise, {}, contextOf(model));
+  save(autoSelect({ ...draft, entries: [...draft.entries, entry], open: draft.entries.length }));
+  goTab("training");
+  setTimeout(() => cardOf(entry)?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+}
+
 export function goalText(en: DraftEntry, kind: ExerciseKind, f: Format, arrow: boolean) {
   const weight = goalWeight(en);
   return `${workSets(en).length} × ${goalReps(en, kind)}${kind === "sec" ? " s" : ""}${en.uni ? t("wo.perSide") : ""}${weight ? ` · ${f.weight(weight)}` : ""}${arrow && en.suggestion?.type === "up" ? " ↑" : ""}`;
@@ -191,7 +294,8 @@ export function completeAt(model: Model, ei: number, si: number) {
   if (result.problem) {
     save(result.draft);
     toast(t(problemText[result.problem]), "warn");
-    const field = result.problem === "weight" ? "setW" : "setB";
+    const field =
+      result.problem === "weight" ? "setW" : result.problem === "duration" ? "cdDur" : "setB";
     document
       .querySelector<HTMLElement>(`[data-in="${field}"][data-ei="${ei}"][data-si="${si}"]`)
       ?.focus();
