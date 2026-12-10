@@ -8,7 +8,7 @@ import { kindOf } from "@trainio/core/exercises";
 import { feature } from "@trainio/core/settings";
 import { nextPlanDay, plannedDays, templateMinutes } from "@trainio/core/templates";
 import { toUnit } from "@trainio/core/units";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { actionMenu } from "./dialogs.tsx";
 import { Icon, type IconName } from "./icons.tsx";
 import { pickExercises } from "./picker.tsx";
@@ -169,7 +169,7 @@ function Stat({
   value: ReactNode;
   sub: ReactNode;
   onClick?: () => void;
-  valueStyle?: object;
+  valueStyle?: CSSProperties;
 }) {
   const body = (
     <>
@@ -290,10 +290,7 @@ function Goals({ model, f }: { model: Model; f: Format }) {
                   </b>
                   <span>{right}</span>
                 </div>
-                <div
-                  className="goal-bar"
-                  style={{ "--p": `${Math.round(progress * 100)}%` } as object}
-                >
+                <div className="goal-bar" style={{ "--p": `${Math.round(progress * 100)}%` }}>
                   <i />
                 </div>
                 <div className="goal-sub">{sub}</div>

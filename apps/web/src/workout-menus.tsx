@@ -21,6 +21,8 @@ import {
   toggleSetFix,
   toggleUnilateral,
   type Draft,
+  goalWeight,
+  plateTarget,
 } from "@trainio/core/draft";
 import { isUnilateral } from "@trainio/core/exercises";
 import type { Format } from "@trainio/core/format";
@@ -34,6 +36,7 @@ import { openExerciseDetail } from "./exercise-detail.tsx";
 import { vibrate } from "./feedback.ts";
 import { Icon } from "./icons.tsx";
 import { pickExercises } from "./picker.tsx";
+import { openPlates } from "./plates.tsx";
 import { rawDoc, store, workoutDraft } from "./store.ts";
 import { toast } from "./toast.tsx";
 import { replay, t, useClock } from "./ui.tsx";
@@ -45,7 +48,6 @@ import {
   editPinNote,
   fillAt,
   goalReps,
-  goalWeight,
   kindIn,
   openCard,
   rename,
@@ -80,6 +82,8 @@ export async function exerciseMenu(model: Model, ei: number) {
       icon: "layers",
       items: [
         setTypes && { key: "drop", label: t("wx.drop"), icon: "arrowDown" },
+        feature(model.settingsFields, "f_plates") &&
+          kind === "kg" && { key: "plates", label: t("wx.plates"), icon: "plate" },
         {
           key: "rest",
           label: t("wx.rest"),
@@ -126,6 +130,10 @@ export async function exerciseMenu(model: Model, ei: number) {
   if (key === "fill") return fillAt(model, ei);
   if (key === "info") return void openExerciseDetail(en.exerciseId);
   if (key === "pin") return void editPinNote(model, en.exerciseId);
+  if (key === "plates") {
+    const at = plateTarget(live, ctx, ei);
+    return void (at ? openPlates(null, at) : openPlates(goalWeight(en)));
+  }
   if (key === "warm") {
     const result = addWarmups(live, ctx, ei);
     if (result.problem === "noWeight") return toast(t("wx.noWeight"), "warn");

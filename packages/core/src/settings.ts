@@ -11,6 +11,11 @@ const oneOf = <T extends string>(list: readonly T[], value: unknown, fallback: T
 const number = (value: unknown, fallback: number) =>
   typeof value === "number" && Number.isFinite(value) ? value : fallback;
 
+const numbers = (value: unknown, fallback: number[]) =>
+  Array.isArray(value) && value.every((x) => typeof x === "number")
+    ? value.filter(Number.isFinite)
+    : fallback;
+
 export const themes = ["dark", "light", "system", "time"] as const;
 export type Theme = (typeof themes)[number];
 
@@ -61,6 +66,8 @@ export const settingsOf = (fields: JsonObject | undefined) => {
         ? ("normal" as const)
         : number(f.restDropSec, 0),
     barKg: number(f.barKg, 20),
+    platesKg: numbers(f.platesKg, [25, 20, 15, 10, 5, 2.5, 1.25]),
+    platesLb: numbers(f.platesLb, [45, 35, 25, 10, 5, 2.5]),
     warmupBar: f.warmupBar !== false,
     warmupSteps: (
       steps ?? [

@@ -139,7 +139,7 @@ const steps: Step[] = [
     go: async (page) => {
       await startTemplate(page);
       await page.locator('.ex-cur [data-act="exMenu"]').click();
-      await page.locator(".modal-wrap.open details.am-group summary").last().click();
+      await page.locator(".modal-wrap.open details.am-group summary").first().click();
       await page.locator(".modal-wrap.open details[open] .am-children").waitFor();
     },
   },
@@ -178,6 +178,27 @@ const steps: Step[] = [
       await page.locator('.modal-wrap.open [data-k="warm"]').click();
       await page.locator(".ex-cur .set-num.warm").first().waitFor();
       await page.waitForFunction(() => !document.querySelector("#toastRoot")?.children.length);
+    },
+  },
+  {
+    name: "workout-plates",
+    go: async (page) => {
+      await startTemplate(page);
+      await page.locator('.ex-cur [data-act="exMenu"]').click();
+      await page.locator(".modal-wrap.open details.am-group summary").first().click();
+      await page.locator('.modal-wrap.open [data-k="plates"]').click();
+      await page.locator(".modal-wrap.open .plates-vis").waitFor();
+    },
+  },
+  {
+    name: "workout-plates-config",
+    go: async (page) => {
+      await startTemplate(page);
+      await page.locator('.ex-cur [data-act="exMenu"]').click();
+      await page.locator(".modal-wrap.open details.am-group summary").first().click();
+      await page.locator('.modal-wrap.open [data-k="plates"]').click();
+      await page.locator('.modal-wrap.open [data-act="openPlatesCfg"]').click();
+      await page.locator(".modal-wrap.open .plate-pick").waitFor();
     },
   },
 ];

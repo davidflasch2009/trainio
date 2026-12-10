@@ -12,6 +12,7 @@ import {
   type Draft,
   type DraftEntry,
   type DraftSet,
+  goalWeight,
 } from "@trainio/core/draft";
 import type { Format } from "@trainio/core/format";
 import type { Model } from "@trainio/core/model";
@@ -33,7 +34,6 @@ import {
   fillAt,
   goalReps,
   goalText,
-  goalWeight,
   inputWeight,
   kindIn,
   openCard,
