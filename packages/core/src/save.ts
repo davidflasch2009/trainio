@@ -25,3 +25,18 @@ export function saveWorkout(model: Model, draft: Draft, ctx: DraftContext) {
   );
   return { id, fields, records: puts, removes: [], results };
 }
+
+/** Records after removing a workout: recomputed from the ones left. */
+export function recordsWithout(model: Model, workoutId: string, now: number) {
+  const index = buildIndex(
+    model.workouts.filter((w) => w.id !== workoutId),
+    model.meta,
+    model.settings.e1rmFormula,
+  );
+  return recomputeRecords(
+    index,
+    model.records.keys(),
+    (exerciseId) => model.exerciseById.get(exerciseId)?.name ?? "",
+    now,
+  );
+}
