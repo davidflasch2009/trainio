@@ -296,17 +296,23 @@ function PhaseEditor({
     dialog.close();
   };
   const remove = () => {
+    const period = uiState.get().period;
     dialog.close();
-    withUndo(t("phase.deleted", { name: start.name }), [settingsKey], () => {
-      void saveSettings({ phases: others() });
-      if (uiState.get().period === `ph:${start.id}`)
-        setPeriod(
-          startPeriod(
-            model.settingsFields,
-            phasesOf(model.settingsFields).filter((p) => p.id !== start.id),
-          ),
-        );
-    });
+    withUndo(
+      t("phase.deleted", { name: start.name }),
+      [settingsKey],
+      () => {
+        void saveSettings({ phases: others() });
+        if (uiState.get().period === `ph:${start.id}`)
+          setPeriod(
+            startPeriod(
+              model.settingsFields,
+              phasesOf(model.settingsFields).filter((p) => p.id !== start.id),
+            ),
+          );
+      },
+      () => setPeriod(period),
+    );
   };
   const unitLabel = unit === "kg" ? "g" : "lb";
   return (

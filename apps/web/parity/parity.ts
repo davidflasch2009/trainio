@@ -401,8 +401,6 @@ const steps: Step[] = [
           document.querySelector<HTMLElement>('.modal-wrap.open [data-x="skip"]')?.click();
       });
       await page.locator('.modal-wrap.open [data-x="ok"]').waitFor();
-      // The drawn badge rasterises differently from run to run in both apps; compare its end state.
-      await page.addStyleTag({ content: ".sum-draw, .sum-draw * { animation: none !important; }" });
     },
   },
   { name: "workout-focus", fresh: true, go: startFocus },
@@ -589,6 +587,12 @@ async function capture(
   await step.go(page);
   await settle(page);
   if (step.fresh) {
+    // The clones paint once in their end state: replayed entrance animations would leave
+    // mid-animation anti-aliasing behind again.
+    await page.addStyleTag({
+      content:
+        "*, *::before, *::after { animation: none !important; transition: none !important; }",
+    });
     await page.evaluate(() => {
       for (const node of document.querySelectorAll(".tab.active, .modal-wrap.open .modal"))
         node.replaceWith(node.cloneNode(true));

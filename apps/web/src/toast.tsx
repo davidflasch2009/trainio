@@ -37,8 +37,13 @@ export function toast(text: string, kind: Kind = "info", options: Options = {}) 
   publish([...items, { id: nextId++, text, kind, options }].slice(-3));
 }
 
-/** Runs a change and offers to undo it: the documents under `keys` are restored as they were. */
-export function withUndo(text: string, keys: readonly string[], run: () => void) {
+/** Runs a change and offers to undo it: the documents under `keys` are restored as they were, then `after` runs. */
+export function withUndo(
+  text: string,
+  keys: readonly string[],
+  run: () => void,
+  after?: () => void,
+) {
   const restore = snapshot(store, keys);
   run();
   toast(text, "info", {
@@ -47,6 +52,7 @@ export function withUndo(text: string, keys: readonly string[], run: () => void)
       label: t("undo"),
       fn: () => {
         void restore();
+        after?.();
         toast(t("undo.restored"), "success");
       },
     },
