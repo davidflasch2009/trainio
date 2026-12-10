@@ -17,12 +17,12 @@ import {
 import { kindOf, type Exercise, type ExerciseKind } from "@trainio/core/exercises";
 import type { Format } from "@trainio/core/format";
 import { recentBodyWeight, type Model } from "@trainio/core/model";
-import { feature, type Settings } from "@trainio/core/settings";
+import type { Settings } from "@trainio/core/settings";
 import { newId } from "@trainio/core/store";
 import type { Template } from "@trainio/core/templates";
 import { fromUnit, parseNumber, toUnit } from "@trainio/core/units";
 import { flushSync } from "react-dom";
-import { actionMenu, Modal, openDialog, promptDialog, type Dialog } from "./dialogs.tsx";
+import { Modal, promptDialog, type Dialog } from "./dialogs.tsx";
 import { vibrate } from "./feedback.ts";
 import { pickExercises } from "./picker.tsx";
 import { rawDoc, store, workoutDraft } from "./store.ts";
@@ -53,6 +53,7 @@ export const secText = (s: DraftSet) =>
     : formatClock(s.durationSec ?? 0);
 
 export function goalWeight(en: DraftEntry) {
+  if (en.target.weightKg !== undefined && en.target.weightKg !== null) return en.target.weightKg;
   if (en.suggestion?.weightKg) return en.suggestion.weightKg;
   return workSets(en).find((s) => s.weightKg !== null)?.weightKg ?? null;
 }
@@ -399,29 +400,4 @@ export function cancel() {
       },
     },
   });
-}
-
-export async function moreMenu(model: Model) {
-  const draft = workoutDraft.get();
-  if (!draft) return;
-  const key = await actionMenu(draft.name, [
-    { key: "rename", label: t("wo.rename"), icon: "edit" },
-    feature(model.settingsFields, "f_woExtras") && {
-      key: "notes",
-      label: t("wo.details"),
-      icon: "note",
-    },
-    draft.entries.length > 0 && { key: "tpl", label: t("wo.saveTemplate"), icon: "copy" },
-    {
-      key: "cancel",
-      label: t(draft.editing ? "wo.discard" : "wo.cancel"),
-      icon: "x",
-      danger: true,
-    },
-  ]);
-  if (key === "rename") void rename();
-  else if (key === "notes")
-    void openDialog<null>((dialog) => <Details dialog={dialog} settings={model.settings} />);
-  else if (key === "tpl") void saveAsTemplate(model, draft);
-  else if (key === "cancel") cancel();
 }

@@ -36,13 +36,13 @@ import {
   goalWeight,
   inputWeight,
   kindIn,
-  moreMenu,
   openCard,
   repsText,
   secText,
   workSets,
 } from "./workout-actions.tsx";
 import { contextOf } from "./workout-context.ts";
+import { exerciseMenu, moreMenu, openGoalEditor, setMenu } from "./workout-menus.tsx";
 
 const rpeValues: readonly string[] = ["", "6", "6.5", "7", "7.5", "8", "8.5", "9", "9.5", "10"];
 const noteIcon = { size: 13, style: { ...smallIcon, flexShrink: 0 } };
@@ -129,7 +129,7 @@ export function ActiveWorkout({ model, draft, f }: { model: Model; draft: Draft;
             className="btn-icon"
             data-act="woMore"
             aria-label={t("wo.more")}
-            onClick={() => void moreMenu(model)}
+            onClick={() => void moreMenu(model, f)}
           >
             <Icon name="dots" />
           </button>
@@ -361,6 +361,7 @@ function SimpleCard({
             data-act="goalEdit"
             data-ei={ei}
             aria-label={t("wo.editGoal")}
+            onClick={() => void openGoalEditor(model, ei)}
           >
             {goalText(en, kind, f, true)}
           </button>
@@ -380,6 +381,7 @@ function SimpleCard({
           data-act="exMenu"
           data-ei={ei}
           aria-label={t("wo.exerciseOptions")}
+          onClick={() => void exerciseMenu(model, ei)}
         >
           <Icon name="dots" />
         </button>
@@ -437,6 +439,7 @@ function SimpleCard({
                 className={`set-num ${s.warmup ? "warm" : fix ? "fix" : (s.kind ?? "")}`}
                 data-act="setMenu"
                 {...d}
+                onClick={() => void setMenu(model, ei, si, f)}
                 aria-label={t(fix ? "wo.setOptionsFix" : "wo.setOptions", { n: num })}
               >
                 {num}

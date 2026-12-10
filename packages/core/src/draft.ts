@@ -190,7 +190,7 @@ export function entryFor(
   const sessions = ctx.sessions(exercise.id);
   const last = sessions.at(-1);
   const base = {
-    uid: ctx.newId().slice(0, 8),
+    uid: ctx.newId(),
     exerciseId: exercise.id,
     exerciseName: exercise.name,
     note: "",
@@ -322,7 +322,7 @@ export function draftFromWorkout(
       } = en;
       const fix = formFix !== undefined && isObject(formFix) ? formFix : null;
       return {
-        uid: ctx.newId().slice(0, 8),
+        uid: ctx.newId(),
         exerciseId,
         exerciseName: ctx.exercise(exerciseId)?.name ?? text(en.exerciseName),
         uni:

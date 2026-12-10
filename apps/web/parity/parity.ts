@@ -50,8 +50,8 @@ const views = [
 
 /**
  * `fresh`: legacy re-creates the view on every change, React keeps its nodes, and Chromium may keep
- * their old anti-aliasing. Such steps repaint the active tab from cloned nodes in both apps before
- * the shot (no canvas survives a clone).
+ * the anti-aliasing they had mid-animation. Such steps repaint the active tab and the open sheet
+ * from cloned nodes in both apps before the shot (no canvas survives a clone).
  */
 type Step = { name: string; go: (page: Page) => Promise<void>; fresh?: true };
 
@@ -131,6 +131,53 @@ const steps: Step[] = [
       await startTemplate(page);
       await page.locator(".ex-cur .set-row .set-check").first().click();
       await page.locator("#restBox").waitFor();
+    },
+  },
+  {
+    name: "workout-exmenu",
+    fresh: true,
+    go: async (page) => {
+      await startTemplate(page);
+      await page.locator('.ex-cur [data-act="exMenu"]').click();
+      await page.locator(".modal-wrap.open details.am-group summary").last().click();
+      await page.locator(".modal-wrap.open details[open] .am-children").waitFor();
+    },
+  },
+  {
+    name: "workout-setmenu",
+    go: async (page) => {
+      await startTemplate(page);
+      await page.locator('.ex-cur [data-act="setMenu"]').first().click();
+      await page.locator(".modal-wrap.open .list").waitFor();
+    },
+  },
+  {
+    name: "workout-goal",
+    go: async (page) => {
+      await startTemplate(page);
+      await page.locator('.ex-cur [data-act="goalEdit"]').click();
+      await page.locator(".modal-wrap.open #geSum").waitFor();
+    },
+  },
+  {
+    name: "workout-overview",
+    fresh: true,
+    go: async (page) => {
+      await startTemplate(page);
+      await page.locator('[data-act="woMore"]').click();
+      await page.locator('.modal-wrap.open [data-k="ov"]').click();
+      await page.locator(".modal-wrap.open .ov-item").first().waitFor();
+    },
+  },
+  {
+    name: "workout-warmup",
+    fresh: true,
+    go: async (page) => {
+      await startTemplate(page);
+      await page.locator('.ex-cur [data-act="exMenu"]').click();
+      await page.locator('.modal-wrap.open [data-k="warm"]').click();
+      await page.locator(".ex-cur .set-num.warm").first().waitFor();
+      await page.waitForFunction(() => !document.querySelector("#toastRoot")?.children.length);
     },
   },
 ];
@@ -222,8 +269,8 @@ async function capture(
   await settle(page);
   if (step.fresh) {
     await page.evaluate(() => {
-      const active = document.querySelector(".tab.active");
-      active?.replaceWith(active.cloneNode(true));
+      for (const node of document.querySelectorAll(".tab.active, .modal-wrap.open .modal"))
+        node.replaceWith(node.cloneNode(true));
     });
     await settle(page);
   }

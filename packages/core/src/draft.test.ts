@@ -2,6 +2,7 @@ import { expect, test } from "vite-plus/test";
 import { buildIndex, type ExerciseMeta } from "./analytics.ts";
 import {
   addDropSet,
+  addExercises,
   applyGoal,
   addSet,
   adjustRest,
@@ -335,4 +336,15 @@ test("a goal adds or drops open work sets and fills the open ones", () => {
     [70, 6],
   ]);
   expect(more.entries[0]?.target.reps).toBe("6");
+});
+
+test("entries started together get distinct ids even when new ids share a time prefix", () => {
+  let n = 0;
+  const ctx = { ...context(), newId: () => `mxhe50go${++n}` };
+  const d = addExercises(
+    startDraft({ name: "Free" }, ctx, null),
+    ctx,
+    [...exercises.values()].slice(0, 3),
+  );
+  expect(new Set(d.entries.map((e) => e.uid)).size).toBe(3);
 });
