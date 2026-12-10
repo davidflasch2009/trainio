@@ -8,6 +8,7 @@ import {
   phasesOf,
   previousRange,
   rangeOf,
+  startPeriod,
   statsBetween,
   tierOf,
   trafficLights,
@@ -58,6 +59,10 @@ test("a period becomes a range: presets, a phase up to today, a custom range, el
     len: 5,
     custom: true,
   });
+  expect(startPeriod({}, phases)).toBe("3m");
+  expect(startPeriod({ progPeriod: "1y" }, phases)).toBe("1y");
+  expect(startPeriod({ progPeriod: "ph:p1" }, phases)).toBe("ph:p1");
+  expect(startPeriod({ progPeriod: "ph:gone" }, phases)).toBe("all");
   const all = rangeOf("", none, phases, index.rows, today);
   expect(all).toMatchObject({ from: today - 60, all: true });
   expect(previousRange(all)).toBeNull();

@@ -19,6 +19,7 @@ import { Training } from "./training.tsx";
 import { RestDock } from "./workout.tsx";
 import { useWakeLock } from "./feedback.ts";
 import { hiitTicker } from "./hiit.tsx";
+import { Progress } from "./progress.tsx";
 import { ready, store, tabs, uiState, workoutDraft, type Tab } from "./store.ts";
 import { DialogHost } from "./dialogs.tsx";
 import { openExerciseForm } from "./exercise-detail.tsx";
@@ -200,6 +201,8 @@ function App() {
                   <Training model={model} ui={ui} today={today} draft={draft} f={f} now={now} />
                 ) : k === "exercises" ? (
                   <Exercises model={model} f={f} today={today} ui={ui} />
+                ) : k === "progress" ? (
+                  <Progress model={model} ui={ui} today={today} f={f} />
                 ) : null}
               </section>
             ))}

@@ -153,6 +153,66 @@ const steps: Step[] = [
       await page.locator(".modal-wrap.open").waitFor();
     },
   },
+  { name: "progress", go: tab("progress") },
+  ...["ppl", "ghHeat", "moreStats", "durh", "prm", "ms"].map((part) => ({
+    name: `progress-${part}`,
+    go: async (page: Page) => {
+      await tab("progress")(page);
+      await page.evaluate((id) => {
+        const el =
+          id === "ms"
+            ? document.querySelector("#tab-progress .badges-grid")
+            : document.querySelector(`#${id}, #cv-${id}`)?.closest(".chart-card, #moreStats");
+        const col = document.querySelector(".main-col");
+        if (el && col)
+          col.scrollTop += el.getBoundingClientRect().top - col.getBoundingClientRect().top - 120;
+      }, part);
+    },
+  })),
+  {
+    name: "progress-expand",
+    go: async (page) => {
+      await tab("progress")(page);
+      await page.locator('[data-act="chartExpand"][data-id="ppl"]').click();
+      await page.locator(".modal-wrap.open canvas").waitFor();
+    },
+  },
+  {
+    name: "progress-period",
+    go: async (page) => {
+      await tab("progress")(page);
+      await page.locator('[data-act="choosePeriod"]').click();
+      await page.locator(".modal-wrap.open .period-presets").waitFor();
+    },
+  },
+  {
+    name: "progress-4w",
+    go: async (page) => {
+      await tab("progress")(page);
+      await page.locator('[data-act="choosePeriod"]').click();
+      await page.locator('.modal-wrap.open [data-k="4w"]').click();
+      await page.waitForFunction(() => !document.querySelector(".modal-wrap"));
+    },
+  },
+  {
+    name: "progress-custom",
+    go: async (page) => {
+      await tab("progress")(page);
+      await page.locator('[data-act="choosePeriod"]').click();
+      await page.locator('.modal-wrap.open [data-k="custom"]').click();
+      await page.locator(".modal-wrap.open #cfFrom").waitFor();
+    },
+  },
+  {
+    name: "progress-phase",
+    go: async (page) => {
+      await tab("progress")(page);
+      await page.locator('[data-act="choosePeriod"]').click();
+      await page.locator('.modal-wrap.open [data-k="new"]').click();
+      await page.locator(".modal-wrap.open #phName").waitFor();
+      await page.locator('.modal-wrap.open [data-t="cut"]').click();
+    },
+  },
   { name: "training", go: tab("training") },
   {
     name: "training-analysis",

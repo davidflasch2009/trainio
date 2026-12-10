@@ -55,6 +55,13 @@ export function phasesOf(settings: JsonObject) {
     .sort((a, b) => b.from.localeCompare(a.from));
 }
 
+/** The period shown until one is chosen: the setting `progPeriod` (a deleted phase: everything), else 3 months. */
+export function startPeriod(settings: JsonObject, phases: readonly Phase[]) {
+  const v = typeof settings.progPeriod === "string" ? settings.progPeriod : "last";
+  if (v.startsWith("ph:")) return phases.some((p) => p.id === v.slice(3)) ? v : "all";
+  return periods.some((k) => k === v && k !== "custom") ? v : "3m";
+}
+
 export type Range = {
   from: number;
   to: number;
