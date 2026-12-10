@@ -18,6 +18,7 @@ import { Start } from "./start.tsx";
 import { Training } from "./training.tsx";
 import { RestDock } from "./workout.tsx";
 import { useWakeLock } from "./feedback.ts";
+import { hiitTicker } from "./hiit.tsx";
 import { ready, store, tabs, uiState, workoutDraft, type Tab } from "./store.ts";
 import { DialogHost } from "./dialogs.tsx";
 import { openExerciseForm } from "./exercise-detail.tsx";
@@ -97,6 +98,7 @@ function App() {
   const tab = visible.includes(ui.tab) ? ui.tab : "start";
   const full = motionFull(model.settings);
   useWakeLock(Boolean(draft && !draft.editing && model.settings.wakeLock));
+  useEffect(hiitTicker, []);
 
   useLayoutEffect(() => applyLook(model, systemLight, hour), [model, systemLight, hour]);
   useEffect(() => {

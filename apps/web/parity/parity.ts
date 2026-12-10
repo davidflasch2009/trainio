@@ -69,6 +69,26 @@ async function startTemplate(page: Page) {
   await page.waitForFunction(() => !document.querySelector("#toastRoot")?.children.length);
 }
 
+/** Starts a cardio workout with the first cardio exercise. */
+async function startCardio(page: Page) {
+  await page.clock.setFixedTime(new Date(now.getTime() + 60_000));
+  await page.locator('[data-act="startSheet"]').click();
+  await page.locator('.modal-wrap.open [data-k="cardio"]').click();
+  await page.locator('.modal-wrap.open [data-k="__all"]').click();
+  await page.locator(".modal-wrap.open [data-pick]").first().click();
+  await page.locator(".cd-card").waitFor();
+  await page.waitForFunction(() => !document.querySelector("#toastRoot")?.children.length);
+}
+
+/** Starts the default intervals on it; the frozen clock holds the timer still. */
+async function startHiit(page: Page) {
+  await startCardio(page);
+  await page.locator('[data-act="hiitSetup"]').click();
+  await page.locator('.modal-wrap.open [data-x="go"]').click();
+  await page.locator(".modal-wrap.open #hiRun").waitFor();
+  await page.waitForFunction(() => document.querySelectorAll(".modal-wrap").length === 1);
+}
+
 /** Starts the first workout and switches it to the focus view. */
 async function startFocus(page: Page) {
   await startTemplate(page);
@@ -280,17 +300,48 @@ const steps: Step[] = [
       await page.locator('.modal-wrap.open [data-k="__all"]').waitFor();
     },
   },
+  { name: "workout-cardio", fresh: true, go: startCardio },
   {
-    name: "workout-cardio",
+    name: "workout-hiit-setup",
     fresh: true,
     go: async (page) => {
-      await page.clock.setFixedTime(new Date(now.getTime() + 60_000));
-      await page.locator('[data-act="startSheet"]').click();
-      await page.locator('.modal-wrap.open [data-k="cardio"]').click();
-      await page.locator('.modal-wrap.open [data-k="__all"]').click();
-      await page.locator(".modal-wrap.open [data-pick]").first().click();
-      await page.locator(".cd-card").waitFor();
-      await page.waitForFunction(() => !document.querySelector("#toastRoot")?.children.length);
+      await startCardio(page);
+      await page.locator('[data-act="hiitSetup"]').click();
+      await page.locator('.modal-wrap.open [data-hp="8x1"]').click();
+    },
+  },
+  { name: "workout-hiit", fresh: true, go: startHiit },
+  {
+    name: "workout-hiit-paused",
+    fresh: true,
+    go: async (page) => {
+      await startHiit(page);
+      await page.locator('.modal-wrap.open [data-x="skip"]').click();
+      await page.locator('.modal-wrap.open [data-x="pause"]').click();
+    },
+  },
+  {
+    name: "workout-hiit-pill",
+    fresh: true,
+    go: async (page) => {
+      await startHiit(page);
+      await page.locator(".modal-wrap.open [data-modal-close]").click();
+      await page.locator(".hiit-pill").waitFor();
+      await page.waitForFunction(() => !document.querySelector(".modal-wrap"));
+    },
+  },
+  {
+    name: "workout-hiit-done",
+    fresh: true,
+    go: async (page) => {
+      await startHiit(page);
+      await page.evaluate(() => {
+        for (let i = 0; i < 20; i++)
+          document.querySelector<HTMLElement>('.modal-wrap.open [data-x="skip"]')?.click();
+      });
+      await page.locator('.modal-wrap.open [data-x="ok"]').waitFor();
+      // The drawn badge rasterises differently from run to run in both apps; compare its end state.
+      await page.addStyleTag({ content: ".sum-draw, .sum-draw * { animation: none !important; }" });
     },
   },
   { name: "workout-focus", fresh: true, go: startFocus },

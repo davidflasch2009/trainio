@@ -1,7 +1,14 @@
 import { kmhValid, type Session, type StrengthSession } from "./analytics.ts";
 import { isoDate } from "./dates.ts";
 import { isUnilateral, kindOf, type Exercise, type ExerciseKind } from "./exercises.ts";
-import { efforts, type Effort } from "./heart.ts";
+import {
+  efforts,
+  hiitRounds,
+  hiitState,
+  type Effort,
+  type HiitConfig,
+  type HiitRun,
+} from "./heart.ts";
 import { isObject, text, type JsonObject } from "./json.ts";
 import { parseRange, suggestion, weightStepKg, type Suggestion } from "./records.ts";
 import type { Settings } from "./settings.ts";
@@ -62,6 +69,8 @@ export type Draft = {
   focus: number | null;
   /** The running rest, and the set it leads to, as it was when the rest started. */
   rest: { endsAt: number; total: number; next: { name: string; set: number } | null } | null;
+  /** The interval timer running for a cardio entry. */
+  hiit: HiitRun | null;
 };
 
 export type DraftContext = {
@@ -304,6 +313,7 @@ export function startDraft(
     open: null,
     focus: null,
     rest: null,
+    hiit: null,
   });
 }
 
@@ -387,6 +397,7 @@ export function draftFromWorkout(
     open: null,
     focus: null,
     rest: null,
+    hiit: null,
   });
 }
 
@@ -1112,3 +1123,57 @@ export const isDraft = (value: unknown): value is Draft => {
     )
   );
 };
+
+/* ---------- Interval timer ---------- */
+
+export const startHiit = (draft: Draft, entryUid: string, cfg: HiitConfig, now: number): Draft => ({
+  ...draft,
+  hiit: { uid: entryUid, cfg, startedAt: now, pausedMs: 0, pausedAt: null },
+});
+
+export const toggleHiitPause = (draft: Draft, now: number): Draft => {
+  const run = draft.hiit;
+  if (!run) return draft;
+  return {
+    ...draft,
+    hiit: run.pausedAt
+      ? { ...run, pausedMs: run.pausedMs + now - run.pausedAt, pausedAt: null }
+      : { ...run, pausedAt: now },
+  };
+};
+
+/** Jumps to the start of the next phase. */
+export const skipHiitPhase = (draft: Draft, now: number): Draft => {
+  const run = draft.hiit;
+  const st = run && hiitState(run, now);
+  if (!run || !st || st.done) return draft;
+  return { ...draft, hiit: { ...run, startedAt: run.startedAt - Math.ceil(st.left * 1000) } };
+};
+
+/** Ends the timer, done or stopped: from a minute on, its time becomes a done section of its
+ * entry (the first empty open one, else a new one) and the entry counts as hard. */
+export function finishHiit(draft: Draft, now: number, complete: boolean) {
+  const run = draft.hiit;
+  if (!run) return null;
+  const st = hiitState(run, now);
+  const seconds = Math.round(complete ? st.total : st.elapsed);
+  const rounds = complete ? run.cfg.rounds : hiitRounds(run, now);
+  const entry = draft.entries.find((e) => e.uid === run.uid);
+  const logged = entry !== undefined && seconds >= 60;
+  const next = edit(draft, (d) => {
+    d.hiit = null;
+    const en = d.entries.find((e) => e.uid === run.uid);
+    if (!logged || !en) return;
+    en.effort = "hard";
+    en.extra = { ...en.extra, hiit: { rounds, work: run.cfg.work, rest: run.cfg.rest } };
+    let set = en.sets.find((x) => !x.done && x.durationSec === null && x.distKm === null);
+    if (!set) {
+      set = newSet();
+      en.sets.push(set);
+    }
+    set.durationSec = seconds;
+    set.done = true;
+    set.doneAt = now;
+  });
+  return { draft: autoSelect(next), seconds, rounds, entry: logged ? entry : null };
+}
