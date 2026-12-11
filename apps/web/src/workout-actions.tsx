@@ -18,6 +18,7 @@ import {
   type DraftEntry,
   type DraftSet,
   goalReps,
+  minutesText,
   workSets,
 } from "@trainio/core/draft";
 import { kmhValid } from "@trainio/core/analytics";
@@ -45,7 +46,7 @@ import { toast } from "./toast.tsx";
 import { goTab, language, motionFull, relDays, replay, t } from "./ui.tsx";
 import { contextOf } from "./workout-context.ts";
 
-export { goalReps, workSets };
+export { goalReps, minutesText, workSets };
 
 export const save = (next: Draft | null) => flushSync(() => workoutDraft.set(next));
 
@@ -106,8 +107,6 @@ export function cardioSum(f: Format, en: DraftEntry, info: Cardio) {
 }
 
 /** A duration for the minutes field: whole minutes as "30", else "30:15". */
-export const minutesText = (seconds: number | null) =>
-  seconds === null ? "" : seconds % 60 ? formatClock(seconds) : String(Math.round(seconds / 60));
 
 export async function startCardio(model: Model) {
   const uses = new Map<string, { count: number; day: number }>();

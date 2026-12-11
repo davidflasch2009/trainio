@@ -35,6 +35,8 @@ import {
   startDraft,
   stepValue,
   type DraftContext,
+  cardioValue,
+  minutesText,
 } from "./draft.ts";
 import { kindOf, seedExercises } from "./exercises.ts";
 import { settingsOf } from "./settings.ts";
@@ -446,4 +448,14 @@ test("the plate calculator opens on the first open weighted set with the weight 
   expect(plateWeight(d, ctx, 0, 0)).toEqual({ kg: 70, from: "set" });
   const fresh = startDraft({ template, planId: null }, context(), null);
   expect(plateWeight(fresh, context(), 0, 0)).toEqual({ kg: null, from: null });
+});
+
+test("a cardio section reads minutes or mm:ss and shows whole minutes plainly", () => {
+  expect(cardioValue("durationSec", "30")).toBe(1800);
+  expect(cardioValue("durationSec", "12:30")).toBe(750);
+  expect(cardioValue("distKm", "3,2")).toBe(3.2);
+  expect(cardioValue("distKm", "-1")).toBeNull();
+  expect(minutesText(1800)).toBe("30");
+  expect(minutesText(750)).toBe("12:30");
+  expect(minutesText(null)).toBe("");
 });
