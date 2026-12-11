@@ -29,6 +29,29 @@
     <link rel="stylesheet" href="css/heart-keypad.css" />
   </head>
   <body>
+    <div id="sky" aria-hidden="true">
+      <div class="sky-grad"></div>
+      <div class="sky-glow"></div>
+      <div class="sky-stars">
+        <i></i><i></i><i></i><b class="sky-shoot"></b><b class="sky-shoot two"></b>
+      </div>
+      <svg class="sky-moon" viewBox="-22 -22 44 44">
+        <circle class="dark" r="18" />
+        <path class="lit" />
+      </svg>
+      <div class="sky-sun"></div>
+      <div class="sky-clouds"><i></i><i></i><i></i></div>
+      <svg class="sky-hills" viewBox="0 0 1200 300" preserveAspectRatio="none">
+        <path
+          class="far"
+          d="M0 300V170C60 160 110 120 170 112S260 140 320 128 420 70 500 78 600 132 680 126 780 88 860 96 980 140 1050 130 1150 104 1200 112V300Z"
+        />
+        <path
+          class="near"
+          d="M0 300V226C80 214 150 196 240 200S400 236 500 228 650 190 760 194 900 230 1000 222 1130 196 1200 204V300Z"
+        />
+      </svg>
+    </div>
     <div id="root" style="display: contents"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

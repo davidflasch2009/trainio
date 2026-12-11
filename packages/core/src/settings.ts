@@ -33,8 +33,12 @@ export const schemeOf = (theme: Theme, systemDark: boolean, hour: number) =>
 
 export type Settings = ReturnType<typeof settingsOf>;
 
-/** The designs the web app renders; the others (glass, plakat, sky) show as the default for now. */
-export const designs = ["gymlog", "pure", "fokus", "schlicht"] as const;
+export const designs = ["gymlog", "glass", "pure", "plakat", "fokus", "schlicht", "sky"] as const;
+/** Designs whose tab bar floats unless the user picks one. */
+const floating = new Set<string>(["glass", "sky"]);
+/** Liquid Glass's wallpapers and how much its glass blurs. */
+export const walls = ["aurora", "ocean", "sunset", "forest", "graphite", "accent"] as const;
+export const glassBlurs = { off: "0px", light: "12px", normal: "22px", strong: "36px" } as const;
 export const appIcons = ["1", "2", "3", "4", "5", "6"] as const;
 
 export const settingsOf = (fields: JsonObject | undefined) => {
@@ -111,6 +115,8 @@ export const settingsOf = (fields: JsonObject | undefined) => {
     navStyle: oneOf(["auto", "classic", "floating"] as const, f.navStyle, "auto"),
     navLabels: f.navLabels !== false,
     design: oneOf(designs, f.design, "gymlog"),
+    wall: oneOf(walls, f.wall, "aurora"),
+    glassBlur: oneOf(["off", "light", "normal", "strong"] as const, f.glassBlur, "normal"),
     appIcon: oneOf(appIcons, typeof f.appIcon === "number" ? String(f.appIcon) : f.appIcon, "1"),
   };
 };
@@ -192,14 +198,17 @@ export const feature = (fields: JsonObject, key: string) => {
   return typeof v === "boolean" ? v : settingDefaults[key] !== false;
 };
 
-export const lookAttributes = (s: Settings) => ({
+/** The attributes on <html> that select the look; Tag & Nacht adds the sky's phase. */
+export const lookAttributes = (s: Settings, phase: string | null = null) => ({
   "data-design": s.design,
+  "data-phase": s.design === "sky" ? phase : null,
   "data-radius": s.radius === "auto" ? null : s.radius,
   "data-font": s.font === "auto" ? null : s.font,
   "data-text": s.textSize === "m" ? null : s.textSize,
   "data-density": s.density === "normal" ? null : s.density,
   "data-contrast": s.contrast ? "high" : null,
-  "data-nav": s.navStyle === "auto" ? "classic" : s.navStyle,
+  "data-nav": s.navStyle !== "auto" ? s.navStyle : floating.has(s.design) ? "floating" : "classic",
   "data-navlabels": s.navLabels ? null : "off",
   "data-motion": s.motion === "full" ? null : s.motion,
+  "data-wall": s.design === "glass" ? s.wall : null,
 });

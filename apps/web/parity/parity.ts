@@ -940,7 +940,11 @@ const settle = (page: Page) =>
     const calm = async (last: string, quiet: number): Promise<void> => {
       if (quiet >= 4) return;
       await Promise.all([
-        ...document.getAnimations().map((a) => a.finished.catch(() => {})),
+        // Tag & Nacht's twinkling stars and drifting clouds never end; the shot stills them.
+        ...document
+          .getAnimations()
+          .filter((a) => a.effect?.getTiming().iterations !== Number.POSITIVE_INFINITY)
+          .map((a) => a.finished.catch(() => {})),
         ...[...document.images].map((image) => image.decode().catch(() => {})),
       ]);
       await new Promise((r) => setTimeout(r, 150));
@@ -980,6 +984,10 @@ async function open(
   }, storage);
   const page = await context.newPage();
   await page.clock.install({ time: now });
+  // Tag & Nacht paints the sky from the time of day, at moments the two apps choose differently:
+  // the clock stands still, so both paint the same sky (charts then stay on their first frame).
+  if (Object.values(storage).some((v) => v.includes('"design":"sky"')))
+    await page.clock.setFixedTime(now);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(base);
@@ -1112,7 +1120,15 @@ const keep = Boolean(process.env.KEEP);
 const only = process.env.ONLY?.split(",");
 const chosen = steps.filter((step) => !only || only.includes(step.name));
 // DESIGNS=pure,fokus limits the designs; the default one keeps the plain theme labels.
-const designs = process.env.DESIGNS?.split(",") ?? ["gymlog", "pure", "fokus", "schlicht"];
+const designs = process.env.DESIGNS?.split(",") ?? [
+  "gymlog",
+  "glass",
+  "pure",
+  "plakat",
+  "fokus",
+  "schlicht",
+  "sky",
+];
 const looks = designs.flatMap((design) =>
   (["dark", "light"] as const).map((theme) => ({
     design,

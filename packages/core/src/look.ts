@@ -9,6 +9,14 @@ export const designSurfaces: Record<string, { dark: string; light: string }> = {
   sky: { dark: "#121a30", light: "#f2f8fe" },
 };
 
+/** Tag & Nacht's card colour per phase, for the contrast of a chosen accent. */
+export const skySurfaces = {
+  dawn: "#f6eff4",
+  day: "#f2f8fe",
+  dusk: "#2e1b31",
+  night: "#121a30",
+} as const;
+
 /** The preset accent colours. */
 export const accents = [
   ["#39ff88", "Neon"],
@@ -28,7 +36,7 @@ export const accents = [
 export const validHex = (h: unknown): h is string =>
   typeof h === "string" && /^#[0-9a-f]{6}$/i.test(h);
 
-const rgb = (h: string) => {
+export const rgb = (h: string) => {
   const n = Number.parseInt(h.replace("#", "").slice(0, 6), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255] as const;
 };
@@ -53,7 +61,7 @@ export const contrast = (a: string, b: string) => {
   const y = luminance(b);
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 };
-const mix = (a: string, b: string, t: number) => {
+export const mix = (a: string, b: string, t: number) => {
   const A = rgb(a);
   const B = rgb(b);
   return hex(A.map((v, i) => v + ((B[i] ?? 0) - v) * t));
