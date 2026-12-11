@@ -2282,7 +2282,6 @@ const en = {
   "auth.notLinked": "Not linked",
   "auth.link": "Link",
   "auth.unlink": "Unlink",
-  "mobile.cardioSoon": "Cardio entries come to the app soon – until then log them in the web app.",
   "mobile.signInSetup": "Sign-in on the phone is not set up yet – your data stays on this device.",
 };
 
@@ -4588,8 +4587,6 @@ const de: Record<Key, Message> = {
   "auth.notLinked": "Nicht verknüpft",
   "auth.link": "Verknüpfen",
   "auth.unlink": "Trennen",
-  "mobile.cardioSoon":
-    "Cardio-Einträge kommen bald in die App – bis dahin in der Web-App eintragen.",
   "mobile.signInSetup":
     "Die Anmeldung auf dem Handy ist noch nicht eingerichtet – deine Daten bleiben auf diesem Gerät.",
 };

@@ -1,5 +1,5 @@
 import { kmhValid, type Session, type StrengthSession } from "./analytics.ts";
-import { isoDate } from "./dates.ts";
+import { formatClock, isoDate, parseDuration } from "./dates.ts";
 import { isUnilateral, kindOf, type Exercise, type ExerciseKind } from "./exercises.ts";
 import {
   efforts,
@@ -88,6 +88,16 @@ const edit = (draft: Draft, change: (d: Draft) => void): Draft => {
 };
 
 const setUid = () => Math.random().toString(36).slice(2, 10);
+
+/** A cardio section's typed value: minutes or mm:ss for the duration, a non-negative distance. */
+export const cardioValue = (field: "durationSec" | "distKm" | "level", input: string) => {
+  if (field === "durationSec") return parseDuration(input);
+  const v = parseNumber(input);
+  return v === null || (field === "distKm" && v < 0) ? null : v;
+};
+/** A duration as typed: whole minutes, else mm:ss. */
+export const minutesText = (seconds: number | null) =>
+  seconds === null ? "" : seconds % 60 ? formatClock(seconds) : String(Math.round(seconds / 60));
 
 /** The sets that count: the warm-ups left out. */
 export const workSets = (en: DraftEntry) => en.sets.filter((s) => !s.warmup);

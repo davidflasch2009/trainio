@@ -1,5 +1,6 @@
-import { formatClock, parseDuration } from "@trainio/core/dates";
+import { formatClock } from "@trainio/core/dates";
 import {
+  cardioValue,
   cardioTotals,
   fillable,
   hintsFor,
@@ -943,11 +944,6 @@ export function CardioCard({
   );
 }
 
-const cardioValue = (field: "durationSec" | "distKm" | "level", text: string) => {
-  if (field === "durationSec") return parseDuration(text);
-  const v = parseNumber(text);
-  return v === null || (field === "distKm" && v < 0) ? null : v;
-};
 const cardioCanonical = (field: "durationSec" | "distKm" | "level", text: string) => {
   const v = cardioValue(field, text);
   return field === "durationSec"
