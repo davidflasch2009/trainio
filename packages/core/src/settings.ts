@@ -113,19 +113,81 @@ export const settingsOf = (fields: JsonObject | undefined) => {
   };
 };
 
-/** Flags legacy starts with off; every other flag is on until switched off. */
-const offByDefault = new Set([
-  "f_bodyFat",
-  "f_measures",
-  "f_photos",
-  "toast_confirm",
-  "prefillText",
-  "simpleRPE",
-  "contrast",
-]);
+/** Legacy's defaults for the stored settings: what a control shows and a flag means while unset. */
+export const settingDefaults: JsonObject = {
+  unit: "kg",
+  theme: "dark",
+  weekStart: "monday",
+  defaultRestSec: 120,
+  weightSteps: 2.5,
+  notifyRestDone: true,
+  activePlanId: "",
+  weeklyGoal: 4,
+  sex: "m",
+  birthYear: null,
+  hrMax: null,
+  rhrMode: "tap",
+  sound: true,
+  wakeLock: true,
+  appIcon: "1",
+  defSets: 3,
+  defReps: "8-12",
+  carryNext: true,
+  finishConfirm: "always",
+  e1rmFormula: "epley",
+  progPeriod: "last",
+  restWarmSec: 60,
+  restDropSec: "normal",
+  restWarnSec: 0,
+  restSound: "beep",
+  homeTiles: ["streak", "volume", "workouts", "next"],
+  homeLiftEx: "",
+  homeHeart: true,
+  toastsEnabled: true,
+  toast_confirm: false,
+  toast_workout: true,
+  toast_pr: true,
+  toast_sync: true,
+  toast_update: true,
+  prefillText: false,
+  displayName: "",
+  barKg: 20,
+  f_bodyFat: false,
+  f_measures: false,
+  f_photos: false,
+  warmupBar: true,
+  design: "gymlog",
+  accent: "",
+  wall: "aurora",
+  glassBlur: "normal",
+  radius: "auto",
+  font: "auto",
+  textSize: "m",
+  density: "normal",
+  contrast: false,
+  navStyle: "auto",
+  navLabels: true,
+  startTab: "last",
+  motion: "full",
+  haptics: true,
+  confetti: true,
+  homeStats: true,
+  homeRecent: 3,
+  woCollapse: true,
+  simpleRPE: false,
+  woView: "list",
+  woPrev: true,
+  numpad: true,
+  autoRest: true,
+  autoScroll: true,
+};
+/** A stored setting, else its default. */
+export const settingValue = (fields: JsonObject, key: string) =>
+  fields[key] ?? settingDefaults[key] ?? null;
+/** A flag: on until switched off, unless legacy starts it off. */
 export const feature = (fields: JsonObject, key: string) => {
   const v = fields[key];
-  return typeof v === "boolean" ? v : !offByDefault.has(key);
+  return typeof v === "boolean" ? v : settingDefaults[key] !== false;
 };
 
 export const lookAttributes = (s: Settings) => ({
