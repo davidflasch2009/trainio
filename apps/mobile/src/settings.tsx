@@ -1,3 +1,4 @@
+import { Segments } from "./ui.tsx";
 import { feature, settingValue } from "@trainio/core/settings";
 import { parseNumber } from "@trainio/core/units";
 import { useState, type ReactNode } from "react";
@@ -80,39 +81,13 @@ export function Row({
 
 /** A segmented control saving `k`. */
 export function Seg({ k, opts }: { k: string; opts: Options }) {
-  const c = usePalette();
   const cur = useSetting(k);
   return (
-    <View
-      style={{
-        flexDirection: "row",
-        backgroundColor: c.surface2,
-        borderRadius: radius,
-        padding: 3,
-      }}
-    >
-      {opts.map(([v, label]) => {
-        const on = cur === String(v);
-        return (
-          <Pressable
-            key={String(v)}
-            onPress={() => void saveSettings({ [k]: v })}
-            style={{
-              flex: 1,
-              alignItems: "center",
-              paddingVertical: 7,
-              paddingHorizontal: 8,
-              borderRadius: radius - 2,
-              backgroundColor: on ? c.surface : "transparent",
-            }}
-          >
-            <Text style={{ color: on ? c.text : c.textDim, fontWeight: "600", fontSize: 13 }}>
-              {label}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
+    <Segments
+      options={opts}
+      value={opts.find(([v]) => String(v) === cur)?.[0]}
+      onSelect={(v) => void saveSettings({ [k]: v })}
+    />
   );
 }
 

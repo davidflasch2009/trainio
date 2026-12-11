@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import {
   exerciseMatches,
   regionOf,
@@ -144,7 +145,9 @@ export default function Exercises() {
           </View>
         }
         renderItem={({ item: e }) => (
-          <View
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push({ pathname: "/exercise/[id]", params: { id: e.id } })}
             style={{
               flexDirection: "row",
               alignItems: "center",
@@ -167,7 +170,8 @@ export default function Exercises() {
                 {`${e.muscleGroups.map((m) => muscleLabel(t, m)).join(", ") || "–"} · ${equipmentLabel(t, e.equipment)}`}
               </Text>
             </View>
-          </View>
+            <Icon name="chevR" size={16} color={c.textFaint} />
+          </Pressable>
         )}
       />
     </View>
