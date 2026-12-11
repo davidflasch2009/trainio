@@ -1,6 +1,6 @@
 import { streak, weekVolume } from "@trainio/core/analytics";
 import { dayNumber, isoDate, weekday, weekStartOf } from "@trainio/core/dates";
-import { formatter, type Format } from "@trainio/core/format";
+import { formatter } from "@trainio/core/format";
 import type { IconName } from "@trainio/core/icons";
 import type { Model } from "@trainio/core/model";
 import { nextPlanDay } from "@trainio/core/templates";
@@ -13,6 +13,7 @@ import { language, t } from "../../src/i18n.ts";
 import { Icon } from "../../src/icon.tsx";
 import { useModel } from "../../src/store.ts";
 import { radius, usePalette, type Palette } from "../../src/theme.ts";
+import { Delta } from "../../src/ui.tsx";
 import { startWorkout } from "../../src/workouts.tsx";
 
 const weekdays = ["wd.0", "wd.1", "wd.2", "wd.3", "wd.4", "wd.5", "wd.6"] as const;
@@ -82,33 +83,6 @@ function Tile({
       </View>
       {children}
     </Pressable>
-  );
-}
-
-function Delta({
-  current,
-  previous,
-  f,
-  c,
-}: {
-  current: number;
-  previous: number;
-  f: Format;
-  c: Palette;
-}) {
-  if (!previous) return null;
-  const d = (current - previous) / Math.abs(previous);
-  const flat = Math.abs(d) < 0.005;
-  return (
-    <Text
-      style={{
-        color: flat ? c.textDim : d > 0 ? c.success : c.danger,
-        fontSize: 12,
-        fontWeight: "600",
-      }}
-    >
-      {flat ? `${f.number(d * 100, 0)} %` : `${d > 0 ? "↑ +" : "↓ "}${f.number(d * 100, 0)} %`}
-    </Text>
   );
 }
 

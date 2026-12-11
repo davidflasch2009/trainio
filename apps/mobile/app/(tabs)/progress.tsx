@@ -1,6 +1,233 @@
-import { t } from "../../src/i18n.ts";
-import { Soon } from "../../src/soon.tsx";
+import { streak } from "@trainio/core/analytics";
+import { dayNumber, isoDate, weekStartOf } from "@trainio/core/dates";
+import { formatter } from "@trainio/core/format";
+import { statsBetween } from "@trainio/core/progress";
+import type { ReactNode } from "react";
+import { ScrollView, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useMinute } from "../../src/draft.ts";
+import { language, t } from "../../src/i18n.ts";
+import { useModel } from "../../src/store.ts";
+import { Delta } from "../../src/ui.tsx";
+import { radius, usePalette, type Palette } from "../../src/theme.ts";
 
-export default function Screen() {
-  return <Soon title={t("tab.progress")} />;
+const mean = (list: readonly number[]) =>
+  list.length ? list.reduce((a, b) => a + b, 0) / list.length : 0;
+const monthName = (d: Date) => d.toLocaleDateString(language, { month: "long" });
+const monthKey = (d: Date) => isoDate(d).slice(0, 7);
+
+function Card({ title, c, children }: { title: string; c: Palette; children: ReactNode }) {
+  return (
+    <View
+      style={{
+        backgroundColor: c.surface,
+        borderColor: c.border,
+        borderWidth: 1,
+        borderRadius: radius,
+        padding: 14,
+        gap: 8,
+      }}
+    >
+      <Text style={{ color: c.textDim, fontSize: 13, fontWeight: "600" }}>{title}</Text>
+      {children}
+    </View>
+  );
+}
+
+function Big({ value, small, c }: { value: string | number; small: string; c: Palette }) {
+  return (
+    <Text style={{ color: c.text, fontSize: 30, fontWeight: "700" }}>
+      {`${value} `}
+      <Text style={{ color: c.textDim, fontSize: 13, fontWeight: "600" }}>{small}</Text>
+    </Text>
+  );
+}
+
+type Row = [label: string, now: string, before: string, delta: ReactNode];
+
+function Compare({ head, rows, c }: { head: [string, string]; rows: Row[]; c: Palette }) {
+  const cell = { width: 84, textAlign: "right" } as const;
+  return (
+    <View style={{ gap: 6 }}>
+      <View style={{ flexDirection: "row" }}>
+        <View style={{ flex: 1 }} />
+        <Text style={{ ...cell, color: c.textDim, fontSize: 12, fontWeight: "600" }}>
+          {head[0]}
+        </Text>
+        <Text style={{ ...cell, color: c.textDim, fontSize: 12, fontWeight: "600" }}>
+          {head[1]}
+        </Text>
+        <View style={{ width: 64 }} />
+      </View>
+      {rows.map(([label, now, before, delta]) => (
+        <View key={label} style={{ flexDirection: "row", alignItems: "center" }}>
+          <Text style={{ flex: 1, color: c.text, fontSize: 14 }}>{label}</Text>
+          <Text style={{ ...cell, color: c.text, fontSize: 14, fontWeight: "700" }}>{now}</Text>
+          <Text style={{ ...cell, color: c.textDim, fontSize: 14 }}>{before}</Text>
+          <View style={{ width: 64, alignItems: "flex-end" }}>{delta}</View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** Fortschritt: the overview, as the web app's first sub-tab. */
+export default function Progress() {
+  const c = usePalette();
+  const insets = useSafeAreaInsets();
+  const model = useModel();
+  const minute = useMinute();
+  const { index, settings } = model;
+  const f = formatter(language, settings.unit);
+  const now = new Date(minute);
+  const today = dayNumber(isoDate(now));
+  const run = streak(index.rows, today, settings.weekStart);
+  const week = weekStartOf(today, settings.weekStart);
+  const end = index.rows.some((r) => r.day === today) ? today : today - 1;
+  const wkNow = statsBetween(index, week, end);
+  const wkPrev = statsBetween(index, week - 7, week - 7 + (end - week));
+  const ms = dayNumber(isoDate(new Date(now.getFullYear(), now.getMonth(), 1)));
+  const pm = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const pms = dayNumber(isoDate(pm));
+  const moNow = statsBetween(index, ms, end);
+  const moPrev = statsBetween(index, pms, Math.min(ms - 1, pms + (end - ms)));
+  const bwAvg = (a: number, b: number) => {
+    const v = model.bodyWeights.filter((p) => p.day >= a && p.day <= b);
+    return v.length ? mean(v.map((p) => p.kg)) : null;
+  };
+  const bwNow = bwAvg(ms, today);
+  const bwPrev = bwAvg(pms, ms - 1);
+  const plus = (d: number) => `${d > 0 ? "+" : ""}${f.number(d, 0)}`;
+  const compare = (a: typeof wkNow, b: typeof wkNow): Row[] => [
+    [
+      t("pg.workouts"),
+      f.number(a.workouts, 0),
+      f.number(b.workouts, 0),
+      <Delta key="d" current={a.workouts} previous={b.workouts} f={f} c={c} text={plus} />,
+    ],
+    [
+      t("pg.sets"),
+      f.number(a.sets, 0),
+      f.number(b.sets, 0),
+      <Delta key="d" current={a.sets} previous={b.sets} f={f} c={c} />,
+    ],
+    [
+      t("pg.volume"),
+      f.volume(a.volume),
+      f.volume(b.volume),
+      <Delta key="d" current={a.volume} previous={b.volume} f={f} c={c} />,
+    ],
+    [
+      t("pg.prs"),
+      f.number(a.prs, 0),
+      f.number(b.prs, 0),
+      <Delta key="d" current={a.prs} previous={b.prs} f={f} c={c} text={plus} />,
+    ],
+  ];
+  const weeks12 = Array.from({ length: 12 }, (_, i) => week - (11 - i) * 7);
+  const counts = weeks12.map((w) => index.rows.filter((r) => r.day >= w && r.day < w + 7).length);
+  const maxW = Math.max(1, ...counts);
+  const trainingDays = (key: string) =>
+    new Set(index.rows.filter((r) => r.date.startsWith(key) && !r.cardioOnly).map((r) => r.date))
+      .size;
+  const curMonth = trainingDays(monthKey(now));
+  const avg6 = mean(
+    Array.from({ length: 6 }, (_, i) =>
+      trainingDays(monthKey(new Date(now.getFullYear(), now.getMonth() - 1 - i, 1))),
+    ),
+  );
+  const monthDays = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const expected = avg6 * (Math.max(0, end - ms + 1) / monthDays);
+  return (
+    <ScrollView
+      style={{ flex: 1, backgroundColor: c.bg }}
+      contentContainerStyle={{ gap: 12, padding: 16, paddingTop: insets.top + 16 }}
+    >
+      <Text style={{ color: c.text, fontSize: 28, fontWeight: "700" }}>{t("pg.title")}</Text>
+      {index.rows.length ? (
+        <>
+          <Card title={t("pg.streak")} c={c}>
+            <Big value={run.current} small={t("pg.weeksInRow", { count: run.current })} c={c} />
+            <Text style={{ color: c.textDim, fontSize: 13 }}>
+              {t("pg.longest", { n: run.best })}
+            </Text>
+          </Card>
+          <Card title={t("pg.workoutsTotal")} c={c}>
+            <Big
+              value={index.rows.length}
+              small={t("pg.perWeek", { n: f.number(mean(counts.slice(0, 11)), 1) })}
+              c={c}
+            />
+            <View
+              accessibilityLabel={t("pg.minibarsAria")}
+              style={{ flexDirection: "row", alignItems: "flex-end", gap: 4, height: 44 }}
+            >
+              {counts.map((n, i) => (
+                <View
+                  key={weeks12[i]}
+                  style={{
+                    flex: 1,
+                    height: `${Math.max(4, (n / maxW) * 100)}%`,
+                    borderRadius: 3,
+                    backgroundColor: n ? c.accent : c.surface3,
+                    opacity: i === 11 ? 0.55 : 1,
+                  }}
+                />
+              ))}
+            </View>
+          </Card>
+          <Card title={t("pg.weekCompare")} c={c}>
+            <Compare
+              head={[t("pg.thisWeek"), t("pg.lastWeek")]}
+              rows={compare(wkNow, wkPrev)}
+              c={c}
+            />
+          </Card>
+          <Card title={t("pg.daysIn", { month: monthName(now) })} c={c}>
+            <View style={{ flexDirection: "row", alignItems: "baseline", gap: 8 }}>
+              <Big value={curMonth} small={t("pg.perMonth", { n: f.number(avg6, 1) })} c={c} />
+              {now.getDate() >= 3 ? (
+                <Delta current={curMonth} previous={expected} f={f} c={c} />
+              ) : null}
+            </View>
+          </Card>
+          <Card title={t("pg.monthReview")} c={c}>
+            <Compare
+              head={[monthName(now), monthName(pm)]}
+              c={c}
+              rows={[
+                ...compare(moNow, moPrev),
+                ...(bwNow || bwPrev
+                  ? [
+                      [
+                        t("pg.avgWeight"),
+                        bwNow ? f.weight(bwNow) : "–",
+                        bwPrev ? f.weight(bwPrev) : "–",
+                        bwNow && bwPrev ? (
+                          <Delta
+                            key="d"
+                            current={bwNow}
+                            previous={bwPrev}
+                            f={f}
+                            c={c}
+                            text={(d) => `${d > 0 ? "+" : ""}${f.weight(d)}`}
+                            neutral
+                          />
+                        ) : (
+                          ""
+                        ),
+                      ] satisfies Row,
+                    ]
+                  : []),
+              ]}
+            />
+          </Card>
+        </>
+      ) : (
+        <Card title={t("pg.emptyTitle")} c={c}>
+          <Text style={{ color: c.textDim }}>{t("pg.emptyText")}</Text>
+        </Card>
+      )}
+    </ScrollView>
+  );
 }
