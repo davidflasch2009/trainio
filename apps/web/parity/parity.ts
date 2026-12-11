@@ -606,6 +606,7 @@ const steps: Step[] = [
   },
   {
     name: "cardio-menu",
+    fresh: true,
     go: async (page) => {
       await page.locator('[data-act="startSheet"]').click();
       await page.locator('.modal-wrap.open [data-k="cardio"]').click();
