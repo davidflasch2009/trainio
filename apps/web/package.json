@@ -10,6 +10,7 @@
   "dependencies": {
     "@trainio/core": "workspace:*",
     "chart.js": "4.4.4",
+    "firebase": "13.4.0",
     "react": "catalog:",
     "react-dom": "catalog:"
   },
