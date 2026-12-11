@@ -1,5 +1,15 @@
 import { expect, test } from "vite-plus/test";
 import {
+  ageOf,
+  bpmOf,
+  cardioItems,
+  effortOfPulse,
+  heartPlanOf,
+  planWeek,
+  restingNow,
+  vo2Class,
+  vo2Estimate,
+  zonesOf,
   hiitConfigOf,
   hiitRounds,
   hiitState,
@@ -47,4 +57,95 @@ test("the interval timer walks warm-up, rounds and cool-down, without a rest aft
   expect(hiitState(paused, 500_000)).toMatchObject({ elapsed: 60, cur: { key: "work" } });
   expect(hiitConfigOf(null).work).toBe(240);
   expect([240, 30, 90].map(intervalLength)).toEqual(["4 min", "30 s", "1:30 min"]);
+});
+
+test("resting pulse now, zones, VO2max and its class", () => {
+  expect(ageOf({ birthYear: "1996" }, 2026)).toBe(30);
+  expect(ageOf({ birthYear: 1800 }, 2026)).toBeNull();
+  const rates = [
+    { day: 10, bpm: 60 },
+    { day: 14, bpm: 56 },
+  ];
+  expect(restingNow(rates, 14)).toEqual({ last: { day: 14, bpm: 56 }, base: 58, today: true });
+  expect(restingNow([], 14)).toBeNull();
+  expect(zonesOf(190, 60)).toEqual([
+    { i: 1, lo: 125, hi: 138 },
+    { i: 2, lo: 138, hi: 151 },
+    { i: 3, lo: 151, hi: 164 },
+    { i: 4, lo: 164, hi: 177 },
+    { i: 5, lo: 177, hi: 190 },
+  ]);
+  const bounds = zonesOf(190, 60).map((z) => z.hi);
+  expect([130, 155, 170, null].map((bpm) => effortOfPulse(bpm, bounds))).toEqual([
+    "easy",
+    "mod",
+    "hard",
+    null,
+  ]);
+  expect(vo2Estimate(190, 58)).toBe(50.1);
+  // a 30-year-old man with 50 is "good" (4 of 0–6), a woman "excellent"
+  expect(vo2Class(50, 30, "m")).toBe(4);
+  expect(vo2Class(50, 30, "f")).toBe(6);
+  expect(vo2Class(50, null, "m")).toBeNull();
+});
+
+const done = (durationSec: number) => ({ done: true, warmup: false, durationSec });
+
+test("the heart plan week counts sessions, hard ones and easy minutes; taps give the pulse", () => {
+  expect(heartPlanOf({})).toBeNull();
+  expect(heartPlanOf({ heartPlan: { sessions: 4 } })).toEqual({
+    sessions: 4,
+    hard: 1,
+    z2: 90,
+    rhrGoal: null,
+    vo2Goal: null,
+  });
+  const items = cardioItems(
+    [
+      {
+        id: "a",
+        date: "d5",
+        entries: [
+          {
+            exerciseId: "run",
+            effort: "easy",
+            hr: null,
+            sets: [done(1200), { done: false, warmup: false, durationSec: 600 }],
+          },
+        ],
+      },
+      {
+        id: "b",
+        date: "d6",
+        entries: [
+          { exerciseId: "bike", effort: null, hr: 175, sets: [done(300)] },
+          { exerciseId: "bench", effort: null, hr: null, sets: [done(60)] },
+        ],
+      },
+      {
+        id: "c",
+        date: "d6",
+        entries: [{ exerciseId: "row", effort: null, hr: null, sets: [done(420)] }],
+      },
+      {
+        id: "old",
+        date: "d1",
+        entries: [{ exerciseId: "run", effort: "hard", hr: null, sets: [done(900)] }],
+      },
+    ],
+    5,
+    11,
+    (id) => id !== "bench",
+    zonesOf(190, 60).map((z) => z.hi),
+    (date) => Number(date.slice(1)),
+  );
+  expect(items.map((i) => [i.workoutId, i.seconds, i.effort])).toEqual([
+    ["a", 1200, "easy"],
+    ["b", 300, "hard"],
+    ["c", 420, "none"],
+  ]);
+  // a short hard session counts, a short easy one does not
+  expect(planWeek(items)).toEqual({ sessions: 2, hard: 1, z2: 20 });
+  expect(bpmOf([0, 1000, 2000, 3000, 4000, 4500, 5000])?.bpm).toBe(60);
+  expect(bpmOf([0, 1000, 2000])).toBeNull();
 });
