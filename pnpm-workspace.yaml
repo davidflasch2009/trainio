@@ -11,7 +11,9 @@ catalog:
   vite-plus: 1.8.0
 
 allowBuilds:
+  "@firebase/util": false
   core-js: false
   esbuild: true
+  protobufjs: false
 
 strictPeerDependencies: true
