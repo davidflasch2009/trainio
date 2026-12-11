@@ -4,6 +4,7 @@ import { plannedDays } from "@trainio/core/templates";
 import { fromUnit, toUnit } from "@trainio/core/units";
 import { ScrollView, Text } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { AccountSection } from "../../src/account.tsx";
 import { t } from "../../src/i18n.ts";
 import { Choice, NumberSetting, Row, Section, Seg, Toggle } from "../../src/settings.tsx";
 import { saveSettings, useModel } from "../../src/store.ts";
@@ -26,6 +27,7 @@ export default function More() {
       keyboardShouldPersistTaps="handled"
     >
       <Text style={{ color: c.text, fontSize: 28, fontWeight: "700" }}>{t("tab.more")}</Text>
+      <AccountSection />
       <Section head={t("more.planWeek")}>
         <Row title={t("more.activePlan")} sub={t("more.activePlanSub")}>
           <Choice

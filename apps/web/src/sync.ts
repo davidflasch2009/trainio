@@ -1,7 +1,6 @@
 import { app } from "@trainio/core/app";
-import type { Collection } from "@trainio/core/docs";
-import { fromFirestore, toFirestore } from "@trainio/core/firestore";
-import { createSync, type Remote } from "@trainio/core/sync-engine";
+import { createSync } from "@trainio/core/sync-engine";
+import { firestoreRemote } from "@trainio/firebase/remote";
 import { FirebaseError, initializeApp } from "firebase/app";
 import {
   getAuth,
@@ -22,17 +21,9 @@ import {
   type User,
 } from "firebase/auth";
 import {
-  collection,
-  doc,
-  getDocsFromServer,
   initializeFirestore,
-  limit,
-  onSnapshot,
   persistentLocalCache,
   persistentMultipleTabManager,
-  query,
-  Timestamp,
-  writeBatch,
 } from "firebase/firestore";
 import { actionMenu, confirmDialog } from "./dialogs.tsx";
 import { apply } from "./imports.tsx";
@@ -77,8 +68,6 @@ const auth = getAuth(firebase);
 const db = initializeFirestore(firebase, {
   localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
 });
-const ref = (uid: string, c: Collection) => collection(db, "users", uid, c);
-const millisOf = (v: unknown) => (v instanceof Timestamp ? v.toMillis() : null);
 
 const codeOf = (e: unknown) =>
   typeof e === "object" && e !== null && "code" in e && typeof e.code === "string" ? e.code : "";
@@ -99,48 +88,10 @@ function syncError(e: unknown) {
 
 /* ---------- Firestore ---------- */
 
-const remote: Remote = {
-  isEmpty: async (user) => {
-    const snaps = await Promise.all(
-      (["exercises", "plans", "workouts"] as const).map((c) =>
-        getDocsFromServer(query(ref(user, c), limit(1))),
-      ),
-    );
-    return snaps.every((x) => x.empty);
-  },
-  write: (user, ops) => {
-    const batch = writeBatch(db);
-    for (const { collection: c, id, fields } of ops) {
-      const target = doc(ref(user, c), id);
-      if (fields)
-        batch.set(
-          target,
-          toFirestore(fields, (ms) => Timestamp.fromMillis(ms)),
-        );
-      else batch.delete(target);
-    }
-    return batch.commit();
-  },
-  listen: (user, c, onSnap, onError) =>
-    onSnapshot(
-      ref(user, c),
-      (snap) =>
-        onSnap({
-          changes: snap.docChanges().map((change) => ({
-            id: change.doc.id,
-            fields: change.type === "removed" ? null : fromFirestore(change.doc.data(), millisOf),
-          })),
-          ids: snap.docs.map((d) => d.id),
-          fromCache: snap.metadata.fromCache,
-        }),
-      onError,
-    ),
-};
-
 const engine = createSync({
   store,
   state: syncState,
-  remote,
+  remote: firestoreRemote(db),
   hooks: {
     error: syncError,
     unreachable: (e) => {

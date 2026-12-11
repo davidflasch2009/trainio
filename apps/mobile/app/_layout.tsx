@@ -3,6 +3,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ready } from "../src/store.ts";
+import { startSync } from "../src/sync.ts";
 import { usePalette } from "../src/theme.ts";
 
 export const unstable_settings = { initialRouteName: "(tabs)" };
@@ -28,7 +29,10 @@ function Root() {
 export default function Layout() {
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
-    void ready.then(() => setLoaded(true));
+    void ready.then(() => {
+      setLoaded(true);
+      startSync();
+    });
   }, []);
   return <SafeAreaProvider>{loaded ? <Root /> : null}</SafeAreaProvider>;
 }
