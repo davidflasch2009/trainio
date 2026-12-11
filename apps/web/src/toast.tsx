@@ -23,6 +23,7 @@ const subscribe = (listener: () => void) => {
   return () => void listeners.delete(listener);
 };
 const drop = (id: number) => publish(items.filter((x) => x.id !== id));
+export const clearToasts = () => publish([]);
 
 const categoryOf = (kind: Kind, options: Options) => {
   if (options.cat) return options.cat;

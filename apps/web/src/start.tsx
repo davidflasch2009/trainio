@@ -38,30 +38,31 @@ const weekdays = [
   "weekday.6",
 ] as const;
 const weekdaysShort = ["wd.0", "wd.1", "wd.2", "wd.3", "wd.4", "wd.5", "wd.6"] as const;
-const tileFeatures: Record<string, string> = {
-  score: "f_score",
-  prs: "f_prs",
-  bw: "f_body",
-  rhr: "f_heart",
-  vo2: "f_heart",
-  heart: "f_heart",
+/** The start page tiles in legacy's order, with the feature each needs. */
+export const homeTiles = [
+  ["streak", ""],
+  ["volume", ""],
+  ["workouts", ""],
+  ["next", ""],
+  ["score", "f_score"],
+  ["sets", ""],
+  ["time", ""],
+  ["month", ""],
+  ["last", ""],
+  ["consistency", ""],
+  ["prs", "f_prs"],
+  ["lift", ""],
+  ["bw", "f_body"],
+  ["cardio", ""],
+  ["rhr", "f_heart"],
+  ["vo2", "f_heart"],
+  ["heart", "f_heart"],
+] as const;
+/** Is the tile there at all (its feature on)? */
+export const tileAvailable = (fields: Model["settingsFields"], k: string) => {
+  const tile = homeTiles.find(([key]) => key === k);
+  return tile !== undefined && (!tile[1] || feature(fields, tile[1]));
 };
-const tileKinds = [
-  "streak",
-  "volume",
-  "workouts",
-  "next",
-  "score",
-  "sets",
-  "time",
-  "cardio",
-  "month",
-  "last",
-  "consistency",
-  "prs",
-  "lift",
-  "bw",
-];
 const whenLabel = (n: { inDays: number; dow: number }) =>
   n.inDays === 0
     ? t("start.today")
@@ -665,9 +666,7 @@ export function Start({
   const rows = index.rows;
   const recentCount = settings.homeRecent;
   const recent = recentCount ? rows.slice(-recentCount).reverse() : [];
-  const shownTiles = settings.homeTiles.filter(
-    (k) => tileKinds.some((x) => x === k) && feature(settingsFields, tileFeatures[k] ?? ""),
-  );
+  const shownTiles = settings.homeTiles.filter((k) => tileAvailable(settingsFields, k));
 
   return (
     <>

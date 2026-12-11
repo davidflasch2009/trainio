@@ -2,6 +2,7 @@ import { app } from "@trainio/core/app";
 import { dayNumber, isoDate } from "@trainio/core/dates";
 import { formatter } from "@trainio/core/format";
 import { modelOf, type Model } from "@trainio/core/model";
+import { accentVars, designSurfaces, validHex } from "@trainio/core/look";
 import { feature, lookAttributes, schemeOf } from "@trainio/core/settings";
 import {
   StrictMode,
@@ -19,6 +20,7 @@ import { Training } from "./training.tsx";
 import { RestDock } from "./workout.tsx";
 import { useWakeLock } from "./feedback.ts";
 import { hiitTicker } from "./hiit.tsx";
+import { closeLibrary, closeMoreSub, More, reselectMore, useMore } from "./more.tsx";
 import { Progress } from "./progress.tsx";
 import { ready, store, tabs, uiState, workoutDraft, type Tab } from "./store.ts";
 import { DialogHost } from "./dialogs.tsx";
@@ -78,10 +80,27 @@ function applyLook(model: Model, systemLight: boolean, hour: number) {
     link.crossOrigin = "anonymous";
     document.head.append(link);
   }
+  const accent = model.settingsFields.accent;
+  const surface = designSurfaces[model.settings.design] ?? designSurfaces.gymlog;
+  root.style.cssText =
+    validHex(accent) && surface
+      ? Object.entries(accentVars(accent.toLowerCase(), scheme, surface[scheme]))
+          .map(([k, v]) => `${k}:${v};`)
+          .join("")
+      : "";
   const bg = getComputedStyle(root).getPropertyValue("--bg").trim();
   document
     .querySelector('meta[name="theme-color"]')
     ?.setAttribute("content", bg.startsWith("#") ? bg : scheme === "light" ? "#f3f5f8" : "#0b0d10");
+}
+
+/** The big page title of More has scrolled under the top bar: the bar shows it small. */
+function titleUnderTopbar() {
+  const bar = document.getElementById("topbar");
+  const big = document.querySelector(".tab.active .more-title");
+  return Boolean(
+    bar && big && big.getBoundingClientRect().bottom < bar.getBoundingClientRect().bottom - 4,
+  );
 }
 
 function App() {
@@ -90,7 +109,9 @@ function App() {
   const draft = useSyncExternalStore(workoutDraft.subscribe, workoutDraft.get);
   const systemLight = useSyncExternalStore(subscribeLight, () => light.matches);
   const now = useMinute();
+  const more = useMore();
   const [scrolled, setScrolled] = useState(false);
+  const [titleUnder, setTitleUnder] = useState(false);
   const model = modelOf(docs);
   const f = formatter(language, model.settings.unit);
   const today = dayNumber(isoDate(new Date(now)));
@@ -100,7 +121,11 @@ function App() {
       (k !== "exercises" || feature(model.settingsFields, "f_exercises")) &&
       (k !== "progress" || feature(model.settingsFields, "f_progress")),
   );
-  const tab = visible.includes(ui.tab) ? ui.tab : "start";
+  const peek = more.peek && ui.tab === "exercises";
+  const tab = visible.includes(ui.tab) || peek ? ui.tab : "start";
+  const navTab = peek ? "more" : tab;
+  const back = tab === "more" && more.sub ? closeMoreSub : peek ? closeLibrary : null;
+  const mini = tab === "more" && more.sub ? t(`more.g.${more.sub}`) : "";
   const full = motionFull(model.settings);
   useWakeLock(Boolean(draft && !draft.editing && model.settings.wakeLock));
   useEffect(hiitTicker, []);
@@ -126,12 +151,14 @@ function App() {
   const navButton = (k: Tab, cls: "nav-btn" | "side-btn") => (
     <button
       key={k}
-      className={`${cls} ${tab === k ? "active" : ""}`}
+      className={`${cls} ${navTab === k ? "active" : ""}`}
       data-act="go"
       data-tab={k}
       aria-label={cls === "nav-btn" ? t(`tab.${k}`) : undefined}
-      aria-current={cls === "nav-btn" && tab === k ? "page" : undefined}
-      onClick={() => goTab(k)}
+      aria-current={cls === "nav-btn" && navTab === k ? "page" : undefined}
+      onClick={() =>
+        k !== "more" ? goTab(k) : peek ? closeLibrary() : tab === "more" ? reselectMore() : goTab(k)
+      }
     >
       <Icon name={tabIcons[k]} />
       <span>{t(`tab.${k}`)}</span>
@@ -154,9 +181,30 @@ function App() {
         </aside>
         <div
           className="main-col"
-          onScroll={(event) => setScrolled(event.currentTarget.scrollTop > 4)}
+          onScroll={(event) => {
+            setScrolled(event.currentTarget.scrollTop > 4);
+            setTitleUnder(titleUnderTopbar());
+          }}
         >
-          <header className={`topbar empty${scrolled ? " scrolled" : ""}`} id="topbar" />
+          <header
+            className={`topbar${back ? "" : " empty"}${scrolled ? " scrolled" : ""}${mini && titleUnder ? " show-title" : ""}`}
+            id="topbar"
+          >
+            {back ? (
+              <>
+                <button
+                  className="btn btn-ghost btn-sm topbar-back"
+                  data-act="moreBack"
+                  onClick={back}
+                >
+                  <Icon name="chevL" />
+                  {` ${t("tab.more")}`}
+                </button>
+                <span className="grow" />
+              </>
+            ) : null}
+            {mini ? <span className="topbar-mini">{mini}</span> : null}
+          </header>
           <div id="sbShade" aria-hidden="true" />
           <div id="banner">
             {draft && tab !== "training" ? (
@@ -203,7 +251,9 @@ function App() {
                   <Exercises model={model} f={f} today={today} ui={ui} />
                 ) : k === "progress" ? (
                   <Progress model={model} ui={ui} today={today} f={f} />
-                ) : null}
+                ) : (
+                  <More model={model} today={today} />
+                )}
               </section>
             ))}
           </main>
@@ -241,6 +291,8 @@ function App() {
 
 const container = document.getElementById("root");
 void ready.then(() => {
+  const start = modelOf(store.docs()).settingsFields.startTab;
+  if (start === "start" || start === "training") uiState.set({ ...uiState.get(), tab: start });
   if (container)
     createRoot(container).render(
       <StrictMode>

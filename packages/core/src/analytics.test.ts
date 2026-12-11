@@ -2,6 +2,7 @@ import { expect, test } from "vite-plus/test";
 import {
   buildIndex,
   e1rm,
+  repsAtPercent,
   streak,
   weekVolume,
   workoutScore,
@@ -23,6 +24,15 @@ test("e1RM formulas", () => {
   expect(e1rm(100, 40, "brzycki")).toBeCloseTo(e1rm(100, 40, "epley"), 9);
   expect(e1rm(0, 8, "epley")).toBe(0);
   expect(e1rm(100, 0, "epley")).toBe(0);
+});
+
+test("reps at a share of the 1RM follow the chosen formula", () => {
+  expect(repsAtPercent(100, "brzycki")).toBe(1);
+  expect(repsAtPercent(90, "epley")).toBe(3);
+  expect(repsAtPercent(90, "brzycki")).toBe(5);
+  expect(repsAtPercent(90, "avg")).toBe(4);
+  expect(repsAtPercent(50, "epley")).toBe(30);
+  expect(repsAtPercent(99, "brzycki")).toBe(1);
 });
 
 test("a row counts work sets, both sides, form-fix sets and rest gaps", () => {

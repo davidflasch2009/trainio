@@ -12,6 +12,15 @@ export const e1rm = (weight: number, reps: number, formula: E1rmFormula) => {
   return formula === "brzycki" ? brzycki : formula === "avg" ? (epley + brzycki) / 2 : epley;
 };
 
+/** The reps the formula expects at `percent` of the 1RM: e1rm solved for the reps. */
+export const repsAtPercent = (percent: number, formula: E1rmFormula) => {
+  if (percent >= 100) return 1;
+  const epley = 30 * (100 / percent - 1);
+  const brzycki = 37 - (36 * percent) / 100;
+  const reps = formula === "brzycki" ? brzycki : formula === "avg" ? (epley + brzycki) / 2 : epley;
+  return Math.max(1, Math.round(reps));
+};
+
 export type ExerciseMeta = { category: Category; muscleGroups: readonly string[]; cardio: boolean };
 
 export type SetItem = {
