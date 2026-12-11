@@ -262,6 +262,7 @@ const steps: Step[] = [
       await tab("progress")(page);
       await page.locator('.prog-tabs [data-v="muscles"]').click();
       await page.locator('[data-act="regToggle"]').click();
+      await scrollTo(page, "#regList");
       await page.locator('#regList [data-m="brust_m"]').click();
       await page.locator(".modal-wrap.open .pr-grid").waitFor();
     },
