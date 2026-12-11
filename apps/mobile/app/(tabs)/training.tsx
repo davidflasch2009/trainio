@@ -1,6 +1,9 @@
-import { t } from "../../src/i18n.ts";
-import { Soon } from "../../src/soon.tsx";
+import { useDraft } from "../../src/draft.ts";
+import { Workout } from "../../src/workout.tsx";
+import { Workouts } from "../../src/workouts.tsx";
 
-export default function Screen() {
-  return <Soon title={t("tab.training")} />;
+/** Training: the running workout, else the user's workouts. */
+export default function Training() {
+  const draft = useDraft();
+  return draft ? <Workout draft={draft} /> : <Workouts />;
 }

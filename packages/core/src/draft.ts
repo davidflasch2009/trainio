@@ -89,6 +89,16 @@ const edit = (draft: Draft, change: (d: Draft) => void): Draft => {
 
 const setUid = () => Math.random().toString(36).slice(2, 10);
 
+/** The sets that count: the warm-ups left out. */
+export const workSets = (en: DraftEntry) => en.sets.filter((s) => !s.warmup);
+
+/** The reps (or seconds) an entry aims for: its target, else the first set that has a value. */
+export function goalReps(en: DraftEntry, kind: ExerciseKind) {
+  if (en.target.reps) return en.target.reps.replace("-", "–");
+  const s = workSets(en).find((x) => (kind === "sec" ? x.durationSec : x.reps) !== null);
+  return s ? String(kind === "sec" ? s.durationSec : s.reps) : "–";
+}
+
 export const newSet = (from: Partial<DraftSet> = {}): DraftSet => ({
   uid: setUid(),
   reps: from.reps ?? null,

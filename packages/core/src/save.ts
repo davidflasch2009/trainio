@@ -5,6 +5,15 @@ import type { Model } from "./model.ts";
 import { recomputeRecords, recordsAfter } from "./records.ts";
 import { workoutOf } from "./workouts.ts";
 
+/** What the draft functions read from the model, at the time `now`. */
+export const contextOf = (model: Model, now: number, newId: () => string): DraftContext => ({
+  settings: model.settings,
+  exercise: (id) => model.exerciseById.get(id),
+  sessions: (id) => model.index.sessions.get(id) ?? [],
+  now,
+  newId,
+});
+
 export function saveWorkout(model: Model, draft: Draft, ctx: DraftContext) {
   const { id, fields, editing } = finishDraft(draft, ctx);
   const workout = workoutOf(id, fields);
