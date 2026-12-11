@@ -12,6 +12,7 @@ catalog:
 
 allowBuilds:
   "@firebase/util": false
+  core-js: false
   esbuild: true
   protobufjs: false
 

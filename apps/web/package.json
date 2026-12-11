@@ -11,6 +11,7 @@
     "@trainio/core": "workspace:*",
     "chart.js": "4.4.4",
     "firebase": "13.4.0",
+    "jspdf": "4.2.1",
     "react": "catalog:",
     "react-dom": "catalog:"
   },
