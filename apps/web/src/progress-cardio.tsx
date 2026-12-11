@@ -1,12 +1,12 @@
-import { kmhValid, type CardioSession } from "@trainio/core/analytics";
-import { isoWeek, weekStartOf } from "@trainio/core/dates";
+import { cardioProgress } from "@trainio/core/cardio-progress";
+import { isoWeek } from "@trainio/core/dates";
 import { cardioOf, type Cardio } from "@trainio/core/exercises";
 import type { Format } from "@trainio/core/format";
 import type { Model } from "@trainio/core/model";
 import { feature } from "@trainio/core/settings";
-import { previousRange, rowsIn, type Range } from "@trainio/core/progress";
+import type { Range } from "@trainio/core/progress";
 import { linearRegression } from "@trainio/core/strength";
-import { meanDone, weeksOf } from "@trainio/core/volume";
+import { meanDone } from "@trainio/core/volume";
 import type { ReactNode } from "react";
 import {
   barChart,
@@ -34,9 +34,6 @@ const km = (v: number) => `${nf(v, v < 100 ? 2 : 1)} km`;
 const kmh = (v: number) => `${nf(v, 1)} km/h`;
 const short = { day: "2-digit", month: "2-digit" } as const;
 
-const bestOf = (ss: readonly CardioSession[], of: (x: CardioSession) => number) =>
-  ss.reduce<CardioSession | null>((b, x) => (of(x) > (b ? of(b) : 0) ? x : b), null);
-
 function Best({ label, day, text }: { label: string; day: number; text: string }) {
   return (
     <div className="cd-best">
@@ -56,11 +53,8 @@ export function Cardio({ model, ui, f, today, range, full }: Props) {
     const ex = model.exerciseById.get(id);
     return ex ? cardioOf(ex) : { mode: "level", level: "level" };
   };
-  const cardioSessions = (id: string) =>
-    (index.sessions.get(id) ?? []).filter((s): s is CardioSession => s.kind === "cardio");
-  const ids = [...index.sessions.keys()].filter(
-    (id) => index.sessions.get(id)?.[0]?.kind === "cardio",
-  );
+  const p = cardioProgress(model, range, today, ui.cardioEx);
+  const { ids, speedIds, speedId, speed, top6, rest, bests, running } = p;
   const heart: ReactNode = on("f_heart") ? (
     <>
       <div className="section-head">
@@ -94,53 +88,14 @@ export function Cardio({ model, ui, f, today, range, full }: Props) {
         ) : null}
       </>
     );
-  const prev = previousRange(range);
-  const rows = rowsIn(index.rows, range);
-  const rowsPrev = prev ? rowsIn(index.rows, prev) : null;
-  const start = model.settings.weekStart;
-  const weeks = weeksOf(range, start);
-  const running = weeks.indexOf(weekStartOf(today, start));
-  const labels = weeks.map((w) => t("pg.cw", { n: isoWeek(w).week }));
-  const perWeek = (of: (r: (typeof rows)[number]) => number) =>
-    weeks.map((w) => sum(rows.filter((x) => x.day >= w && x.day < w + 7).map(of)));
-  const minW = perWeek((r) => r.cardioSec).map((v) => Math.round(v / 60));
-  const kmW = perWeek((r) => r.cardioKm).map((v) => Math.round(v * 100) / 100);
+  const labels = p.weeks.map((w) => t("pg.cw", { n: isoWeek(w).week }));
+  const minW = p.minutesWeekly;
+  const kmW = p.kmWeekly;
   const avgLine = (values: readonly number[]) => meanLine(values, meanDone(values, running));
-  const speedIds = ids
-    .filter((id) => cardioSessions(id).some((x) => kmhValid(x.km, x.seconds)))
-    .sort((a, b) => cardioSessions(b).length - cardioSessions(a).length);
-  const speedId = speedIds.includes(ui.cardioEx) ? ui.cardioEx : (speedIds[0] ?? "");
-  const speed = speedId
-    ? cardioSessions(speedId).filter(
-        (x) => x.day >= range.from && x.day <= range.to && kmhValid(x.km, x.seconds),
-      )
-    : [];
-  const byExercise = new Map<string, number>();
-  for (const x of rows)
-    for (const [id, v] of Object.entries(x.cardioBy))
-      byExercise.set(id, (byExercise.get(id) ?? 0) + v.seconds / 60);
-  const dist = [...byExercise].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
-  const top6 = dist.slice(0, 6);
-  const rest = sum(dist.slice(6).map((x) => x[1]));
-  const bests = ids
-    .map((id) => {
-      const ss = cardioSessions(id);
-      return {
-        id,
-        n: ss.length,
-        dur: bestOf(ss, (x) => x.seconds),
-        far: bestOf(ss, (x) => x.km),
-        fast: bestOf(
-          ss.filter((x) => kmhValid(x.km, x.seconds)),
-          (x) => x.kmh,
-        ),
-      };
-    })
-    .sort((a, b) => b.n - a.n);
-  const curMin = sum(rows.map((r) => r.cardioSec)) / 60;
-  const prevMin = rowsPrev ? sum(rowsPrev.map((r) => r.cardioSec)) / 60 : null;
-  const curKm = sum(rows.map((r) => r.cardioKm));
-  const prevKm = rowsPrev ? sum(rowsPrev.map((r) => r.cardioKm)) : null;
+  const curMin = p.minutes;
+  const prevMin = p.minutesBefore;
+  const curKm = p.km;
+  const prevKm = p.kmBefore;
   const version = [range.from, range.to, index, speedId];
   const lastSpeed = speed.at(-1);
   const firstSpeed = speed[0];
