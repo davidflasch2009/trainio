@@ -17,7 +17,7 @@ import {
   type WorkoutEntry,
   type WorkoutSet,
 } from "@trainio/core/workouts";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { nf } from "./charts.tsx";
 import { actionMenu, Modal, openDialog, type Dialog } from "./dialogs.tsx";
 import { openExerciseDetail } from "./exercise-detail.tsx";
@@ -126,10 +126,6 @@ export function History({
   f: Format;
   now: number;
 }) {
-  const [months, setMonths] = useState(1);
-  const list = useRef<HTMLDivElement>(null);
-  const opened = useRef(months);
-  const hadFocus = useRef(false);
   const now = new Date(time);
   const [cy = now.getFullYear(), cm = now.getMonth()] = ui.calMonth
     ? ui.calMonth.split("-").map(Number)
@@ -147,25 +143,6 @@ export function History({
   const to = Math.max(cy, now.getFullYear());
   const years = Array.from({ length: to - from + 1 }, (_, i) => String(to - i));
   const today = isoDate(now);
-  const page = historyPage([...rows].reverse(), months, now);
-
-  useEffect(() => {
-    if (months === opened.current) return undefined;
-    opened.current = months;
-    const month = list.current?.querySelector(".history-month:last-of-type");
-    const more = list.current?.querySelector<HTMLElement>(".history-more");
-    if (hadFocus.current) more?.focus({ preventScroll: true });
-    if (!month || !motionFull(model.settings)) return undefined;
-    month.classList.add("revealing");
-    void (month instanceof HTMLElement && month.offsetHeight);
-    month.classList.add("open");
-    more?.classList.add("revealing");
-    const timer = setTimeout(() => {
-      month.classList.remove("revealing", "open");
-      more?.classList.remove("revealing");
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [months, model.settings]);
 
   return (
     <>
@@ -258,55 +235,23 @@ export function History({
           })}
         </div>
       </div>
-      <div id="workoutHistory" ref={list}>
-        {rows.length ? (
-          <>
-            {page.groups.map((g) => (
-              <section key={g.month} className="history-month">
-                <div className="history-month-content">
-                  <div className="section-head">
-                    <h4>
-                      {new Date(`${g.month}-01T00:00`).toLocaleDateString(language, {
-                        month: "long",
-                        year: "numeric",
-                      })}
-                    </h4>
-                    <span className="tiny dim">{t("hist.count", { count: g.items.length })}</span>
-                  </div>
-                  <div className="col" data-history-month={g.month}>
-                    {g.items.length ? (
-                      g.items.map((r) => <MiniWorkout key={r.id} row={r} f={f} />)
-                    ) : (
-                      <p className="small dim">{t("hist.emptyMonth")}</p>
-                    )}
-                  </div>
-                </div>
-              </section>
-            ))}
-            {page.previous ? (
-              <button
-                key={page.previous}
-                type="button"
-                className="history-more"
-                data-act="histMore"
-                onClick={() => {
-                  hadFocus.current = Boolean(list.current?.contains(document.activeElement));
-                  setMonths(months + 1);
-                }}
-              >
-                <span>
-                  {t("hist.more", { month: longMonth(Number(page.previous.slice(5)) - 1) })}
-                </span>
-                <Icon name="chevD" />
-              </button>
-            ) : null}
-          </>
-        ) : (
+      <MonthPages
+        id="workoutHistory"
+        rows={[...rows].reverse()}
+        now={now}
+        full={motionFull(model.settings)}
+        count={(n) => t("hist.count", { count: n })}
+        emptyMonth={t("hist.emptyMonth")}
+        listClass="col"
+        listAttr="data-history-month"
+        act="histMore"
+        empty={
           <div className="card mt-16">
             <EmptyState icon="history" title={t("hist.emptyTitle")} text={t("hist.emptyText")} />
           </div>
-        )}
-      </div>
+        }
+        renderItem={(r) => <MiniWorkout key={r.id} row={r} f={f} />}
+      />
     </>
   );
 }
@@ -876,3 +821,102 @@ function WorkoutMeta({ dialog, id }: { dialog: Dialog<null>; id: string }) {
 
 const openWorkoutMeta = (id: string) =>
   void openDialog<null>((dialog) => <WorkoutMeta dialog={dialog} id={id} />);
+
+/** Entries by month, newest first, one more month per tap with the reveal legacy shows. */
+export function MonthPages<T extends { date: string }>({
+  id,
+  rows,
+  now,
+  full,
+  count,
+  emptyMonth,
+  listClass,
+  listAttr,
+  act,
+  empty,
+  renderItem,
+}: {
+  id: string;
+  rows: readonly T[];
+  now: Date;
+  full: boolean;
+  count: (n: number) => string;
+  emptyMonth: string;
+  listClass: string;
+  listAttr: string;
+  act: string;
+  empty: ReactNode;
+  renderItem: (row: T) => ReactNode;
+}) {
+  const [months, setMonths] = useState(1);
+  const list = useRef<HTMLDivElement>(null);
+  const opened = useRef(months);
+  const hadFocus = useRef(false);
+  const page = historyPage(rows, months, now);
+  useEffect(() => {
+    if (months === opened.current) return undefined;
+    opened.current = months;
+    const month = list.current?.querySelector(".history-month:last-of-type");
+    const more = list.current?.querySelector<HTMLElement>(".history-more");
+    if (hadFocus.current) more?.focus({ preventScroll: true });
+    if (!month || !full) return undefined;
+    month.classList.add("revealing");
+    void (month instanceof HTMLElement && month.offsetHeight);
+    month.classList.add("open");
+    more?.classList.add("revealing");
+    const timer = setTimeout(() => {
+      month.classList.remove("revealing", "open");
+      more?.classList.remove("revealing");
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [months, full]);
+  return (
+    <div id={id} ref={list}>
+      {rows.length ? (
+        <>
+          {page.groups.map((g) => (
+            <section key={g.month} className="history-month">
+              <div className="history-month-content">
+                <div className="section-head">
+                  <h4>
+                    {new Date(`${g.month}-01T00:00`).toLocaleDateString(language, {
+                      month: "long",
+                      year: "numeric",
+                    })}
+                  </h4>
+                  <span className="tiny dim">{count(g.items.length)}</span>
+                </div>
+                <div className={listClass} {...{ [listAttr]: g.month }}>
+                  {g.items.length ? (
+                    g.items.map(renderItem)
+                  ) : (
+                    <p className="small dim">{emptyMonth}</p>
+                  )}
+                </div>
+              </div>
+            </section>
+          ))}
+          {page.previous ? (
+            <button
+              key={page.previous}
+              type="button"
+              className="history-more"
+              data-act={act}
+              onClick={() => {
+                hadFocus.current = Boolean(list.current?.contains(document.activeElement));
+                setMonths(months + 1);
+              }}
+            >
+              <span>
+                {t("hist.more", { month: longMonth(Number(page.previous.slice(5)) - 1) })}
+              </span>
+              <Icon name="chevD" />
+            </button>
+          ) : null}
+        </>
+      ) : (
+        empty
+      )}
+    </div>
+  );
+}

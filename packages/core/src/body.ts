@@ -1,0 +1,114 @@
+import { weekStartOf, type WeekStart } from "./dates.ts";
+import type { Json, JsonObject } from "./json.ts";
+import type { Phase, PhaseType } from "./progress.ts";
+import { linearRegression } from "./strength.ts";
+
+/** Body measurements in cm, as legacy stores them. */
+export const measures = [
+  "chestCm",
+  "waistCm",
+  "hipCm",
+  "armCm",
+  "thighCm",
+  "shoulderCm",
+  "neckCm",
+  "calfCm",
+] as const;
+export type Measure = (typeof measures)[number];
+
+/** A plausible body weight in kg; it holds for every unit (convert first, then check). */
+export const bodyWeightMin = 20;
+export const bodyWeightMax = 400;
+export const validBodyWeight = (kg: number | null) =>
+  kg !== null && kg >= bodyWeightMin - 0.005 && kg <= bodyWeightMax + 0.005;
+
+type Point = { day: number; kg: number };
+
+/** The trend over the points (from 3 points across 2 weeks) and when it reaches the goal, within 2 years. */
+export function weightTrend(
+  points: readonly Point[],
+  goal: number | null,
+  latest: Point | null,
+  today: number,
+) {
+  const first = points[0];
+  const last = points.at(-1);
+  const trend =
+    points.length >= 3 && first && last && last.day - first.day >= 14
+      ? linearRegression(points.map((p) => ({ x: p.day, y: p.kg })))
+      : null;
+  let eta: number | null = null;
+  if (
+    goal &&
+    latest &&
+    trend &&
+    Math.abs(goal - latest.kg) > 0.1 &&
+    Math.sign(goal - latest.kg) === Math.sign(trend.slope) &&
+    Math.abs(trend.slope) > 1e-4
+  ) {
+    const days = (goal - latest.kg) / trend.slope;
+    if (days > 0 && days < 730) eta = today + Math.round(days);
+  }
+  return { perWeek: trend ? trend.slope * 7 : null, eta };
+}
+
+/** Weekly means against the week before (at most 2 weeks apart), for the weeks from `from` to `to`. */
+export function weeklyChanges(
+  points: readonly Point[],
+  start: WeekStart,
+  from: number,
+  to: number,
+) {
+  const weeks = new Map<number, number[]>();
+  for (const p of points) {
+    const w = weekStartOf(p.day, start);
+    weeks.set(w, [...(weeks.get(w) ?? []), p.kg]);
+  }
+  const means = [...weeks]
+    .sort((a, b) => a[0] - b[0])
+    .map(([w, v]) => ({ w, kg: v.reduce((s, x) => s + x, 0) / v.length }));
+  return means.flatMap((x, i) => {
+    const before = means[i - 1];
+    if (!before || x.w - before.w > 14 || x.w < weekStartOf(from, start) || x.w > to) return [];
+    return [{ w: x.w, d: x.kg - before.kg }];
+  });
+}
+
+export const rateGoals = ["bulk", "cut", "maintain"] as const;
+export type RateGoal = (typeof rateGoals)[number];
+/** Weekly weight change by goal, kg from–to. */
+export const rateDefaults: Record<PhaseType, readonly [number, number] | null> = {
+  bulk: [0, 0.2],
+  cut: [-0.5, -0.25],
+  maintain: [-0.2, 0.2],
+  other: null,
+};
+
+/** The general weekly goal from the settings (`bwRate`). */
+export function generalRate(settings: JsonObject) {
+  const g: Json | undefined = settings.bwRate;
+  if (typeof g !== "object" || g === null || Array.isArray(g)) return null;
+  const { min, max, type } = g;
+  if (typeof min !== "number" || typeof max !== "number") return null;
+  return { lo: min, hi: max, type: rateGoals.find((k) => k === type) ?? null };
+}
+
+/** The allowed change for the week from `week`: the latest started phase with a range, else the general goal. */
+export function rateRuleAt(
+  week: number,
+  phases: readonly Phase[],
+  settings: JsonObject,
+  dayOf: (iso: string) => number,
+) {
+  const phase = phases.find(
+    (p) =>
+      p.rateMin !== null &&
+      p.rateMax !== null &&
+      dayOf(p.from) <= week + 6 &&
+      (!p.to || dayOf(p.to) >= week),
+  );
+  if (phase && phase.rateMin !== null && phase.rateMax !== null)
+    return { lo: phase.rateMin, hi: phase.rateMax, phase, type: null };
+  const g = generalRate(settings);
+  return g ? { ...g, phase: null } : null;
+}

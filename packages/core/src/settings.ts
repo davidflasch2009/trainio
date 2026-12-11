@@ -113,7 +113,12 @@ export const settingsOf = (fields: JsonObject | undefined) => {
   };
 };
 
-export const feature = (fields: JsonObject, key: string) => fields[key] !== false;
+/** Flags legacy starts with off; every other flag is on until switched off. */
+const offByDefault = new Set(["f_bodyFat", "f_measures", "f_photos", "toast_confirm"]);
+export const feature = (fields: JsonObject, key: string) => {
+  const v = fields[key];
+  return typeof v === "boolean" ? v : !offByDefault.has(key);
+};
 
 export const lookAttributes = (s: Settings) => ({
   "data-design": s.design,

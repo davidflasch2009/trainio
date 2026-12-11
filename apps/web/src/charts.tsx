@@ -132,11 +132,44 @@ export function applyDefaults(full: boolean) {
 type Line = { value: number; label: string; color: string };
 export type Thresholds = { axis: "x" | "y"; lines: Line[] };
 
+type Ranges = { list: ([number, number] | null)[]; color: string; edge: string };
+
 declare module "chart.js" {
   interface PluginOptionsByType<TType extends ChartType> {
     thresholds?: Partial<Thresholds>;
+    rangeBand?: Ranges;
   }
 }
+
+/** A target band behind bars per category; equal neighbours join into one band. */
+const rangeBandPlugin: Plugin = {
+  id: "rangeBand",
+  beforeDatasetsDraw(chart, _args, options: Partial<Ranges>) {
+    const list = options.list ?? [];
+    if (!list.some(Boolean)) return;
+    const { ctx, chartArea: a, scales } = chart;
+    const { x, y } = scales;
+    if (!x || !y) return;
+    const step =
+      list.length > 1 ? Math.abs(x.getPixelForValue(1) - x.getPixelForValue(0)) : a.right - a.left;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(a.left, a.top, a.right - a.left, a.bottom - a.top);
+    ctx.clip();
+    for (const [i, r] of list.entries()) {
+      if (!r) continue;
+      const cx = x.getPixelForValue(i);
+      const y0 = y.getPixelForValue(r[0]);
+      const y1 = y.getPixelForValue(r[1]);
+      ctx.fillStyle = options.color ?? "";
+      ctx.fillRect(cx - step / 2, Math.min(y0, y1), step, Math.max(1, Math.abs(y0 - y1)));
+      ctx.fillStyle = options.edge ?? "";
+      ctx.fillRect(cx - step / 2, Math.min(y0, y1), step, 1);
+      ctx.fillRect(cx - step / 2, Math.max(y0, y1) - 1, step, 1);
+    }
+    ctx.restore();
+  },
+};
 
 const thresholdPlugin: Plugin = {
   id: "thresholds",
@@ -239,7 +272,7 @@ export const timeAvg = (points: readonly Point[], days = 21) =>
 
 export const barDS = (
   label: string,
-  data: number[],
+  data: (number | null)[],
   color: string | string[],
   extra: {
     borderRadius?: number;
@@ -295,6 +328,7 @@ export function barChart(
     running = -1,
     thresholds,
     footer,
+    ranges,
   }: {
     tooltipFmt: (v: number, i: number) => string;
     yFmt?: (v: number) => string;
@@ -305,6 +339,8 @@ export function barChart(
     running?: number;
     thresholds?: Thresholds;
     footer?: (i: number) => string;
+    /** A target band per category behind the bars; the value axis always shows it. */
+    ranges?: { list: ([number, number] | null)[]; color: string; edge: string };
   },
 ): ChartConfiguration<"bar" | "line", (number | null)[]> {
   for (const d of datasets) {
@@ -330,7 +366,7 @@ export function barChart(
   return {
     type: "bar",
     data: { labels, datasets },
-    plugins: thresholds ? [thresholdPlugin] : [],
+    plugins: [...(thresholds ? [thresholdPlugin] : []), ...(ranges ? [rangeBandPlugin] : [])],
     options: {
       indexAxis: horizontal ? "y" : "x",
       layout: { padding: { top: thresholds?.axis === "x" ? 16 : 0 } },
@@ -346,6 +382,12 @@ export function barChart(
           stacked,
           beginAtZero: true,
           ...(max === undefined ? {} : { max }),
+          ...(ranges
+            ? {
+                suggestedMin: Math.min(0, ...ranges.list.flatMap((r) => r ?? [])),
+                suggestedMax: Math.max(0, ...ranges.list.flatMap((r) => r ?? [])),
+              }
+            : {}),
           grid: { color: chartColors().grid },
           border: { display: false },
           ticks: {
@@ -358,6 +400,7 @@ export function barChart(
       plugins: {
         legend: { display: legend, position: "bottom" },
         thresholds: thresholds ?? {},
+        ...(ranges ? { rangeBand: ranges } : {}),
         tooltip: {
           callbacks: {
             title: (items) => {

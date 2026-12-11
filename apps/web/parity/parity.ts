@@ -53,7 +53,13 @@ const views = [
  * the anti-aliasing they had mid-animation. Such steps repaint the active tab and the open sheet
  * from cloned nodes in both apps before the shot (no canvas survives a clone).
  */
-type Step = { name: string; go: (page: Page) => Promise<void>; fresh?: true };
+/** `settings`: a patch on the seed's settings, saved by legacy itself, for features it starts with off. */
+type Step = {
+  name: string;
+  go: (page: Page) => Promise<void>;
+  fresh?: true;
+  settings?: Record<string, boolean>;
+};
 
 const tab = (name: string) => async (page: Page) => {
   await page.locator(`[data-tab="${name}"]:visible`).first().click();
@@ -133,6 +139,12 @@ const keys = (page: Page, ...list: string[]) =>
     (done, k) => done.then(() => page.locator(`#numpad [data-k="${k}"]`).click()),
     Promise.resolve(),
   );
+
+const openBody = async (page: Page) => {
+  await tab("progress")(page);
+  await page.locator('.prog-tabs [data-v="body"]').click();
+  await page.locator(".bw-quick").waitFor();
+};
 
 const openCardio = async (page: Page) => {
   await tab("progress")(page);
@@ -324,6 +336,57 @@ const steps: Step[] = [
       await scrollTo(page, ".hp-card");
     },
   },
+  ...(
+    [
+      ["body", ""],
+      ["body-b5", "#cv-b5"],
+      ["body-b3", "#cv-b3"],
+      ["body-b4", "#cv-b4"],
+      ["body-history", "#bodyHistory"],
+    ] as const
+  ).map(([name, target]) => ({
+    name,
+    go: async (page: Page) => {
+      await openBody(page);
+      if (target) await scrollTo(page, target);
+    },
+  })),
+  ...(["", "#cv-b2", "#cv-b4"] as const).map((target) => ({
+    name: `body-all${target ? `-${target.slice(4)}` : ""}`,
+    settings: { f_bodyFat: true, f_measures: true, f_photos: true },
+    go: async (page: Page) => {
+      await openBody(page);
+      if (target) await scrollTo(page, target);
+    },
+  })),
+  {
+    name: "body-all-new",
+    settings: { f_bodyFat: true, f_measures: true, f_photos: true },
+    fresh: true,
+    go: async (page) => {
+      await openBody(page);
+      await scrollTo(page, '[data-act="bodyNew"]');
+      await page.locator('[data-act="bodyNew"]').click();
+      await page.locator(".modal-wrap.open .measure-grid").waitFor();
+    },
+  },
+  ...(
+    [
+      ["body-new", '[data-act="bodyNew"]', "#bfDate"],
+      ["body-edit", '[data-act="bodyEdit"]', "#bfDate"],
+      ["body-rate", '[data-act="bwRateSet"]', "#rtType"],
+      ["body-goal", '[data-act="bwGoalSet"]', "input"],
+    ] as const
+  ).map(([name, opener, then]) => ({
+    name,
+    fresh: true as const,
+    go: async (page: Page) => {
+      await openBody(page);
+      await scrollTo(page, opener);
+      await page.locator(opener).first().click();
+      await page.locator(`.modal-wrap.open ${then}`).first().waitFor();
+    },
+  })),
   {
     name: "progress-expand",
     go: async (page) => {
@@ -712,13 +775,19 @@ async function open(
   return { page, errors };
 }
 
-async function legacyData(browser: Browser, base: string, theme: string, design: string) {
+async function legacyData(
+  browser: Browser,
+  base: string,
+  theme: string,
+  design: string,
+  extra: Record<string, boolean> = {},
+) {
   const { page } = await open(browser, base, views[0], {});
   await page.addScriptTag({ path: join(root, "legacy/tests/lib/beispieldaten.js") });
   await page.evaluate(
     `(async () => {
       await Beispieldaten.load();
-      Store.saveSettings({ theme: ${JSON.stringify(theme)}, design: ${JSON.stringify(design)}, displayName: "David", toast_sync: false });
+      Store.saveSettings({ theme: ${JSON.stringify(theme)}, design: ${JSON.stringify(design)}, displayName: "David", toast_sync: false, ...${JSON.stringify(extra)} });
       Store.flushLocal();
     })()`,
   );
@@ -815,12 +884,23 @@ const looks = designs.flatMap((design) =>
     label: design === "gymlog" ? theme : `${design}-${theme}`,
   })),
 );
-const data = await Promise.all(
-  looks.map((look) => legacyData(browser, legacyUrl, look.theme, look.design)),
-);
-const jobs = looks.flatMap((look, i) =>
+const seeds = new Map<string, Promise<Record<string, string>>>();
+const seed = (look: (typeof looks)[number], extra: Record<string, boolean> = {}) => {
+  const key = `${look.label}:${JSON.stringify(extra)}`;
+  let data = seeds.get(key);
+  if (!data) {
+    data = legacyData(browser, legacyUrl, look.theme, look.design, extra);
+    seeds.set(key, data);
+  }
+  return data;
+};
+await Promise.all(looks.map((look) => seed(look)));
+const jobs = looks.flatMap((look) =>
   views.flatMap((view) =>
-    chosen.map((step) => () => compare(browser, look.label, data[i] ?? {}, view, step)),
+    chosen.map(
+      (step) => async () =>
+        compare(browser, look.label, await seed(look, step.settings), view, step),
+    ),
   ),
 );
 // Many pages at once starve the browser and time out; a few workers take the jobs in turn.

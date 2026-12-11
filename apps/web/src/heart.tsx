@@ -19,6 +19,7 @@ import {
 import { keyOf } from "@trainio/core/docs";
 import { settingsKey, type Model } from "@trainio/core/model";
 import type { Range } from "@trainio/core/progress";
+import { feature } from "@trainio/core/settings";
 import { parseNumber } from "@trainio/core/units";
 import { weeksOf } from "@trainio/core/volume";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -543,7 +544,7 @@ function PlanEdit({ dialog, model }: { dialog: Dialog<null>; model: Model }) {
   );
   const [rhr, setRhr] = useState(cur?.rhrGoal ? String(cur.rhrGoal) : "");
   const [vo2, setVo2] = useState(cur?.vo2Goal ? nf(cur.vo2Goal, 1) : "");
-  const [home, setHome] = useState(model.settingsFields.homeHeart !== false);
+  const [home, setHome] = useState(feature(model.settingsFields, "homeHeart"));
   const unit = { sessions: "", hard: "×", z2: " min" } as const;
   const step = (k: keyof typeof limits, d: number) => {
     const [lo, hi] = limits[k];
@@ -770,7 +771,7 @@ export function HeartTile({
   onTab: () => void;
 }) {
   const h = heartOf(model, today, workoutDraft.get());
-  const progress = model.settingsFields.f_progress !== false;
+  const progress = feature(model.settingsFields, "f_progress");
   const link = progress
     ? { className: "stat clickable", style: clickable, onClick: toCardio(onTab) }
     : { className: "stat" };
@@ -873,8 +874,8 @@ export function HeartTile({
 export function HeartCard({ model, today }: { model: Model; today: number }) {
   const h = heartOf(model, today, workoutDraft.get());
   if (
-    model.settingsFields.f_heart === false ||
-    model.settingsFields.homeHeart === false ||
+    !feature(model.settingsFields, "f_heart") ||
+    !feature(model.settingsFields, "homeHeart") ||
     !h.planWeek
   )
     return null;
