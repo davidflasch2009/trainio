@@ -35,6 +35,7 @@ export type Settings = ReturnType<typeof settingsOf>;
 
 /** The designs the web app renders; the others (glass, plakat, sky) show as the default for now. */
 export const designs = ["gymlog", "pure", "fokus", "schlicht"] as const;
+export const appIcons = ["1", "2", "3", "4", "5", "6"] as const;
 
 export const settingsOf = (fields: JsonObject | undefined) => {
   const f = fields ?? {};
@@ -110,6 +111,7 @@ export const settingsOf = (fields: JsonObject | undefined) => {
     navStyle: oneOf(["auto", "classic", "floating"] as const, f.navStyle, "auto"),
     navLabels: f.navLabels !== false,
     design: oneOf(designs, f.design, "gymlog"),
+    appIcon: oneOf(appIcons, typeof f.appIcon === "number" ? String(f.appIcon) : f.appIcon, "1"),
   };
 };
 
