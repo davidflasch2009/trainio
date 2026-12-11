@@ -1,10 +1,4 @@
-import {
-  kmhValid,
-  strengthSessions,
-  type CardioSession,
-  type SetItem,
-  type StrengthSession,
-} from "@trainio/core/analytics";
+import { kmhValid, type SetItem, type StrengthSession } from "@trainio/core/analytics";
 import { formatClock } from "@trainio/core/dates";
 import { keyOf } from "@trainio/core/docs";
 import { addExercises } from "@trainio/core/draft";
@@ -20,11 +14,11 @@ import {
   type Exercise,
   type ExerciseUnit,
 } from "@trainio/core/exercises";
-import type { Format } from "@trainio/core/format";
+import { exerciseChartOptions, exerciseSeries, exerciseTiles } from "@trainio/core/exercise-detail";
 import { categoryLabel, equipmentLabel, muscleLabel } from "@trainio/core/i18n";
 import type { Model } from "@trainio/core/model";
 import { newId } from "@trainio/core/store";
-import { fromUnit, toUnit } from "@trainio/core/units";
+import { toUnit } from "@trainio/core/units";
 import { useState, type ReactNode } from "react";
 import { ChartBox, chartColors, fixLines, lineDS, nf, timeLine } from "./charts.tsx";
 import { Modal, openDialog, promptDialog, type Dialog } from "./dialogs.tsx";
@@ -36,7 +30,6 @@ import {
   EmptyState,
   InfoBtn,
   joinNodes,
-  relDays,
   smallIcon,
   t,
   useFormat,
@@ -50,95 +43,6 @@ const unitTypes = {
   sec: "unitType.sec",
   cardio: "unitType.cardio",
 } as const;
-const chartKeys = {
-  kg: ["e1rm", "vol", "maxw"],
-  reps: ["reps", "sets"],
-  sec: ["reps", "sets"],
-} as const;
-
-const chartKeyFor = (
-  kind: "kg" | "reps" | "sec" | "cardio",
-  exercise: Exercise,
-  stored: string,
-) => {
-  if (kind === "cardio") {
-    const info = cardioOf(exercise);
-    const ok = [
-      "cdur",
-      ...(info.mode === "dist" ? ["ckm", "ckmh"] : []),
-      ...(info.level ? ["clvl"] : []),
-    ];
-    return ok.includes(stored) ? stored : "cdur";
-  }
-  const list: readonly string[] = chartKeys[kind];
-  return list.includes(stored) ? stored : (list[0] ?? "e1rm");
-};
-
-const round = (v: number, d: number) => Math.round(v * 10 ** d) / 10 ** d;
-const maxOf = <T,>(list: readonly T[], f: (x: T) => number) =>
-  list.reduce((m, x) => Math.max(m, f(x)), Number.NEGATIVE_INFINITY);
-
-function exerciseChart(model: Model, exercise: Exercise, key: string, f: Format) {
-  const sessions = model.index.sessions.get(exercise.id) ?? [];
-  if (!sessions.length) return null;
-  const kind = kindOf(exercise);
-  const unit = model.settings.unit;
-  const level = cardioOf(exercise).level;
-  const strength = (g: (s: StrengthSession) => number) => (s: (typeof sessions)[number]) =>
-    s.kind === "strength" ? g(s) : 0;
-  const cardio = (g: (s: CardioSession) => number) => (s: (typeof sessions)[number]) =>
-    s.kind === "cardio" ? g(s) : 0;
-  const map: Record<
-    string,
-    [string, (s: (typeof sessions)[number]) => number, (v: number) => string]
-  > = {
-    e1rm: [t("chart.e1rm"), strength((s) => toUnit(s.best, unit)), (v) => `${nf(v, 1)} ${unit}`],
-    vol: [
-      t("chart.volume"),
-      strength((s) => toUnit(s.volume, unit)),
-      (v) => f.volume(fromUnit(v, unit)),
-    ],
-    maxw: [
-      t("chart.maxWeight"),
-      strength((s) => toUnit(s.maxWeight, unit)),
-      (v) => `${nf(v, 1)} ${unit}`,
-    ],
-    reps: [
-      kind === "sec" ? t("chart.longestSet") : t("chart.maxReps"),
-      strength((s) =>
-        kind === "sec" ? maxOf(s.list, (x) => x.seconds) : maxOf(s.list, (x) => x.reps),
-      ),
-      (v) => (kind === "sec" ? formatClock(v) : nf(v, 0)),
-    ],
-    sets: [t("chart.sets"), (s) => s.sets, (v) => nf(v, 0)],
-    cdur: [t("chart.duration"), cardio((s) => round(s.seconds / 60, 1)), (v) => `${nf(v, 0)} min`],
-    ckm: [
-      t("chart.distance"),
-      cardio((s) => round(s.km, 2)),
-      (v) => `${nf(v, v < 100 ? 2 : 1)} km`,
-    ],
-    ckmh: [
-      t("chart.pace"),
-      cardio((s) => (kmhValid(s.km, s.seconds) ? round(s.kmh, 2) : 0)),
-      (v) => `${nf(v, 1)} km/h`,
-    ],
-    clvl: [
-      t("chart.levelMax", { level: t(`level.${level ?? "level"}`) }),
-      cardio((s) => s.level || 0),
-      (v) => nf(v, 1),
-    ],
-  };
-  const entry = map[key] ?? map.e1rm;
-  if (!entry) return null;
-  const [label, value, show] = entry;
-  const data = sessions.map((s) => ({ x: s.day, y: value(s) })).filter((p) => p.y > 0);
-  if (!data.length) return null;
-  return timeLine([lineDS(label, data, chartColors().accent)], {
-    tooltipFmt: show,
-    thresholds: fixLines(sessions),
-  });
-}
-
 const setText = (x: SetItem, kind: string, unit: "kg" | "lb") => {
   const w = (kg: number) => nf(toUnit(kg, unit), 1);
   const reps = x.sides ? x.sides.join("/") : String(x.reps);
@@ -198,7 +102,6 @@ function ExerciseDetail({ dialog, id }: { dialog: Dialog<string>; id: string }) 
   const exercise = model.exerciseById.get(id);
   if (!exercise) return null;
   const sessions = model.index.sessions.get(id) ?? [];
-  const strength = strengthSessions(model.index, id);
   const pr = model.records.get(id);
   const num = (key: string, from = pr) => (typeof from?.[key] === "number" ? from[key] : 0);
   const kind = kindOf(exercise);
@@ -208,9 +111,9 @@ function ExerciseDetail({ dialog, id }: { dialog: Dialog<string>; id: string }) 
   const shown = showAll ? reversed : reversed.slice(0, 8);
   const rawNote = model.exerciseFields.get(id)?.myNote;
   const note = typeof rawNote === "string" ? rawNote.trim() : "";
-  const key = chartKeyFor(kind, exercise, chart);
+  const keys = exerciseChartOptions(exercise, t);
+  const key = keys.find(([k]) => k === chart)?.[0] ?? keys[0]?.[0] ?? "e1rm";
   const w = (kg: number) => f.weight(kg);
-  const last = sessions.at(-1);
   const fixDate = typeof pr?.fixDate === "string" ? pr.fixDate : "";
   const before =
     pr?.beforeFix && typeof pr.beforeFix === "object" && !Array.isArray(pr.beforeFix)
@@ -225,7 +128,7 @@ function ExerciseDetail({ dialog, id }: { dialog: Dialog<string>; id: string }) 
     uiState.set({ ...uiState.get(), exChart: k });
   };
 
-  const chartCard = (keys: readonly (readonly [string, string])[]) => (
+  const chartCard = (
     <div className="chart-card mt-16" style={{ padding: 12 }}>
       {keys.length > 1 || kind !== "cardio" ? (
         <div className="seg sm">
@@ -248,7 +151,15 @@ function ExerciseDetail({ dialog, id }: { dialog: Dialog<string>; id: string }) 
           label={
             kind === "cardio" ? t("chart.history") : t("chart.historyOf", { name: exercise.name })
           }
-          draw={() => exerciseChart(model, exercise, key, f)}
+          draw={() => {
+            const series = exerciseSeries(model, exercise, key, f, t);
+            return series
+              ? timeLine([lineDS(series.label, series.data, chartColors().accent)], {
+                  tooltipFmt: series.show,
+                  thresholds: fixLines(sessions),
+                })
+              : null;
+          }}
           version={[model.index, key, document.documentElement.dataset.theme]}
           full={model.settings.motion === "full"}
         />
@@ -256,60 +167,25 @@ function ExerciseDetail({ dialog, id }: { dialog: Dialog<string>; id: string }) 
     </div>
   );
 
+  const stats = (
+    <div className="pr-grid mt-16">
+      {exerciseTiles(model, exercise, today, f, t).map((tile) => (
+        <div className="pr-box" key={tile.label}>
+          <span>{tile.label}</span>
+          <b>{tile.value}</b>
+          {tile.hint !== undefined ? <em>{tile.hint}</em> : null}
+        </div>
+      ))}
+    </div>
+  );
+
   const cardioBody = () => {
     const info = cardioOf(exercise);
-    const cs = sessions.flatMap((s) => (s.kind === "cardio" ? [s] : []));
-    const best = (
-      g: (s: CardioSession) => number,
-      ok: (s: CardioSession) => boolean = () => true,
-    ) =>
-      cs.filter(ok).reduce<CardioSession | null>((b, x) => (g(x) > (b ? g(b) : 0) ? x : b), null);
-    const bD = best((x) => x.seconds);
-    const bK = best((x) => x.km);
-    const bS = best(
-      (x) => x.kmh,
-      (x) => kmhValid(x.km, x.seconds),
-    );
-    const keys: [string, string][] = [["cdur", t("chart.durationShort")]];
-    if (info.mode === "dist")
-      keys.push(["ckm", t("chart.distanceShort")], ["ckmh", t("chart.paceShort")]);
-    if (info.level) keys.push(["clvl", t(`level.${info.level}`)]);
-    const short = (day: string) => f.day(day, { day: "2-digit", month: "2-digit" });
     const lvl = info.level ? t(`level.${info.level}`) : null;
     return (
       <>
-        <div className="pr-grid mt-16">
-          <div className="pr-box">
-            <span>{t("cardio.longest")}</span>
-            <b>{bD ? f.duration(bD.seconds) : "–"}</b>
-            <em>{bD ? short(bD.date) : ""}</em>
-          </div>
-          {info.mode === "dist" ? (
-            <>
-              <div className="pr-box">
-                <span>{t("cardio.farthest")}</span>
-                <b>{bK && bK.km ? `${nf(bK.km, bK.km < 100 ? 2 : 1)} km` : "–"}</b>
-                <em>{bK && bK.km ? short(bK.date) : ""}</em>
-              </div>
-              <div className="pr-box">
-                <span>{t("cardio.fastest")}</span>
-                <b>{bS ? `${nf(bS.kmh, 1)} km/h` : "–"}</b>
-                <em>{bS ? short(bS.date) : ""}</em>
-              </div>
-            </>
-          ) : (
-            <div className="pr-box">
-              <span>{t("cardio.total")}</span>
-              <b>{f.duration(cs.reduce((a, x) => a + x.seconds, 0))}</b>
-            </div>
-          )}
-          <div className="pr-box">
-            <span>{t("cardio.units")}</span>
-            <b>{cs.length}</b>
-            <em>{t("detail.lastTime", { when: relDays(cs.at(-1)?.day ?? today, today) })}</em>
-          </div>
-        </div>
-        {chartCard(keys)}
+        {stats}
+        {chartCard}
         <h4 className="mt-24 mb-8">{t("cardio.allUnits")}</h4>
         {shown.flatMap((s) =>
           s.kind === "cardio"
@@ -373,70 +249,11 @@ function ExerciseDetail({ dialog, id }: { dialog: Dialog<string>; id: string }) 
   };
 
   const strengthBody = () => {
-    const keys = (
-      kind === "kg"
-        ? [
-            ["e1rm", t("chart.tab.e1rm")],
-            ["vol", t("chart.tab.volume")],
-            ["maxw", t("chart.tab.maxWeight")],
-          ]
-        : [
-            ["reps", kind === "sec" ? t("chart.tab.duration") : t("chart.tab.reps")],
-            ["sets", t("chart.tab.sets")],
-          ]
-    ) as readonly (readonly [string, string])[];
     const lastEvent = prEvents.at(-1);
     return (
       <>
-        <div className="pr-grid mt-16">
-          {kind === "kg" ? (
-            <>
-              <div className="pr-box">
-                <span>{t("detail.best1rm")}</span>
-                <b>{pr ? w(num("best1RM")) : "–"}</b>
-                {fixDate ? <em>{t("detail.sinceFix")}</em> : ""}
-              </div>
-              <div className="pr-box">
-                <span>{t("detail.maxWeight")}</span>
-                <b>{pr ? w(num("bestWeightKg")) : "–"}</b>
-                <em>
-                  {pr && num("bestReps") ? t("detail.timesReps", { reps: num("bestReps") }) : ""}
-                </em>
-              </div>
-              <div className="pr-box">
-                <span>{t("detail.bestVolume")}</span>
-                <b>{pr ? f.volume(num("bestVolume")) : "–"}</b>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="pr-box">
-                <span>{kind === "sec" ? t("detail.longestSet") : t("detail.maxReps")}</span>
-                <b>
-                  {kind === "sec"
-                    ? formatClock(maxOf(strength, (s) => maxOf(s.list, (x) => x.seconds)))
-                    : pr
-                      ? num("bestReps")
-                      : "–"}
-                </b>
-              </div>
-              <div className="pr-box">
-                <span>{t("detail.extraWeight")}</span>
-                <b>{pr && num("bestWeightKg") ? w(num("bestWeightKg")) : "–"}</b>
-              </div>
-              <div className="pr-box">
-                <span>{t("detail.totalSets")}</span>
-                <b>{sessions.reduce((a, s) => a + s.sets, 0)}</b>
-              </div>
-            </>
-          )}
-          <div className="pr-box">
-            <span>{t("detail.sessions")}</span>
-            <b>{sessions.length}</b>
-            <em>{t("detail.lastTime", { when: relDays(last?.day ?? today, today) })}</em>
-          </div>
-        </div>
-        {chartCard(keys)}
+        {stats}
+        {chartCard}
         {fixDate ? (
           <div className="card tight mt-12 fix-card">
             <Icon name="refresh" />
