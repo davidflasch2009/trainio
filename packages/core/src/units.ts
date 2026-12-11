@@ -12,3 +12,11 @@ export const parseNumber = (input: string) => {
   const value = Number(text);
   return Number.isFinite(value) ? value : null;
 };
+
+/** A weight for an input field: in the unit, to 0.01 kg or 0.1 lb, with a decimal comma. */
+export const weightInput = (kg: number | null, unit: Unit) =>
+  kg === null
+    ? ""
+    : String(
+        Math.round(toUnit(kg, unit) * (unit === "lb" ? 10 : 100)) / (unit === "lb" ? 10 : 100),
+      ).replace(".", ",");

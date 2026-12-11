@@ -17,6 +17,8 @@ import {
   type Draft,
   type DraftEntry,
   type DraftSet,
+  goalReps,
+  workSets,
 } from "@trainio/core/draft";
 import { kmhValid } from "@trainio/core/analytics";
 import {
@@ -32,7 +34,7 @@ import { recentBodyWeight, type Model } from "@trainio/core/model";
 import { feature, type Settings } from "@trainio/core/settings";
 import { newId } from "@trainio/core/store";
 import type { Template } from "@trainio/core/templates";
-import { fromUnit, parseNumber, toUnit } from "@trainio/core/units";
+import { fromUnit, parseNumber, weightInput } from "@trainio/core/units";
 import { flushSync } from "react-dom";
 import { nf } from "./charts.tsx";
 import { actionMenu, Modal, promptDialog, type Dialog } from "./dialogs.tsx";
@@ -43,25 +45,21 @@ import { toast } from "./toast.tsx";
 import { goTab, language, motionFull, relDays, replay, t } from "./ui.tsx";
 import { contextOf } from "./workout-context.ts";
 
+export { goalReps, workSets };
+
 export const save = (next: Draft | null) => flushSync(() => workoutDraft.set(next));
 
 /** Whether the running workout shows one exercise at a time. */
 export const focusShown = (model: Model, draft: Draft) =>
   model.settings.focusView && feature(model.settingsFields, "f_focus") && draft.entries.length > 0;
 export const kindIn = (model: Model, id: string) => kindOf(model.exerciseById.get(id));
-export const workSets = (en: DraftEntry) => en.sets.filter((s) => !s.warmup);
 export const column = () => document.querySelector<HTMLElement>(".main-col");
 export const cardOf = (en: DraftEntry) => document.getElementById(`ex-${en.uid}`);
 export const rowSelector = (ei: number, si: number) => `.set-row[data-ei="${ei}"][data-si="${si}"]`;
 
 /** A weight for an input field: in the user's unit, with a decimal comma. */
 export const inputWeight = (settings: Settings, kg: number | null) =>
-  kg === null
-    ? ""
-    : String(
-        Math.round(toUnit(kg, settings.unit) * (settings.unit === "lb" ? 10 : 100)) /
-          (settings.unit === "lb" ? 10 : 100),
-      ).replace(".", ",");
+  weightInput(kg, settings.unit);
 export const repsText = (s: DraftSet) =>
   s.repsR !== null ? `${s.reps ?? 0}/${s.repsR}` : `${s.reps ?? "–"}`;
 export const secText = (s: DraftSet) =>
@@ -69,11 +67,6 @@ export const secText = (s: DraftSet) =>
     ? `${formatClock(s.durationSec ?? 0)}/${formatClock(s.durationSecR)}`
     : formatClock(s.durationSec ?? 0);
 
-export function goalReps(en: DraftEntry, kind: ExerciseKind) {
-  if (en.target.reps) return en.target.reps.replace("-", "–");
-  const s = workSets(en).find((x) => (kind === "sec" ? x.durationSec : x.reps) !== null);
-  return s ? String(kind === "sec" ? s.durationSec : s.reps) : "–";
-}
 /** "2 × 4–8 per side · 82.5 kg ↑" – the arrow marks a suggested increase. */
 /** Short text of cardio: "30 min · 3,20 km · 6,4 km/h · Stufe 8". */
 export function cardioText(
