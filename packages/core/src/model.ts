@@ -11,6 +11,8 @@ const models = new WeakMap<readonly Doc<Fields>[], ReturnType<typeof build>>();
 
 const byId = <T extends { id: string }>(list: readonly T[]) => new Map(list.map((x) => [x.id, x]));
 
+const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+
 function build(docs: readonly Doc<Fields>[]) {
   const settingsFields = entriesOf(docs, "meta").find((e) => e.id === settingsId)?.fields;
   const settings = settingsOf(settingsFields);
@@ -41,6 +43,37 @@ function build(docs: readonly Doc<Fields>[]) {
     if (isDay(fields.date) && typeof kg === "number" && kg > 0)
       weights.set(dayNumber(fields.date), kg);
   }
+  /** Body entries (`progress` docs), oldest first, the same day by creation. */
+  const bodyEntries = entriesOf(docs, "progress")
+    .flatMap(({ id, fields }) => {
+      if (!isDay(fields.date)) return [];
+      const m = fields.measurements;
+      const measurements = new Map<string, number>();
+      if (typeof m === "object" && m !== null && !Array.isArray(m))
+        for (const [k, v] of Object.entries(m))
+          if (typeof v === "number" && v > 0) measurements.set(k, v);
+      return [
+        {
+          id,
+          date: fields.date,
+          bodyWeightKg: num(fields.bodyWeightKg),
+          bodyFatPct: num(fields.bodyFatPct),
+          measurements,
+          photoId: typeof fields.photoId === "string" ? fields.photoId : null,
+          notes: typeof fields.notes === "string" ? fields.notes : "",
+          createdAt: num(fields.createdAt) ?? 0,
+        },
+      ];
+    })
+    .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt);
+  /** Progress photos as data URLs, oldest first. */
+  const photos = entriesOf(docs, "photos")
+    .flatMap(({ id, fields }) =>
+      typeof fields.data === "string" && fields.data
+        ? [{ id, date: typeof fields.date === "string" ? fields.date : "", data: fields.data }]
+        : [],
+    )
+    .sort((a, b) => a.date.localeCompare(b.date));
   const plansById: ReadonlyMap<string, Plan> = byId(plans);
   /** Resting pulse and measured VO2max per day, as legacy stores them under `heart/d<date>`. */
   const heartEntries = entriesOf(docs, "heart")
@@ -82,6 +115,8 @@ function build(docs: readonly Doc<Fields>[]) {
     index: buildIndex(workouts, meta, settings.e1rmFormula),
     restingRates,
     heartEntries,
+    bodyEntries,
+    photos,
     bodyWeights: [...weights].map(([day, kg]) => ({ day, kg })).sort((a, b) => a.day - b.day),
   };
 }
