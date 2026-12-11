@@ -674,7 +674,7 @@ function PlanEdit({ dialog, model }: { dialog: Dialog<null>; model: Model }) {
   );
 }
 
-const planEdit = (model: Model) =>
+export const planEdit = (model: Model) =>
   openDialog<null>((dialog) => <PlanEdit dialog={dialog} model={model} />);
 
 async function editAge(model: Model) {
