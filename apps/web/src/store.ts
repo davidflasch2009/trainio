@@ -114,6 +114,7 @@ const uiOf = (raw: unknown) => {
     volMuscle: typeof o.volMuscle === "string" ? o.volMuscle : "Brust",
     muscleSel: typeof o.muscleSel === "string" ? o.muscleSel : "Brust",
     regOpen: o.regOpen === true,
+    cardioEx: typeof o.cardioEx === "string" ? o.cardioEx : "",
   };
 };
 export type UiState = ReturnType<typeof uiOf>;

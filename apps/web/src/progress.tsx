@@ -40,6 +40,7 @@ import { openExerciseDetail } from "./exercise-detail.tsx";
 import { openWorkoutDetail } from "./history.tsx";
 import { Icon, type IconName } from "./icons.tsx";
 import { choosePeriod, periodLabel } from "./period.tsx";
+import { Cardio } from "./progress-cardio.tsx";
 import { Muscles } from "./progress-muscles.tsx";
 import { Strength } from "./progress-strength.tsx";
 import { Volume } from "./progress-volume.tsx";
@@ -168,6 +169,8 @@ export function Progress({
           <Volume {...ctx} ui={ui} />
         ) : sub === "muscles" ? (
           <Muscles {...ctx} ui={ui} />
+        ) : sub === "cardio" ? (
+          <Cardio {...ctx} ui={ui} />
         ) : null}
       </div>
     </>

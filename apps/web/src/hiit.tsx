@@ -17,15 +17,16 @@ import {
   type HiitConfig,
   type HiitRun,
 } from "@trainio/core/heart";
-import { modelOf } from "@trainio/core/model";
+import { modelOf, type Model } from "@trainio/core/model";
+import { kindOf } from "@trainio/core/exercises";
 import { useState, useSyncExternalStore } from "react";
 import { confirmDialog, Modal, openDialog, type Dialog } from "./dialogs.tsx";
 import { playSound, vibrate } from "./feedback.ts";
 import { Icon } from "./icons.tsx";
 import { saveSettings, store, workoutDraft } from "./store.ts";
 import { toast } from "./toast.tsx";
-import { language, t } from "./ui.tsx";
-import { minutesText, save } from "./workout-actions.tsx";
+import { goTab, language, t } from "./ui.tsx";
+import { minutesText, save, startCardio } from "./workout-actions.tsx";
 
 const model = () => modelOf(store.docs());
 const format = () => formatter(language, model().settings.unit);
@@ -420,4 +421,27 @@ export async function setupHiit(ei: number) {
   if (!draft || !en) return;
   if (draft.hiit) return openHiit();
   await openDialog<null>((dialog) => <Setup dialog={dialog} uid={en.uid} />);
+}
+
+/** Intervals from outside a workout: the last cardio entry of the running workout, else a new cardio. */
+export async function setupHiitQuick(current: Model) {
+  const before = workoutDraft.get();
+  if (before?.hiit) return openHiit();
+  const isCardio = (id: string | undefined) =>
+    id !== undefined && kindOf(current.exerciseById.get(id)) === "cardio";
+  let ei = before ? before.entries.findLastIndex((e) => isCardio(e.exerciseId)) : -1;
+  if (ei < 0) {
+    const count = before?.entries.length ?? 0;
+    await startCardio(current);
+    const after = workoutDraft.get();
+    if (
+      !after ||
+      (before && after.entries.length === count) ||
+      !isCardio(after.entries.at(-1)?.exerciseId)
+    )
+      return;
+    ei = after.entries.length - 1;
+  }
+  goTab("training");
+  setTimeout(() => void setupHiit(ei), 380);
 }
