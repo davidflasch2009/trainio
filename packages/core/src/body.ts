@@ -24,6 +24,37 @@ export const validBodyWeight = (kg: number | null) =>
 
 type Point = { day: number; kg: number };
 
+/** Today's weight: it joins today's body entry (the one with a weight first), else starts one. */
+export function weightEntry(
+  entries: readonly { id: string; date: string; bodyWeightKg: number | null }[],
+  fieldsOf: (id: string) => JsonObject | undefined,
+  date: string,
+  kg: number,
+  now: number,
+  newId: () => string,
+) {
+  const same = entries.filter((p) => p.date === date);
+  const existing = same.find((p) => p.bodyWeightKg !== null) ?? same[0];
+  if (existing)
+    return {
+      id: existing.id,
+      fields: Object.assign({}, fieldsOf(existing.id), { bodyWeightKg: kg }),
+    };
+  return {
+    id: newId(),
+    fields: {
+      date,
+      bodyWeightKg: kg,
+      bodyFatPct: null,
+      measurements: null,
+      photoUrl: null,
+      photoId: null,
+      notes: "",
+      createdAt: now,
+    },
+  };
+}
+
 /** The trend over the points (from 3 points across 2 weeks) and when it reaches the goal, within 2 years. */
 export function weightTrend(
   points: readonly Point[],

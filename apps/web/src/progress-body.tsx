@@ -9,6 +9,7 @@ import {
   weightTrend,
   type Measure,
   type RateGoal,
+  weightEntry,
 } from "@trainio/core/body";
 import { dayNumber, dayOfNumber, isoDate, isoWeek, weekStartOf } from "@trainio/core/dates";
 import { keyOf } from "@trainio/core/docs";
@@ -79,28 +80,15 @@ function quickSave(model: Model, input: HTMLInputElement | null) {
     input?.focus();
     return;
   }
-  const today = isoDate();
-  const same = model.bodyEntries.filter((p) => p.date === today);
-  const existing = same.find((p) => p.bodyWeightKg !== null) ?? same[0];
-  if (existing)
-    void store.put(
-      { ...rawDoc("progress", existing.id), bodyWeightKg: kg },
-      keyOf("progress", existing.id),
-    );
-  else
-    void store.put(
-      {
-        date: today,
-        bodyWeightKg: kg,
-        bodyFatPct: null,
-        measurements: null,
-        photoUrl: null,
-        photoId: null,
-        notes: "",
-        createdAt: Date.now(),
-      },
-      keyOf("progress", newId()),
-    );
+  const { id, fields } = weightEntry(
+    model.bodyEntries,
+    (entry) => rawDoc("progress", entry),
+    isoDate(),
+    kg ?? 0,
+    Date.now(),
+    newId,
+  );
+  void store.put(fields, keyOf("progress", id));
   if (input) input.value = "";
   toast(t("body.weightSaved", { weight: formatWeight(kg ?? 0, unit) }), "success");
 }
