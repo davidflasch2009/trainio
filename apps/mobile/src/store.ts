@@ -1,6 +1,6 @@
 import type { Fields } from "@trainio/core/docs";
 import { seedDocs } from "@trainio/core/legacy";
-import { modelOf } from "@trainio/core/model";
+import { modelOf, settingsKey } from "@trainio/core/model";
 import { createStore } from "@trainio/core/store";
 import { openDatabaseSync } from "expo-sqlite";
 import { useSyncExternalStore } from "react";
@@ -32,3 +32,10 @@ export const ready = store.ready.then(async () => {
 });
 
 export const useModel = () => modelOf(useSyncExternalStore(store.subscribe, store.docs));
+
+/** A change to the settings, merged into the settings doc the web app shares. */
+export const saveSettings = (patch: Fields) =>
+  store.put(
+    Object.assign({}, store.docs().find((doc) => doc.id === settingsKey)?.data, patch),
+    settingsKey,
+  );
