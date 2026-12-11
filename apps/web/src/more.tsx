@@ -26,6 +26,7 @@ import { EmptyState, InfoBtn, goTab, motionFull, replay, t } from "./ui.tsx";
 import { column } from "./workout-actions.tsx";
 import { contextOf } from "./workout-context.ts";
 import { lookPage } from "./look.tsx";
+import { dataPage } from "./data.tsx";
 import {
   LinkRow,
   mi,
@@ -917,6 +918,7 @@ function groupsOf(model: Model, today: number, errors: number): Group[] {
         ],
       })),
     },
+    { id: "data", ...dataPage(model) },
     ...(on("f_tools")
       ? [
           {

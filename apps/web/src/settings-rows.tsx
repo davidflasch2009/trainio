@@ -87,16 +87,18 @@ export function NavRow({
   ic,
   title,
   sub,
+  cls = "",
   onClick,
 }: {
   act: string;
   ic?: IconName;
   title: string;
   sub?: string;
+  cls?: string;
   onClick: () => void;
 }) {
   return (
-    <button className="list-item" data-act={act} onClick={onClick}>
+    <button className={cls ? `list-item ${cls}` : "list-item"} data-act={act} onClick={onClick}>
       {ic ? (
         <span className="li-icon">
           <Icon name={ic} />
