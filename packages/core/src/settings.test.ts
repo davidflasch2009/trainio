@@ -93,6 +93,7 @@ test("look attributes leave defaults out", () => {
     "data-nav": "classic",
     "data-navlabels": null,
     "data-motion": null,
+    "data-wall": null,
   });
   expect(
     lookAttributes(
@@ -103,5 +104,20 @@ test("look attributes leave defaults out", () => {
     "data-motion": "off",
     "data-navlabels": "off",
     "data-contrast": "high",
+  });
+});
+
+test("Liquid Glass floats its tab bar and shows its wallpaper unless told otherwise", () => {
+  expect(lookAttributes(settingsOf({ design: "glass", wall: "ocean" }))).toMatchObject({
+    "data-nav": "floating",
+    "data-wall": "ocean",
+  });
+  expect(lookAttributes(settingsOf({ design: "glass", navStyle: "classic" }))).toMatchObject({
+    "data-nav": "classic",
+    "data-wall": "aurora",
+  });
+  expect(lookAttributes(settingsOf({ design: "plakat", wall: "ocean" }))).toMatchObject({
+    "data-nav": "classic",
+    "data-wall": null,
   });
 });
