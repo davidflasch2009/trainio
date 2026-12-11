@@ -8,14 +8,13 @@ import type { Doc, Stored } from "./store.ts";
 export type SyncState = { owner: string; cloudInit: boolean; mergePending: boolean };
 export const guestState: SyncState = { owner: "local", cloudInit: false, mergePending: false };
 
-export const syncStateOf = (raw: Json | undefined): SyncState =>
-  raw !== undefined && isObject(raw) && typeof raw.owner === "string" && raw.owner
-    ? {
-        owner: raw.owner,
-        cloudInit: raw.cloudInit === true,
-        mergePending: raw.mergePending === true,
-      }
+export const syncStateOf = (raw: unknown): SyncState => {
+  if (typeof raw !== "object" || raw === null) return guestState;
+  const o: Record<string, unknown> = { ...raw };
+  return typeof o.owner === "string" && o.owner
+    ? { owner: o.owner, cloudInit: o.cloudInit === true, mergePending: o.mergePending === true }
     : guestState;
+};
 
 /** The state legacy left in its cache, and the docs it had still to send. */
 export function legacySync(raw: string | null) {
@@ -27,7 +26,7 @@ export function legacySync(raw: string | null) {
   }
   const queue = isObject(parsed) && Array.isArray(parsed.queue) ? parsed.queue : [];
   return {
-    state: syncStateOf(parsed ?? undefined),
+    state: syncStateOf(parsed),
     queued: new Set(
       queue.flatMap((q) =>
         isObject(q) && typeof q.c === "string" && typeof q.id === "string"
@@ -93,14 +92,29 @@ export const withoutPersonal = (settings: Fields): Fields =>
     }),
   );
 
+const same = (a: Json | undefined, b: Json | undefined): boolean => {
+  if (a === b) return true;
+  if (Array.isArray(a) && Array.isArray(b))
+    return a.length === b.length && a.every((x, i) => same(x, b[i]));
+  if (a === undefined || b === undefined || !isObject(a) || !isObject(b)) return false;
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every((k) => same(a[k], b[k]));
+};
+
 /** A doc from a snapshot, as the store keeps it: synced, and never over a local change still
- *  waiting to go out. `fields` null means the account no longer has it. */
+ *  waiting to go out; null when nothing changes. `fields` null means the account no longer has it. */
 export function incoming(
   existing: Stored<Fields> | undefined,
   key: string,
   fields: Fields | null,
 ): Stored<Fields> | null {
   if (existing && existing.seq === undefined) return null;
+  if (
+    fields
+      ? existing && !existing.deleted && same(existing.data, fields)
+      : !existing || existing.deleted
+  )
+    return null;
   const updatedAt = Math.max(
     existing?.updatedAt ?? 0,
     typeof fields?.updatedAt === "number" && Number.isSafeInteger(fields.updatedAt)

@@ -1577,7 +1577,6 @@ const en = {
     "Sign in to sync your iPhone and laptop. Every sign-in method is its own account; once signed in, they can be linked.",
   "more.signInWith": "Sign in with {name}",
   "more.signIn": "Sign in",
-  "more.signInLater": "Sign-in comes with sync – your data stays on this device for now",
   "more.accountRow": "Account",
   "more.accountRowSub": "Sign in, sign out, sync",
   "more.profile": "Profile",
@@ -2129,6 +2128,70 @@ const en = {
   "data.deleteWord": "DELETE",
   "data.deleted": "All data deleted – exercise library created anew",
   "data.later": "This comes with the next update of the web app",
+  "sync.error": "Sync error: {message}",
+  "sync.denied": "No permission – check the Firestore rules (see README)",
+  "sync.uploadFailed":
+    "Uploading to your account didn't work – your data stays on this device, new attempt at the next start.",
+  "sync.mergeTitle": "Keep local data?",
+  "sync.mergeText": {
+    one: "Without an account you recorded {count} workout and more data. Should it move into your account? Otherwise it is dropped from this device.",
+    other:
+      "Without an account you recorded {count} workouts and more data. Should they move into your account? Otherwise they are dropped from this device.",
+  },
+  "sync.mergeOk": "Keep",
+  "sync.mergeDrop": "Drop",
+  "sync.local": "Local",
+  "sync.synced": "Synced",
+  "sync.pending": "Syncing …",
+  "sync.offline": "Offline",
+  "sync.status": "Sync status",
+  "sync.info":
+    "All data syncs live between your devices – workouts tracked offline too, once you're back online.",
+  "auth.error": "Login error: {message}",
+  "auth.unauthorizedDomain":
+    "This domain is not authorised in Firebase (Authentication → Settings → Authorized domains).",
+  "auth.network": "No connection – please try again later.",
+  "auth.popupBlocked": "The popup was blocked.",
+  "auth.notAllowed":
+    "This sign-in method is not enabled in Firebase yet (Authentication → Sign-in method).",
+  "auth.loading": "Firebase is still loading or offline",
+  "auth.signInTitle": "Sign in",
+  "auth.signInWith": "Sign in with {name}",
+  "auth.provider": "The sign-in method",
+  "auth.linked": "{label} linked – it now leads to the same data",
+  "auth.linkTaken":
+    "This {label} account already belongs to another Trainio account with its own data. Linking only works with a sign-in method that has no account yet.",
+  "auth.linkAlready": "{label} is already linked.",
+  "auth.linkOther":
+    "Signed in with {email} – {label} was not linked because it belongs to {other}.",
+  "auth.existsPlain":
+    "There's already an account with this email – please sign in the way you did before.",
+  "auth.existsTitle": "Account exists already",
+  "auth.existsText":
+    "There's already a Trainio account with {email}. Sign in once the way you did before – then {label} is linked to it and leads to the same data.",
+  "auth.thisEmail": "this email",
+  "auth.next": "Next",
+  "auth.which": "How did you sign in before?",
+  "auth.onlyProvider": "The only sign-in method can't be unlinked",
+  "auth.unlinkTitle": "Unlink {label}?",
+  "auth.unlinkText": "After that, {label} no longer gets you into this account. Your data stays.",
+  "auth.unlinkOk": "Unlink",
+  "auth.unlinked": "{label} unlinked",
+  "auth.signOutTitle": "Sign out?",
+  "auth.signOutText": "Your data stays in the cloud. The local copy on this device is removed.",
+  "auth.signOutOk": "Sign out",
+  "auth.finishFirst": "Please finish the running workout first",
+  "auth.signedOut": "Signed out",
+  "auth.signedIn": "Signed in",
+  "auth.signedInWith": "Signed in with {names}",
+  "auth.account": "Account",
+  "auth.methods": "Sign-in methods",
+  "auth.methodsInfo": "Linked sign-in methods lead to the same account with the same data.",
+  "auth.isLinked": "Linked",
+  "auth.isOnly": "Linked · only sign-in method",
+  "auth.notLinked": "Not linked",
+  "auth.link": "Link",
+  "auth.unlink": "Unlink",
 };
 
 export type Key = keyof typeof en;
@@ -3723,7 +3786,6 @@ const de: Record<Key, Message> = {
     "Melde dich an, um iPhone und Laptop zu synchronisieren. Jeder Anmeldeweg ist ein eigenes Konto, angemeldet lassen sie sich verknüpfen.",
   "more.signInWith": "Mit {name} anmelden",
   "more.signIn": "Anmelden",
-  "more.signInLater": "Anmelden kommt mit dem Sync – deine Daten bleiben vorerst auf diesem Gerät",
   "more.accountRow": "Konto",
   "more.accountRowSub": "Anmelden, Abmelden, Sync",
   "more.profile": "Profil",
@@ -4278,6 +4340,72 @@ const de: Record<Key, Message> = {
   "data.deleteWord": "LÖSCHEN",
   "data.deleted": "Alle Daten gelöscht – Übungs-Bibliothek neu angelegt",
   "data.later": "Das kommt mit dem nächsten Update der Web-App",
+  "sync.error": "Sync-Fehler: {message}",
+  "sync.denied": "Keine Berechtigung – Firestore-Regeln prüfen (siehe README)",
+  "sync.uploadFailed":
+    "Hochladen ins Konto hat nicht geklappt – deine Daten bleiben auf diesem Gerät, neuer Versuch beim nächsten Start.",
+  "sync.mergeTitle": "Lokale Daten übernehmen?",
+  "sync.mergeText": {
+    one: "Du hast ohne Konto {count} Workout und weitere Daten erfasst. Sollen sie in dein Konto übernommen werden? Sonst werden sie auf diesem Gerät verworfen.",
+    other:
+      "Du hast ohne Konto {count} Workouts und weitere Daten erfasst. Sollen sie in dein Konto übernommen werden? Sonst werden sie auf diesem Gerät verworfen.",
+  },
+  "sync.mergeOk": "Übernehmen",
+  "sync.mergeDrop": "Verwerfen",
+  "sync.local": "Lokal",
+  "sync.synced": "Synchron",
+  "sync.pending": "Sync …",
+  "sync.offline": "Offline",
+  "sync.status": "Sync-Status",
+  "sync.info":
+    "Alle Daten werden live zwischen deinen Geräten synchronisiert – auch offline getrackte Workouts, sobald wieder Netz da ist.",
+  "auth.error": "Login-Fehler: {message}",
+  "auth.unauthorizedDomain":
+    "Diese Domain ist in Firebase nicht autorisiert (Authentication → Settings → Authorized domains).",
+  "auth.network": "Keine Verbindung – bitte später erneut versuchen.",
+  "auth.popupBlocked": "Popup wurde blockiert.",
+  "auth.notAllowed":
+    "Dieser Anmeldeweg ist in Firebase noch nicht aktiviert (Authentication → Sign-in method).",
+  "auth.loading": "Firebase lädt noch oder ist offline",
+  "auth.signInTitle": "Anmelden",
+  "auth.signInWith": "Mit {name} anmelden",
+  "auth.provider": "Anmeldeweg",
+  "auth.linked": "{label} verknüpft – führt jetzt zu denselben Daten",
+  "auth.linkTaken":
+    "Dieses {label}-Konto gehört schon zu einem anderen Trainio-Konto mit eigenen Daten. Verknüpfen geht nur mit einem Anmeldeweg, der noch kein Konto hat.",
+  "auth.linkAlready": "{label} ist schon verknüpft.",
+  "auth.linkOther":
+    "Angemeldet mit {email} – {label} wurde nicht verknüpft, weil es zu {other} gehört.",
+  "auth.existsPlain":
+    "Mit dieser E-Mail gibt es schon ein Konto – bitte mit dem bisherigen Anmeldeweg anmelden.",
+  "auth.existsTitle": "Konto gibt es schon",
+  "auth.existsText":
+    "Mit {email} gibt es schon ein Trainio-Konto. Melde dich einmal wie bisher an – danach ist {label} damit verknüpft und führt zu denselben Daten.",
+  "auth.thisEmail": "dieser E-Mail",
+  "auth.next": "Weiter",
+  "auth.which": "Womit hast du dich bisher angemeldet?",
+  "auth.onlyProvider": "Der einzige Anmeldeweg lässt sich nicht trennen",
+  "auth.unlinkTitle": "{label} trennen?",
+  "auth.unlinkText":
+    "Danach kommst du mit {label} nicht mehr in dieses Konto. Deine Daten bleiben erhalten.",
+  "auth.unlinkOk": "Trennen",
+  "auth.unlinked": "{label} getrennt",
+  "auth.signOutTitle": "Abmelden?",
+  "auth.signOutText":
+    "Deine Daten bleiben in der Cloud. Die lokale Kopie auf diesem Gerät wird entfernt.",
+  "auth.signOutOk": "Abmelden",
+  "auth.finishFirst": "Bitte erst das laufende Workout beenden",
+  "auth.signedOut": "Abgemeldet",
+  "auth.signedIn": "Angemeldet",
+  "auth.signedInWith": "Angemeldet mit {names}",
+  "auth.account": "Konto",
+  "auth.methods": "Anmeldewege",
+  "auth.methodsInfo": "Verknüpfte Anmeldewege führen zum selben Konto mit denselben Daten.",
+  "auth.isLinked": "Verknüpft",
+  "auth.isOnly": "Verknüpft · einziger Anmeldeweg",
+  "auth.notLinked": "Nicht verknüpft",
+  "auth.link": "Verknüpfen",
+  "auth.unlink": "Trennen",
 };
 
 const messages = { en, de };

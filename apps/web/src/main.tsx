@@ -22,6 +22,7 @@ import { useWakeLock } from "./feedback.ts";
 import { hiitTicker } from "./hiit.tsx";
 import { closeLibrary, closeMoreSub, More, reselectMore, useMore } from "./more.tsx";
 import { Progress } from "./progress.tsx";
+import { sync, useAccount } from "./account.ts";
 import { ready, store, tabs, uiState, workoutDraft, type Tab } from "./store.ts";
 import { DialogHost } from "./dialogs.tsx";
 import { openExerciseForm } from "./exercise-detail.tsx";
@@ -158,13 +159,18 @@ function App() {
     countUp(section?.querySelectorAll(".stat-value, .cc-big > b") ?? []);
   }, [tab, full]);
 
+  const offline = useAccount().status === "offline";
   const navButton = (k: Tab, cls: "nav-btn" | "side-btn") => (
     <button
       key={k}
       className={`${cls} ${navTab === k ? "active" : ""}`}
       data-act="go"
       data-tab={k}
-      aria-label={cls === "nav-btn" ? t(`tab.${k}`) : undefined}
+      aria-label={
+        cls === "nav-btn"
+          ? `${t(`tab.${k}`)}${k === "more" && offline ? " (offline)" : ""}`
+          : undefined
+      }
       aria-current={cls === "nav-btn" && navTab === k ? "page" : undefined}
       onClick={() =>
         k !== "more" ? goTab(k) : peek ? closeLibrary() : tab === "more" ? reselectMore() : goTab(k)
@@ -173,6 +179,7 @@ function App() {
       <Icon name={tabIcons[k]} />
       <span>{t(`tab.${k}`)}</span>
       {k === "training" && draft ? <i className="nav-dot" /> : null}
+      {k === "more" && offline ? <i className="nav-dot off" title="Offline" /> : null}
     </button>
   );
 
@@ -309,4 +316,5 @@ void ready.then(() => {
         <App />
       </StrictMode>,
     );
+  void sync().then((m) => m.startSync());
 });

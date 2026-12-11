@@ -53,7 +53,7 @@ test("signing out drops the personal settings and keeps the rest", () => {
   );
 });
 
-test("a snapshot never overwrites a local change still waiting to go out", () => {
+test("a snapshot never overwrites a local change still waiting to go out, nor rewrites what it has", () => {
   const pending = { id: "workouts/w", updatedAt: 9, data: { a: 1 } };
   expect(incoming(pending, "workouts/w", { a: 2 })).toBeNull();
   expect(incoming({ ...pending, seq: 1 }, "workouts/w", { a: 2, updatedAt: 3 })).toEqual({
@@ -62,12 +62,15 @@ test("a snapshot never overwrites a local change still waiting to go out", () =>
     seq: 1,
     data: { a: 2, updatedAt: 3 },
   });
-  expect(incoming(undefined, "workouts/w", null)).toEqual({
+  const synced = { id: "workouts/w", updatedAt: 9, seq: 1, data: { a: 1, b: [{ c: 2 }] } };
+  expect(incoming(synced, "workouts/w", { b: [{ c: 2 }], a: 1 })).toBeNull();
+  expect(incoming(synced, "workouts/w", null)).toEqual({
     id: "workouts/w",
-    updatedAt: 0,
+    updatedAt: 9,
     seq: 1,
     deleted: true,
   });
+  expect(incoming(undefined, "workouts/w", null)).toBeNull();
 });
 
 test("writes go out in batches of at most 450 and about 3 MB", () => {
