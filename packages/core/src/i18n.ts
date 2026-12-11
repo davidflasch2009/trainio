@@ -1960,6 +1960,46 @@ const en = {
   "look.previewWeeks": "weeks",
   "look.previewVolume": "8.4 t",
   "look.previewStart": "Start workout",
+  "imp.weightTitle": "Import weight",
+  "imp.weightInfo":
+    "CSV export from your scale or weight app (e.g. Better Weight, Withings, Libra) – date and weight are found automatically, decimal commas included.",
+  "imp.weightFile": "Choose CSV file",
+  "imp.weightPaste": "… or paste its content here",
+  "imp.weightGo": "Import",
+  "imp.weightGoN": "Import {count}",
+  "imp.weightAllThere": "All there already",
+  "imp.weightError.empty": "No data found",
+  "imp.weightError.columns": "Columns for date and weight not recognised",
+  "imp.weightError.values": "No valid weights found",
+  "imp.weightDays": { one: "day with a weight", other: "days with a weight" },
+  "imp.weightDaysLb": {
+    one: "day with a weight (converted from lb)",
+    other: "days with a weight (converted from lb)",
+  },
+  "imp.weightSkipped": {
+    one: "{count} row without a valid date/weight skipped",
+    other: "{count} rows without a valid date/weight skipped",
+  },
+  "imp.weightDup": { one: "{count} day already there", other: "{count} days already there" },
+  "imp.weightDupSub": "Off: skip · On: overwrite with the file's values",
+  "imp.weightOver": "Overwrite existing",
+  "imp.weightNothing": "Nothing new – every day is already there",
+  "imp.weightDone": { one: "{count} weight imported", other: "{count} weights imported" },
+  "imp.weightDoneOver": {
+    one: "{count} weight imported, {over} overwritten",
+    other: "{count} weights imported, {over} overwritten",
+  },
+  "imp.undo": "Undo last import",
+  "imp.undoWeights": { one: "{count} weight", other: "{count} weights" },
+  "imp.undoWorkouts": { one: "{count} workout", other: "{count} workouts" },
+  "imp.undoTitle": "Undo import?",
+  "imp.undoWeight": "Removes {count} imported weights (import from {when}).",
+  "imp.undoWeightOver":
+    "Removes {count} imported weights and restores {over} overwritten ones (import from {when}).",
+  "imp.undoArrow":
+    "Removes {workouts} workouts, {exercises} newly created exercises and {progress} body entries from the import of {when}.",
+  "imp.undoOk": "Undo",
+  "imp.undone": "Import undone",
 };
 
 export type Key = keyof typeof en;
@@ -3937,6 +3977,49 @@ const de: Record<Key, Message> = {
   "look.previewWeeks": "Wochen",
   "look.previewVolume": "8,4 t",
   "look.previewStart": "Workout starten",
+  "imp.weightTitle": "Gewicht importieren",
+  "imp.weightInfo":
+    "CSV-Export aus deiner Waagen- oder Gewichts-App (z. B. Better Weight, Withings, Libra) – Datum und Gewicht werden automatisch erkannt, auch mit deutschem Komma.",
+  "imp.weightFile": "CSV-Datei wählen",
+  "imp.weightPaste": "… oder Inhalt hier einfügen",
+  "imp.weightGo": "Importieren",
+  "imp.weightGoN": "{count} importieren",
+  "imp.weightAllThere": "Alles schon vorhanden",
+  "imp.weightError.empty": "Keine Daten gefunden",
+  "imp.weightError.columns": "Spalten für Datum und Gewicht nicht erkannt",
+  "imp.weightError.values": "Keine gültigen Gewichtswerte gefunden",
+  "imp.weightDays": { one: "Tage mit Gewicht", other: "Tage mit Gewicht" },
+  "imp.weightDaysLb": {
+    one: "Tage mit Gewicht (aus lb umgerechnet)",
+    other: "Tage mit Gewicht (aus lb umgerechnet)",
+  },
+  "imp.weightSkipped": {
+    one: "{count} Zeilen ohne gültiges Datum/Gewicht übersprungen",
+    other: "{count} Zeilen ohne gültiges Datum/Gewicht übersprungen",
+  },
+  "imp.weightDup": { one: "{count} Tag schon vorhanden", other: "{count} Tage schon vorhanden" },
+  "imp.weightDupSub": "Aus: überspringen · An: mit Werten aus der Datei überschreiben",
+  "imp.weightOver": "Vorhandene überschreiben",
+  "imp.weightNothing": "Nichts Neues – alle Tage sind schon vorhanden",
+  "imp.weightDone": {
+    one: "{count} Gewichtswerte importiert",
+    other: "{count} Gewichtswerte importiert",
+  },
+  "imp.weightDoneOver": {
+    one: "{count} Gewichtswerte importiert, {over} überschrieben",
+    other: "{count} Gewichtswerte importiert, {over} überschrieben",
+  },
+  "imp.undo": "Letzten Import rückgängig machen",
+  "imp.undoWeights": { one: "{count} Gewichtswerte", other: "{count} Gewichtswerte" },
+  "imp.undoWorkouts": { one: "{count} Workouts", other: "{count} Workouts" },
+  "imp.undoTitle": "Import rückgängig machen?",
+  "imp.undoWeight": "Entfernt {count} importierte Gewichtswerte (Import vom {when}).",
+  "imp.undoWeightOver":
+    "Entfernt {count} importierte Gewichtswerte und stellt {over} überschriebene wieder her (Import vom {when}).",
+  "imp.undoArrow":
+    "Entfernt {workouts} Workouts, {exercises} neu angelegte Übungen und {progress} Körper-Einträge aus dem Import vom {when}.",
+  "imp.undoOk": "Rückgängig machen",
+  "imp.undone": "Import rückgängig gemacht",
 };
 
 const messages = { en, de };
