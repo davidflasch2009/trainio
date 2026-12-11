@@ -1,19 +1,13 @@
 import type { Row } from "@trainio/core/analytics";
-import { isoWeek, weekStartOf } from "@trainio/core/dates";
+import { isoWeek } from "@trainio/core/dates";
 import { muscles as allMuscles, type Exercise, type Muscle } from "@trainio/core/exercises";
 import type { Format } from "@trainio/core/format";
 import type { Model } from "@trainio/core/model";
-import {
-  exerciseRegions,
-  groupOf,
-  regionKeys,
-  regionSets,
-  volumeBand,
-  type Region,
-} from "@trainio/core/muscles";
-import { rowsIn, type Range } from "@trainio/core/progress";
+import { groupOf, regionKeys, volumeBand, type Region } from "@trainio/core/muscles";
+import type { Range } from "@trainio/core/progress";
+import { bodyMap } from "@trainio/core/body-map";
+import { muscleProgress, regionDetail, trainedMuscles } from "@trainio/core/muscle-progress";
 import { useRef, useState, type ReactNode } from "react";
-import { bodyMap } from "./body-map.ts";
 import {
   alpha,
   barChart,
@@ -32,7 +26,6 @@ import { Dropdown, InfoBtn, replay, t } from "./ui.tsx";
 
 type Props = { model: Model; ui: UiState; f: Format; today: number; range: Range; full: boolean };
 
-const muscles = allMuscles.filter((m) => m !== "Ausdauer");
 const sum = (list: readonly number[]) => list.reduce((s, v) => s + v, 0);
 const round = (v: number, digits: number) => Math.round(v * 10 ** digits) / 10 ** digits;
 
@@ -176,16 +169,7 @@ function RegionSheet({
   f: Format;
 }) {
   const exercise = (id: string) => model.exerciseById.get(id);
-  const perExercise = new Map<string, number>();
-  for (const w of rows)
-    for (const [id, n] of Object.entries(w.exerciseWeightedSets)) {
-      const weight = exerciseRegions(exercise(id)).get(region);
-      if (weight) perExercise.set(id, (perExercise.get(id) ?? 0) + n * weight);
-    }
-  const sets = sum([...perExercise.values()]);
-  const library = model.exercises
-    .filter((e) => exerciseRegions(e).get(region) === 1 && !perExercise.has(e.id))
-    .slice(0, 8);
+  const { sets, done, main, library } = regionDetail(model, rows, region);
   const group = allMuscles.find((m) => m === groupOf.get(region));
   const groupName = group ? t(`muscle.${group}`) : "";
   return (
@@ -201,28 +185,24 @@ function RegionSheet({
         </div>
       </div>
       <h4 className="mt-16 mb-8">{t("mu.exercisesThisWeek")}</h4>
-      {perExercise.size ? (
+      {done.length ? (
         <div className="list">
-          {[...perExercise]
-            .sort((a, b) => b[1] - a[1])
-            .map(([id, n]) => (
-              <button
-                key={id}
-                className="list-item"
-                data-act="openExercise"
-                data-id={id}
-                onClick={() => void openExerciseDetail(id)}
-              >
-                <span className="li-main">
-                  <span className="li-title">{exercise(id)?.name ?? ""}</span>
-                  <div className="li-sub">
-                    {t(exerciseRegions(exercise(id)).get(region) === 1 ? "mu.main" : "mu.helper")}
-                  </div>
-                </span>
-                <span className="dim small">{t("mu.nSets", { n: f.number(n, 1) })}</span>
-                <Icon name="chevR" className="li-chev" />
-              </button>
-            ))}
+          {done.map(([id, n]) => (
+            <button
+              key={id}
+              className="list-item"
+              data-act="openExercise"
+              data-id={id}
+              onClick={() => void openExerciseDetail(id)}
+            >
+              <span className="li-main">
+                <span className="li-title">{exercise(id)?.name ?? ""}</span>
+                <div className="li-sub">{t(main(id) ? "mu.main" : "mu.helper")}</div>
+              </span>
+              <span className="dim small">{t("mu.nSets", { n: f.number(n, 1) })}</span>
+              <Icon name="chevR" className="li-chev" />
+            </button>
+          ))}
         </div>
       ) : (
         <p className="dim small">{t("mu.noneInRange")}</p>
@@ -250,66 +230,16 @@ function RegionSheet({
 }
 
 export function Muscles({ model, ui, f, today, range, full }: Props) {
-  const { index, settings } = model;
+  const { index } = model;
   const c = chartColors();
   const [selected, setSelected] = useState<Region | null>(null);
   const list = useRef<HTMLDivElement>(null);
-  const rows = rowsIn(index.rows, range);
-  const weeksN = Math.max(1, range.len / 7);
-  const direct = new Map<Muscle, number>(
-    muscles.map((m) => [m, sum(rows.map((w) => w.primary[m] ?? 0))]),
-  );
-  const helped = new Map<Muscle, number>(
-    muscles.map((m) => [m, sum(rows.map((w) => w.secondary[m] ?? 0))]),
-  );
-  const pwD = (m: Muscle) => (direct.get(m) ?? 0) / weeksN;
-  const pwH = (m: Muscle) => (helped.get(m) ?? 0) / weeksN;
-  const perWeek = (m: Muscle) => pwD(m) + pwH(m) / 2;
+  const mp = muscleProgress(model, range, today);
+  const { rows, running, pwD, pwH, perWeek, push, pull, legs, pushPull, legsUpper } = mp;
+  const { neglected, suggest, topMuscles, variety, top7, rest, weekRows, regionList } = mp;
+  const rpw = mp.regionSets;
   const colorOf = (m: Muscle) => (perWeek(m) < 4 ? c.faint : c.accent);
-  const cat = (k: string) => sum(rows.map((w) => w.categories[k] ?? 0));
-  const push = cat("Push");
-  const pull = cat("Pull");
-  const legs = cat("Legs");
-  const pushPull = push ? pull / push : null;
-  const legsUpper = push + pull ? legs / (push + pull) : null;
-  const start = settings.weekStart;
-  const weeks: number[] = [];
-  for (let w = weekStartOf(range.from, start); w <= range.to; w += 7) weeks.push(w);
-  const running = weeks.indexOf(weekStartOf(today, start));
-  const weekly = <T,>(of: (rs: Row[]) => T) =>
-    weeks.map((w) => of(rows.filter((x) => x.day >= w && x.day < w + 7)));
-  const labels = weeks.map((w) => t("pg.cw", { n: isoWeek(w).week }));
-  const setsOf = (m: Muscle) => direct.get(m) ?? 0;
-  const topMuscles = muscles
-    .filter((m) => setsOf(m) > 0)
-    .sort((a, b) => setsOf(b) - setsOf(a))
-    .slice(0, 7);
-  const neglected = muscles.filter((m) => perWeek(m) < 4);
-  const usage = new Map([...index.sessions].map(([id, ss]) => [id, ss.length]));
-  const suggest = (m: string) =>
-    model.exercises
-      .filter((e) => e.muscleGroups[0] === m || e.muscleGroups.some((x) => x === m))
-      .sort(
-        (a, b) =>
-          Number(b.muscleGroups[0] === m) - Number(a.muscleGroups[0] === m) ||
-          (usage.get(b.id) ?? 0) - (usage.get(a.id) ?? 0),
-      )
-      .slice(0, 2);
-  const isPrimary = (id: string, m: string) => model.exerciseById.get(id)?.muscleGroups[0] === m;
-  const variety = muscles.map(
-    (m) =>
-      [m, new Set(rows.flatMap((w) => w.exercises.filter((id) => isPrimary(id, m)))).size] as const,
-  );
-  const shares = muscles
-    .map((m) => [m, setsOf(m)] as const)
-    .filter((x) => x[1] > 0)
-    .sort((a, b) => b[1] - a[1]);
-  const top7 = shares.slice(0, 7);
-  const rest = sum(shares.slice(7).map((x) => x[1]));
-  const weekRows = index.rows.filter((r) => r.day >= weekStartOf(today, start) && r.day <= today);
-  const regions = regionSets(weekRows, (id) => model.exerciseById.get(id));
-  const rpw = (k: Region) => regions.get(k) ?? 0;
-  const regionList = regionKeys.toSorted((a, b) => rpw(b) - rpw(a));
+  const labels = mp.weeks.map((w) => t("pg.cw", { n: isoWeek(w).week }));
   const version = [range.from, range.to, index, ui.muscleSel];
   const tap = async (k: Region) => {
     setSelected(k);
@@ -411,18 +341,18 @@ export function Muscles({ model, ui, f, today, range, full }: Props) {
         full={full}
         draw={() =>
           barChart(
-            [...muscles],
+            [...trainedMuscles],
             [
               barDS(
                 t("vo.direct"),
-                muscles.map((m) => round(pwD(m), 1)),
-                muscles.map(colorOf),
+                trainedMuscles.map((m) => round(pwD(m), 1)),
+                trainedMuscles.map(colorOf),
                 { borderRadius: 0 },
               ),
               barDS(
                 t("vo.assisting"),
-                muscles.map((m) => round(pwH(m), 1)),
-                muscles.map((m) => alpha(colorOf(m), 0.3)),
+                trainedMuscles.map((m) => round(pwH(m), 1)),
+                trainedMuscles.map((m) => alpha(colorOf(m), 0.3)),
               ),
             ],
             {
@@ -431,9 +361,12 @@ export function Muscles({ model, ui, f, today, range, full }: Props) {
               legend: true,
               tooltipFmt: (v) => t("pg.nSets", { n: nf(v, 1) }),
               thresholds: bandLines(c, "x"),
-              max: Math.max(24, Math.ceil(Math.max(...muscles.map((m) => pwD(m) + pwH(m))) + 2)),
+              max: Math.max(
+                24,
+                Math.ceil(Math.max(...trainedMuscles.map((m) => pwD(m) + pwH(m))) + 2),
+              ),
               footer: (i) => {
-                const m = muscles[i];
+                const m = trainedMuscles[i];
                 if (!m) return "";
                 return t("mu.countsAs", {
                   n: nf(perWeek(m), 1),
@@ -483,18 +416,7 @@ export function Muscles({ model, ui, f, today, range, full }: Props) {
         top={<div className="mt-8">{badge(pushPull, 0.8, 1.2)}</div>}
         version={version}
         full={full}
-        draw={() =>
-          ratioChart(
-            t("mu.pullPush"),
-            weekly((rs) => {
-              const p = sum(rs.map((w) => w.categories.Push ?? 0));
-              const q = sum(rs.map((w) => w.categories.Pull ?? 0));
-              return p ? round(q / p, 2) : null;
-            }),
-            1.5,
-            [0.8, 1.2],
-          )
-        }
+        draw={() => ratioChart(t("mu.pullPush"), mp.pushPullWeekly, 1.5, [0.8, 1.2])}
       />
       <ChartCard
         id="m5"
@@ -505,18 +427,7 @@ export function Muscles({ model, ui, f, today, range, full }: Props) {
         top={<div className="mt-8">{badge(legsUpper, 0.4, 0.8)}</div>}
         version={version}
         full={full}
-        draw={() =>
-          ratioChart(
-            t("mu.legsPerUpper"),
-            weekly((rs) => {
-              const up = sum(rs.map((w) => (w.categories.Push ?? 0) + (w.categories.Pull ?? 0)));
-              const l = sum(rs.map((w) => w.categories.Legs ?? 0));
-              return up ? round(l / up, 2) : null;
-            }),
-            1,
-            [0.4, 0.8],
-          )
-        }
+        draw={() => ratioChart(t("mu.legsPerUpper"), mp.legsUpperWeekly, 1, [0.4, 0.8])}
       />
       <div className="chart-card">
         <div className="cc-head">
@@ -529,7 +440,7 @@ export function Muscles({ model, ui, f, today, range, full }: Props) {
               <span className="ampel-dot" style={{ background: "var(--danger)" }} />
               <span className="grow">
                 <b style={{ fontSize: 14 }}>{m}</b>{" "}
-                <span className="dim">{`${nf(perWeek(m), 1)}/W${helped.get(m) ? ` (${t("mu.directN", { n: nf(pwD(m), 1) })})` : ""}`}</span>
+                <span className="dim">{`${nf(perWeek(m), 1)}/W${mp.helped(m) ? ` (${t("mu.directN", { n: nf(pwD(m), 1) })})` : ""}`}</span>
                 <br />
                 <span className="dim">
                   {suggest(m).map((e: Exercise) => (
@@ -561,8 +472,8 @@ export function Muscles({ model, ui, f, today, range, full }: Props) {
             className="select mt-8"
             style={{ minHeight: 38, paddingTop: 4, paddingBottom: 4 }}
             ariaLabel={t("st.muscle")}
-            value={muscles.find((m) => m === sel) ?? "Brust"}
-            options={muscles}
+            value={trainedMuscles.find((m) => m === sel) ?? "Brust"}
+            options={trainedMuscles}
             label={(m) => m}
             onChange={(muscleSel) => uiState.set({ ...uiState.get(), muscleSel })}
           />
@@ -570,8 +481,8 @@ export function Muscles({ model, ui, f, today, range, full }: Props) {
         version={version}
         full={full}
         draw={() => {
-          const d = weekly((rs) => sum(rs.map((w) => w.primary[sel] ?? 0)));
-          const h = weekly((rs) => sum(rs.map((w) => w.secondary[sel] ?? 0)));
+          const d = mp.primaryWeekly(sel);
+          const h = mp.secondaryWeekly(sel);
           if (!(sum(d) + sum(h))) return null;
           return barChart(
             labels,
@@ -623,35 +534,19 @@ export function Muscles({ model, ui, f, today, range, full }: Props) {
                 labels,
                 [
                   ...topMuscles.map((m, i) =>
-                    barDS(
-                      m,
-                      weekly((rs) => sum(rs.map((w) => w.primary[m] ?? 0))),
-                      c.series[i] ?? c.accent,
-                      {
-                        borderRadius: 0,
-                        borderColor: c.surface,
-                        borderWidth: { top: 1 },
-                      },
-                    ),
+                    barDS(m, mp.primaryWeekly(m), c.series[i] ?? c.accent, {
+                      borderRadius: 0,
+                      borderColor: c.surface,
+                      borderWidth: { top: 1 },
+                    }),
                   ),
-                  ...(muscles.length > topMuscles.length
+                  ...(trainedMuscles.length > topMuscles.length
                     ? [
-                        barDS(
-                          t("pg.other"),
-                          weekly((rs) =>
-                            sum(
-                              rs.map((w) =>
-                                sum(
-                                  muscles
-                                    .filter((m) => !topMuscles.includes(m))
-                                    .map((m) => w.primary[m] ?? 0),
-                                ),
-                              ),
-                            ),
-                          ),
-                          c.faint,
-                          { borderRadius: 0, borderColor: c.surface, borderWidth: { top: 1 } },
-                        ),
+                        barDS(t("pg.other"), mp.otherWeekly, c.faint, {
+                          borderRadius: 0,
+                          borderColor: c.surface,
+                          borderWidth: { top: 1 },
+                        }),
                       ]
                     : []),
                 ],
