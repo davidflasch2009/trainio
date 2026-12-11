@@ -894,9 +894,10 @@ async function capture(
   const { page, errors } = await open(browser, base, view, data);
   await settle(page);
   await step.go(page);
-  // The pointer stays where the last click was, now maybe over a chart: Chromium's synthetic
-  // mouse moves after layout changes would show its tooltip at random. Park it in a corner.
-  if (!view.touch) await page.mouse.move(1, 1);
+  // The pointer stays where the last click or tap was, now maybe over a chart or a button that
+  // moved there: Chromium's synthetic mouse moves after layout changes would show a tooltip or a
+  // hover state at random. Park it in a corner.
+  await page.mouse.move(1, 1);
   await settle(page);
   if (step.fresh) {
     // The clones paint once in their end state: replayed entrance animations would leave
