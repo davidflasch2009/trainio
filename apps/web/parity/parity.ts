@@ -984,10 +984,10 @@ async function open(
   }, storage);
   const page = await context.newPage();
   await page.clock.install({ time: now });
-  // Tag & Nacht paints the sky the moment it starts: both apps must see the same moment. The
-  // clock runs again afterwards, for the charts' animations.
-  const sky = Object.values(storage).some((v) => v.includes('"design":"sky"'));
-  if (sky) await page.clock.setFixedTime(now);
+  // Tag & Nacht paints the sky from the time of day, at moments the two apps choose differently:
+  // the clock stands still, so both paint the same sky (charts then stay on their first frame).
+  if (Object.values(storage).some((v) => v.includes('"design":"sky"')))
+    await page.clock.setFixedTime(now);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(base);
@@ -995,7 +995,6 @@ async function open(
     () =>
       !document.getElementById("launchScreen") && document.querySelector(".tab.active")?.innerHTML,
   );
-  if (sky) await page.clock.setSystemTime(now);
   return { page, errors };
 }
 

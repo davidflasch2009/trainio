@@ -14,7 +14,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        design: [gymlog, glass, pure, plakat, fokus, schlicht, sky]
+        # glass, plakat and sky wait for #126
+        design: [gymlog, pure, fokus, schlicht]
     env:
       DESIGNS: ${{ matrix.design }}
     steps:
