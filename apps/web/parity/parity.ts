@@ -391,6 +391,7 @@ const steps: Step[] = [
       "look",
       "toasts",
       "features",
+      "data",
       "tools",
       "app",
     ] as const
@@ -447,6 +448,27 @@ const steps: Step[] = [
       });
     },
   })),
+  { name: "more", go: tab("more") },
+  {
+    name: "more-delete",
+    fresh: true,
+    go: async (page) => {
+      await openMore("data")(page);
+      await page.locator('[data-act="deleteAll"]').click();
+      await page.locator('.modal-wrap.open [data-x="ok"]').waitFor();
+    },
+  },
+  {
+    name: "more-delete-last",
+    fresh: true,
+    go: async (page) => {
+      await openMore("data")(page);
+      await page.locator('[data-act="deleteAll"]').click();
+      await page.locator('.modal-wrap.open [data-x="ok"]').click();
+      await page.locator(".modal-wrap.open #cfmInput").waitFor();
+      await page.waitForFunction(() => document.querySelectorAll(".modal-wrap").length === 1);
+    },
+  },
   {
     name: "more-search",
     go: async (page) => {
