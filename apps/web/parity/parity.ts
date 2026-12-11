@@ -152,6 +152,9 @@ const openCardio = async (page: Page) => {
   await page.locator(".hr-actions").waitFor();
 };
 
+/** One finger at x, halfway down the phone. */
+const touchAt = (x: number) => [{ x, y: 400 }];
+
 /** Opens a page of the More tab. */
 const openMore = (id: string) => async (page: Page) => {
   await tab("more")(page);
@@ -575,6 +578,36 @@ const steps: Step[] = [
         () => !document.querySelector(".modal-wrap") && !document.querySelector(".toast"),
       );
       await settle(page);
+    },
+  },
+  {
+    // The installed iPhone app, a page of More pulled 40 % to the right from the edge, finger down.
+    name: "more-edge",
+    fresh: true,
+    go: async (page) => {
+      await page.addInitScript(() => {
+        Object.defineProperty(navigator, "userAgent", {
+          get: () => "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15",
+        });
+        Object.defineProperty(navigator, "standalone", { get: () => true });
+      });
+      await page.reload();
+      await page.waitForFunction(
+        () =>
+          !document.getElementById("launchScreen") &&
+          document.querySelector(".tab.active")?.innerHTML,
+      );
+      await openMore("training")(page);
+      await settle(page);
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: touchAt(4) });
+      await [20, 60, 110, 160].reduce<Promise<unknown>>(
+        (done, x) =>
+          done.then(() =>
+            cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: touchAt(x) }),
+          ),
+        Promise.resolve(),
+      );
     },
   },
   {
