@@ -1,0 +1,15 @@
+{
+  "name": "@trainio/firebase",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "dependencies": {
+    "@trainio/core": "workspace:*",
+    "firebase": "13.4.0"
+  },
+  "devDependencies": {
+    "typescript": "catalog:"
+  }
+}

@@ -8,7 +8,10 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#0c111c",
-    "ios": { "bundleIdentifier": "app.trainio", "supportsTablet": true },
+    "ios": {
+      "bundleIdentifier": "app.trainio",
+      "supportsTablet": true
+    },
     "android": {
       "package": "app.trainio",
       "adaptiveIcon": {
@@ -16,7 +19,16 @@
         "backgroundColor": "#0c111c"
       }
     },
-    "plugins": ["expo-router", "expo-sqlite"],
-    "experiments": { "typedRoutes": false }
+    "plugins": ["expo-router", "expo-sqlite", "expo-web-browser"],
+    "experiments": {
+      "typedRoutes": false
+    },
+    "extra": {
+      "googleClientIds": {
+        "android": "",
+        "ios": "",
+        "web": ""
+      }
+    }
   }
 }

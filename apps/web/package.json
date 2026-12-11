@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@trainio/core": "workspace:*",
+    "@trainio/firebase": "workspace:*",
     "chart.js": "4.4.4",
     "firebase": "13.4.0",
     "jspdf": "4.2.1",

@@ -2283,6 +2283,7 @@ const en = {
   "auth.link": "Link",
   "auth.unlink": "Unlink",
   "mobile.cardioSoon": "Cardio entries come to the app soon – until then log them in the web app.",
+  "mobile.signInSetup": "Sign-in on the phone is not set up yet – your data stays on this device.",
 };
 
 export type Key = keyof typeof en;
@@ -4589,6 +4590,8 @@ const de: Record<Key, Message> = {
   "auth.unlink": "Trennen",
   "mobile.cardioSoon":
     "Cardio-Einträge kommen bald in die App – bis dahin in der Web-App eintragen.",
+  "mobile.signInSetup":
+    "Die Anmeldung auf dem Handy ist noch nicht eingerichtet – deine Daten bleiben auf diesem Gerät.",
 };
 
 const messages = { en, de };
