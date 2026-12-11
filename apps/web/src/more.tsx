@@ -151,6 +151,44 @@ export function closeLibrary() {
   slide("fx-pg-back", () => uiState.set({ ...uiState.get(), tab: "more" }), overviewScroll);
 }
 
+/** What swiping back from the left edge leads to: the overview under a page of More, or More under
+ *  the library opened from it; `show` draws it, `undo` brings the page back, `done` finishes. */
+export function edgeBack() {
+  const col = column();
+  const y = col?.scrollTop ?? 0;
+  const sub = state.sub;
+  if (uiState.get().tab === "more" && sub)
+    return {
+      show: () => {
+        flushSync(() => set({ sub: null }));
+        col?.scrollTo({ top: overviewScroll });
+      },
+      undo: () => {
+        flushSync(() => set({ sub }));
+        col?.scrollTo({ top: y });
+      },
+      done: () => {
+        if (asGroup(history.state?.moreSub)) history.back();
+      },
+    };
+  if (uiState.get().tab === "exercises" && state.peek)
+    return {
+      show: () => {
+        flushSync(() => uiState.set({ ...uiState.get(), tab: "more" }));
+        col?.scrollTo({ top: overviewScroll });
+      },
+      undo: () => {
+        flushSync(() => uiState.set({ ...uiState.get(), tab: "exercises" }));
+        col?.scrollTo({ top: y });
+      },
+      done: () => {},
+    };
+  return null;
+}
+
+/** The edge swipe belongs to the installed iPhone app; elsewhere the system goes back. */
+export const edgeOn = () => isIOS && standalone();
+
 addEventListener("popstate", () => {
   if (isIOS || !state.sub) return;
   const sub = asGroup(history.state?.moreSub);

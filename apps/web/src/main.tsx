@@ -25,6 +25,7 @@ import { hiitTicker } from "./hiit.tsx";
 import { closeLibrary, closeMoreSub, More, reselectMore, useMore } from "./more.tsx";
 import { Progress } from "./progress.tsx";
 import { sync, useAccount } from "./account.ts";
+import "./edge.ts";
 import { ready, store, tabs, uiState, workoutDraft, type Tab } from "./store.ts";
 import { DialogHost } from "./dialogs.tsx";
 import { openExerciseForm } from "./exercise-detail.tsx";
