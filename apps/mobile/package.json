@@ -1,0 +1,29 @@
+{
+  "name": "@trainio/mobile",
+  "private": true,
+  "main": "expo-router/entry",
+  "scripts": {
+    "dev": "expo start",
+    "build": "expo export --platform android --output-dir dist"
+  },
+  "dependencies": {
+    "@trainio/core": "workspace:*",
+    "expo": "58.1.2",
+    "expo-constants": "~58.0.16",
+    "expo-linking": "~58.0.17",
+    "expo-router": "~58.0.35",
+    "expo-sqlite": "~58.0.18",
+    "expo-status-bar": "~58.0.6",
+    "expo-system-ui": "~58.0.7",
+    "react": "catalog:",
+    "react-native": "0.88.2",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.31.0",
+    "react-native-svg": "15.16.0"
+  },
+  "devDependencies": {
+    "@react-native/metro-config": "0.88.2",
+    "@types/react": "catalog:",
+    "typescript": "catalog:"
+  }
+}
