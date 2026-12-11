@@ -134,6 +134,17 @@ const keys = (page: Page, ...list: string[]) =>
     Promise.resolve(),
   );
 
+/** Scrolls the card holding `selector` near the top, once entrance animations no longer move it. */
+const scrollTo = (page: Page, selector: string) =>
+  page.evaluate(async (sel) => {
+    await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {})));
+    const target = document.querySelector(sel);
+    const el = target?.closest(".chart-card") ?? target;
+    const col = document.querySelector(".main-col");
+    if (el && col)
+      col.scrollTop += el.getBoundingClientRect().top - col.getBoundingClientRect().top - 120;
+  }, selector);
+
 const steps: Step[] = [
   { name: "start", go: async () => {} },
   { name: "exercises", go: tab("exercises") },
@@ -227,6 +238,34 @@ const steps: Step[] = [
         }, card);
     },
   })),
+  ...(["", "m2", "m3", "m5", "m7", "m9", "m8"] as const).map((card) => ({
+    name: card ? `muscles-${card}` : "muscles",
+    go: async (page: Page) => {
+      await tab("progress")(page);
+      await page.locator('.prog-tabs [data-v="muscles"]').click();
+      await page.locator(".body-map svg").first().waitFor();
+      if (card) await scrollTo(page, `#cv-${card}`);
+    },
+  })),
+  {
+    name: "muscles-list",
+    go: async (page) => {
+      await tab("progress")(page);
+      await page.locator('.prog-tabs [data-v="muscles"]').click();
+      await page.locator('[data-act="regToggle"]').click();
+      await scrollTo(page, "#regList");
+    },
+  },
+  {
+    name: "muscles-region",
+    go: async (page) => {
+      await tab("progress")(page);
+      await page.locator('.prog-tabs [data-v="muscles"]').click();
+      await page.locator('[data-act="regToggle"]').click();
+      await page.locator('#regList [data-m="brust_m"]').click();
+      await page.locator(".modal-wrap.open .pr-grid").waitFor();
+    },
+  },
   {
     name: "progress-expand",
     go: async (page) => {
