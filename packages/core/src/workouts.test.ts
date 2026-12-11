@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { workoutOf } from "./workouts.ts";
+import { workoutOf, repsText, secText, workNumbers } from "./workouts.ts";
 
 test("stored workouts are read leniently, as legacy/ reads them", () => {
   const w = workoutOf("w", {
@@ -50,4 +50,27 @@ test("stored workouts are read leniently, as legacy/ reads them", () => {
     ],
   });
   expect(workoutOf("x", { date: "5.1.2026" })).toBeNull();
+});
+
+test("saved sets retain both sides and warm-ups do not count as working sets", () => {
+  const sets =
+    workoutOf("w", {
+      date: "2026-01-05",
+      entries: [
+        {
+          exerciseId: "x",
+          sets: [
+            { warmup: true },
+            { reps: 8, repsR: 7, durationSec: 61, durationSecR: 45 },
+            { warmup: true },
+            {},
+          ],
+        },
+      ],
+    })?.entries[0]?.sets ?? [];
+  expect(workNumbers(sets)).toEqual(["W", "1", "W", "2"]);
+  const side = sets[1];
+  if (!side) throw new Error("missing set");
+  expect(repsText(side)).toBe("8/7");
+  expect(secText(side)).toBe("01:01/00:45");
 });

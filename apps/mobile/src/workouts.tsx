@@ -6,7 +6,6 @@ import { contextOf } from "@trainio/core/save";
 import { newId } from "@trainio/core/store";
 import { templateMinutes, templateSets, type Template } from "@trainio/core/templates";
 import { FlatList, Pressable, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { workoutDraft } from "./draft.ts";
 import { t } from "./i18n.ts";
 import { Icon } from "./icon.tsx";
@@ -28,13 +27,12 @@ export function startWorkout(model: Model, template: Template) {
 /** Training without a running workout: the user's workouts, one tap starts one. */
 export function Workouts() {
   const c = usePalette();
-  const insets = useSafeAreaInsets();
   const model = useModel();
   const isCardio = (id: string) => kindOf(model.exerciseById.get(id)) === "cardio";
   return (
     <FlatList
       style={{ flex: 1, backgroundColor: c.bg }}
-      contentContainerStyle={{ gap: 10, padding: 16, paddingTop: insets.top + 16 }}
+      contentContainerStyle={{ gap: 10, padding: 16 }}
       data={model.templates}
       keyExtractor={(x) => x.id}
       ListHeaderComponent={

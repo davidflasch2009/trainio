@@ -5,12 +5,22 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ready } from "../src/store.ts";
 import { usePalette } from "../src/theme.ts";
 
+export const unstable_settings = { initialRouteName: "(tabs)" };
+
 function Root() {
   const c = usePalette();
   return (
     <>
       <StatusBar style={c.scheme === "dark" ? "light" : "dark"} />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }} />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          headerStyle: { backgroundColor: c.surface },
+          headerTintColor: c.text,
+          headerBackButtonDisplayMode: "minimal",
+          contentStyle: { backgroundColor: c.bg },
+        }}
+      />
     </>
   );
 }
