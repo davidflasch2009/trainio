@@ -24,7 +24,7 @@ import { modelOf } from "@trainio/core/model";
 import { recomputeRecords } from "@trainio/core/records";
 import { newId } from "@trainio/core/store";
 import { toUnit } from "@trainio/core/units";
-import { Fragment, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, useRef, useState } from "react";
 import { confirmDialog, Modal, openDialog, type Dialog } from "./dialogs.tsx";
 import { Icon } from "./icons.tsx";
 import { store, uiState, useModel } from "./store.ts";
@@ -247,9 +247,6 @@ function WeightImport({ dialog }: { dialog: Dialog<null> }) {
 
 export const openWeightImport = () =>
   void openDialog<null>((dialog) => <WeightImport dialog={dialog} />);
-
-/** The newest import that was not undone, for the Daten page's undo button. */
-export const useLastImport = () => lastImport(useSyncExternalStore(store.subscribe, store.docs));
 
 export async function undoImport() {
   const last = lastImport(store.docs());

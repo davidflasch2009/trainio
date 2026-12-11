@@ -48,6 +48,7 @@ import { Volume } from "./progress-volume.tsx";
 import { uiState, type UiState } from "./store.ts";
 import { Tabs } from "./training.tsx";
 import { Delta, EmptyState, InfoBtn, motionFull, t } from "./ui.tsx";
+import { openArrowImport } from "./imports.tsx";
 
 const subs = ["overview", "strength", "volume", "muscles", "cardio", "body"] as const;
 type Sub = (typeof subs)[number];
@@ -155,7 +156,11 @@ export function Progress({
           <div className="card mt-16">
             <EmptyState icon="chart" title={t("pg.emptyTitle")} text={t("pg.emptyText")}>
               {feature(model.settingsFields, "f_arrow") ? (
-                <button className="btn btn-secondary" data-act="openArrow">
+                <button
+                  className="btn btn-secondary"
+                  data-act="openArrow"
+                  onClick={openArrowImport}
+                >
                   <Icon name="upload" />
                   {` ${t("pg.arrow")}`}
                 </button>

@@ -159,6 +159,22 @@ const openMore = (id: string) => async (page: Page) => {
   await page.locator(".tab.active .more-title").waitFor();
 };
 
+const openArrow = async (page: Page) => {
+  await openMore("data")(page);
+  await page.locator('.btn-arrow[data-act="openArrow"]').click();
+  await page.locator(".modal-wrap.open #impText").waitFor();
+};
+
+const openWeight = async (page: Page) => {
+  await openMore("data")(page);
+  await page.locator('[data-act="bwImport"]').click();
+  await page.locator(".modal-wrap.open #bwiText").waitFor();
+};
+
+/** A scale app's export: 2 days, one of them twice, and a row the import skips. */
+const weightCsv =
+  '"Datum";"Gewicht (kg)"\n"2026-03-02";"81,4"\n"2026-03-02";"81,0"\n"2026-03-09";"80,6"\n"kaputt";"x"';
+
 /** Scrolls the card holding `selector` near the top, once the page no longer moves. */
 const scrollTo = async (page: Page, selector: string) => {
   await settle(page);
@@ -467,6 +483,87 @@ const steps: Step[] = [
       await page.locator('.modal-wrap.open [data-x="ok"]').click();
       await page.locator(".modal-wrap.open #cfmInput").waitFor();
       await page.waitForFunction(() => document.querySelectorAll(".modal-wrap").length === 1);
+    },
+  },
+  {
+    name: "more-arrow",
+    fresh: true,
+    go: async (page) => {
+      await openArrow(page);
+      await settle(page);
+    },
+  },
+  {
+    name: "more-arrow-preview",
+    fresh: true,
+    go: async (page) => {
+      await openArrow(page);
+      await page.locator('.modal-wrap.open [data-x="example"]').click();
+      await page.locator('.modal-wrap.open [data-x="validate"]').click();
+      await page.locator(".modal-wrap.open .preview-box").waitFor();
+      await settle(page);
+    },
+  },
+  {
+    name: "more-arrow-error",
+    fresh: true,
+    go: async (page) => {
+      await openArrow(page);
+      await page.locator("#impText").fill('{\n  "source": "arrow",\n  oops\n}');
+      await page.locator('.modal-wrap.open [data-x="validate"]').click();
+      await page.locator(".modal-wrap.open .import-err").waitFor();
+      await settle(page);
+    },
+  },
+  {
+    name: "more-arrow-done",
+    fresh: true,
+    go: async (page) => {
+      await openArrow(page);
+      await page.locator('.modal-wrap.open [data-x="example"]').click();
+      await page.locator('.modal-wrap.open [data-x="validate"]').click();
+      await page.locator('.modal-wrap.open [data-x="commit"]:not([disabled])').click();
+      await page.locator('[data-tab="progress"].active:visible').first().waitFor();
+      await page.locator(".toast.success").waitFor();
+      await page.waitForFunction(
+        () => !document.querySelector(".modal-wrap") && !document.querySelector(".toast"),
+        undefined,
+        { timeout: 20_000 },
+      );
+      await settle(page);
+    },
+  },
+  {
+    name: "more-weight",
+    fresh: true,
+    go: async (page) => {
+      await openWeight(page);
+      await settle(page);
+    },
+  },
+  {
+    name: "more-weight-preview",
+    fresh: true,
+    go: async (page) => {
+      await openWeight(page);
+      await page.locator("#bwiText").fill(weightCsv);
+      await page.locator("#bwiPrev .card").waitFor();
+      await settle(page);
+    },
+  },
+  {
+    name: "more-undo",
+    fresh: true,
+    go: async (page) => {
+      await openWeight(page);
+      await page.locator("#bwiText").fill(weightCsv);
+      await page.locator('.modal-wrap.open [data-x="go"]:not([disabled])').click();
+      await page.locator('.btn[data-act="undoImport"]').waitFor();
+      await page.locator(".toast.success").waitFor();
+      await page.waitForFunction(
+        () => !document.querySelector(".modal-wrap") && !document.querySelector(".toast"),
+      );
+      await settle(page);
     },
   },
   {
