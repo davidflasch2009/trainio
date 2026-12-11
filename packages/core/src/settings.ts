@@ -33,8 +33,7 @@ export const schemeOf = (theme: Theme, systemDark: boolean, hour: number) =>
 
 export type Settings = ReturnType<typeof settingsOf>;
 
-/** The designs the web app renders; Tag & Nacht (sky) shows as the default for now. */
-export const designs = ["gymlog", "glass", "pure", "plakat", "fokus", "schlicht"] as const;
+export const designs = ["gymlog", "glass", "pure", "plakat", "fokus", "schlicht", "sky"] as const;
 /** Designs whose tab bar floats unless the user picks one. */
 const floating = new Set<string>(["glass", "sky"]);
 /** Liquid Glass's wallpapers and how much its glass blurs. */
@@ -199,8 +198,10 @@ export const feature = (fields: JsonObject, key: string) => {
   return typeof v === "boolean" ? v : settingDefaults[key] !== false;
 };
 
-export const lookAttributes = (s: Settings) => ({
+/** The attributes on <html> that select the look; Tag & Nacht adds the sky's phase. */
+export const lookAttributes = (s: Settings, phase: string | null = null) => ({
   "data-design": s.design,
+  "data-phase": s.design === "sky" ? phase : null,
   "data-radius": s.radius === "auto" ? null : s.radius,
   "data-font": s.font === "auto" ? null : s.font,
   "data-text": s.textSize === "m" ? null : s.textSize,

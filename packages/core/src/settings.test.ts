@@ -85,6 +85,7 @@ test("flags are on unless switched off, except those legacy starts with off", ()
 test("look attributes leave defaults out", () => {
   expect(lookAttributes(settingsOf({}))).toEqual({
     "data-design": "gymlog",
+    "data-phase": null,
     "data-radius": null,
     "data-font": null,
     "data-text": null,
@@ -105,6 +106,14 @@ test("look attributes leave defaults out", () => {
     "data-navlabels": "off",
     "data-contrast": "high",
   });
+});
+
+test("Tag & Nacht shows the sky's phase and floats its tab bar", () => {
+  expect(lookAttributes(settingsOf({ design: "sky" }), "dusk")).toMatchObject({
+    "data-phase": "dusk",
+    "data-nav": "floating",
+  });
+  expect(lookAttributes(settingsOf({}), "dusk")["data-phase"]).toBeNull();
 });
 
 test("Liquid Glass floats its tab bar and shows its wallpaper unless told otherwise", () => {

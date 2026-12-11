@@ -940,7 +940,11 @@ const settle = (page: Page) =>
     const calm = async (last: string, quiet: number): Promise<void> => {
       if (quiet >= 4) return;
       await Promise.all([
-        ...document.getAnimations().map((a) => a.finished.catch(() => {})),
+        // Tag & Nacht's twinkling stars and drifting clouds never end; the shot stills them.
+        ...document
+          .getAnimations()
+          .filter((a) => a.effect?.getTiming().iterations !== Number.POSITIVE_INFINITY)
+          .map((a) => a.finished.catch(() => {})),
         ...[...document.images].map((image) => image.decode().catch(() => {})),
       ]);
       await new Promise((r) => setTimeout(r, 150));
@@ -980,6 +984,10 @@ async function open(
   }, storage);
   const page = await context.newPage();
   await page.clock.install({ time: now });
+  // Tag & Nacht paints the sky the moment it starts: both apps must see the same moment. The
+  // clock runs again afterwards, for the charts' animations.
+  const sky = Object.values(storage).some((v) => v.includes('"design":"sky"'));
+  if (sky) await page.clock.setFixedTime(now);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(base);
@@ -987,6 +995,7 @@ async function open(
     () =>
       !document.getElementById("launchScreen") && document.querySelector(".tab.active")?.innerHTML,
   );
+  if (sky) await page.clock.setSystemTime(now);
   return { page, errors };
 }
 
@@ -1112,7 +1121,15 @@ const keep = Boolean(process.env.KEEP);
 const only = process.env.ONLY?.split(",");
 const chosen = steps.filter((step) => !only || only.includes(step.name));
 // DESIGNS=pure,fokus limits the designs; the default one keeps the plain theme labels.
-const designs = process.env.DESIGNS?.split(",") ?? ["gymlog", "pure", "fokus", "schlicht"];
+const designs = process.env.DESIGNS?.split(",") ?? [
+  "gymlog",
+  "glass",
+  "pure",
+  "plakat",
+  "fokus",
+  "schlicht",
+  "sky",
+];
 const looks = designs.flatMap((design) =>
   (["dark", "light"] as const).map((theme) => ({
     design,

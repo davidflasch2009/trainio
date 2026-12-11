@@ -9,6 +9,14 @@ export const designSurfaces: Record<string, { dark: string; light: string }> = {
   sky: { dark: "#121a30", light: "#f2f8fe" },
 };
 
+/** Tag & Nacht's card colour per phase, for the contrast of a chosen accent. */
+export const skySurfaces = {
+  dawn: "#f6eff4",
+  day: "#f2f8fe",
+  dusk: "#2e1b31",
+  night: "#121a30",
+} as const;
+
 /** The preset accent colours. */
 export const accents = [
   ["#39ff88", "Neon"],

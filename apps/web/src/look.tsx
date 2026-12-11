@@ -1,13 +1,14 @@
 import { accents, accentVars, contrast, designSurfaces, validHex } from "@trainio/core/look";
 import type { JsonObject } from "@trainio/core/json";
 import type { Model } from "@trainio/core/model";
-import { appIcons, feature, settingDefaults } from "@trainio/core/settings";
+import { appIcons, feature, settingDefaults, walls } from "@trainio/core/settings";
 import type { ReactNode } from "react";
 import { Icon } from "./icons.tsx";
 import { pickExercises } from "./picker.tsx";
 import { Dropdown, t } from "./ui.tsx";
 import { saveSettings } from "./store.ts";
 import { homeTiles, tileAvailable } from "./start.tsx";
+import { SkySettings, skySettingsSub } from "./sky.tsx";
 import { toast } from "./toast.tsx";
 import { mi, mRow, settingText, st, type Section } from "./settings-rows.tsx";
 
@@ -538,22 +539,70 @@ export function lookPage(model: Model, openLook: () => void) {
     {
       head: t("look.colors"),
       items: [
-        st(
-          t("look.mode"),
-          t("look.modeSub"),
-          <LookSeg
-            model={model}
-            k="theme"
-            opts={[
-              ["light", t("look.light")],
-              ["dark", t("look.dark")],
-              ["system", t("look.system")],
-              ["time", t("look.time")],
-            ]}
-          />,
-          "hell dunkel dark light nachtmodus",
-        ),
+        model.settings.design === "sky"
+          ? st(
+              t("sky.daytime"),
+              skySettingsSub(),
+              <SkySettings />,
+              "hell dunkel dark light nachtmodus tag nacht sonne mond dämmerung sonnenuntergang zeitraffer",
+            )
+          : st(
+              t("look.mode"),
+              t("look.modeSub"),
+              <LookSeg
+                model={model}
+                k="theme"
+                opts={[
+                  ["light", t("look.light")],
+                  ["dark", t("look.dark")],
+                  ["system", t("look.system")],
+                  ["time", t("look.time")],
+                ]}
+              />,
+              "hell dunkel dark light nachtmodus",
+            ),
         st(t("look.accent"), t("look.accentSub"), <Swatches model={model} />, "farbe eigene farbe"),
+        ...(model.settings.design === "glass"
+          ? [
+              st(
+                t("look.wall"),
+                "",
+                <div className="wall-row">
+                  {walls.map((k) => (
+                    <button
+                      key={k}
+                      className={`wall-tile ${model.settings.wall === k ? "active" : ""}`}
+                      data-theme={document.documentElement.dataset.theme}
+                      data-wall={k}
+                      data-act="lookSet"
+                      data-k="wall"
+                      data-v={k}
+                      aria-label={t(`look.wall.${k}`)}
+                      onClick={() => setLook({ wall: k })}
+                    >
+                      <span>{t(`look.wall.${k}`)}</span>
+                    </button>
+                  ))}
+                </div>,
+                "wallpaper liquid glass",
+              ),
+              st(
+                t("look.blur"),
+                t("look.blurSub"),
+                <LookSeg
+                  model={model}
+                  k="glassBlur"
+                  opts={[
+                    ["off", t("look.blur.off")],
+                    ["light", t("look.blur.light")],
+                    ["normal", t("look.blur.normal")],
+                    ["strong", t("look.blur.strong")],
+                  ]}
+                />,
+                "blur liquid glass",
+              ),
+            ]
+          : []),
       ],
     },
     {
