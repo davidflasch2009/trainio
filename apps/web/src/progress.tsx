@@ -41,6 +41,7 @@ import { openWorkoutDetail } from "./history.tsx";
 import { Icon, type IconName } from "./icons.tsx";
 import { choosePeriod, periodLabel } from "./period.tsx";
 import { Strength } from "./progress-strength.tsx";
+import { Volume } from "./progress-volume.tsx";
 import { uiState, type UiState } from "./store.ts";
 import { Tabs } from "./training.tsx";
 import { Delta, EmptyState, InfoBtn, motionFull, t } from "./ui.tsx";
@@ -162,6 +163,8 @@ export function Progress({
           <Overview {...ctx} />
         ) : sub === "strength" ? (
           <Strength {...ctx} ui={ui} />
+        ) : sub === "volume" ? (
+          <Volume {...ctx} ui={ui} />
         ) : null}
       </div>
     </>
