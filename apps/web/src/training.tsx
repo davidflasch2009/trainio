@@ -2,7 +2,7 @@ import { formatClock } from "@trainio/core/dates";
 import type { Draft } from "@trainio/core/draft";
 import type { Format } from "@trainio/core/format";
 import { keyOf, type Fields } from "@trainio/core/docs";
-import { isUnilateral, kindOf, muscles, type Muscle } from "@trainio/core/exercises";
+import { kindOf, muscles, type Muscle } from "@trainio/core/exercises";
 import { categoryLabel, muscleLabel, type Key } from "@trainio/core/i18n";
 import type { Model } from "@trainio/core/model";
 import {
@@ -15,8 +15,13 @@ import {
 import { newId } from "@trainio/core/store";
 import {
   mondayIndex,
+  planFields,
+  rowUni,
+  templateFields,
   templateMinutes,
+  templateRow,
   templateSets,
+  withoutTemplate,
   type Plan,
   type Template,
 } from "@trainio/core/templates";
@@ -422,7 +427,7 @@ async function templateMenu(model: Model, template: Template) {
           void store.put(
             {
               ...rawDoc("plans", p.id),
-              schedule: p.schedule.map((id) => (id === template.id ? null : id)),
+              schedule: withoutTemplate(p.schedule, template.id),
               updatedAt: Date.now(),
             },
             keyOf("plans", p.id),
@@ -500,10 +505,7 @@ function TemplateEditor({
   const nameInput = useRef<HTMLInputElement>(null);
   const exercise = (id: string) => model.exerciseById.get(id);
   const isCardio = isCardioIn(model);
-  const uniOf = (x: DraftExercise) => {
-    const e = exercise(x.exerciseId);
-    return x.uni ?? (e ? isUnilateral(e) : false);
-  };
+  const uniOf = (x: DraftExercise) => rowUni(x, exercise(x.exerciseId));
   const xs = draft.exercises;
   const asTemplate: Template = { id: "", name: draft.name, createdAt: 0, exercises: xs };
   const update = (index: number, patch: Partial<DraftExercise>) =>
@@ -521,55 +523,36 @@ function TemplateEditor({
   const add = async () => {
     const ids = await pickExercises({ multi: true, title: t("tpl.addExercises") });
     if (!ids?.length) return;
-    const { defSets, defReps, defaultRestSec } = model.settings;
     setDraft((d) => ({
       ...d,
       exercises: [
         ...d.exercises,
-        ...ids.map((id): DraftExercise => {
-          const e = exercise(id);
-          return isCardio(id)
-            ? { uid: newId(), exerciseId: id, sets: 1, reps: "", restSec: 0, notes: "", uni: null }
-            : {
-                uid: newId(),
-                exerciseId: id,
-                sets: defSets,
-                reps: kindOf(e) === "sec" ? "60" : defReps,
-                restSec: defaultRestSec,
-                notes: "",
-                uni: e ? isUnilateral(e) : false,
-              };
-        }),
+        ...ids.map((id) =>
+          Object.assign(templateRow(exercise(id), model.settings), {
+            uid: newId(),
+            exerciseId: id,
+          }),
+        ),
       ],
     }));
   };
   const save = () => {
-    const name = draft.name.trim();
-    if (!name) {
-      toast(t("tpl.nameMissing"), "warn");
-      nameInput.current?.focus();
+    const result = templateFields(
+      draft.name,
+      xs,
+      exercise,
+      model.settings.defaultRestSec,
+      template?.createdAt ?? 0,
+      Date.now(),
+    );
+    if ("error" in result) {
+      toast(t(result.error), "warn");
+      if (result.error === "tpl.nameMissing") nameInput.current?.focus();
       return;
     }
-    if (!xs.length) return toast(t("tpl.noExercises"), "warn");
     const id = template?.id ?? newId();
-    const now = Date.now();
-    const { defaultRestSec } = model.settings;
-    void store.put(
-      {
-        name,
-        exercises: xs.map((x) => ({
-          exerciseId: x.exerciseId,
-          sets: Math.max(1, x.sets || 1),
-          reps: x.reps,
-          restSec: x.restSec || defaultRestSec,
-          notes: x.notes,
-          uni: uniOf(x),
-        })),
-        createdAt: template ? template.createdAt || now : now,
-        updatedAt: now,
-      },
-      keyOf("templates", id),
-    );
+    const { name } = result.fields;
+    void store.put(result.fields, keyOf("templates", id));
     dialog.close(id);
     toast(t("tpl.saved", { name }), "success");
   };
@@ -773,20 +756,10 @@ function ScheduleEditor({ dialog, plan }: { dialog: Dialog<string>; plan: Plan |
   const assign = (day: number, id: string | null) =>
     setSchedule((s) => s.map((x, i) => (i === day ? id : x)));
   const save = () => {
-    if (!name.trim()) return toast(t("tpl.nameMissing"), "warn");
-    if (!schedule.some(exists)) return toast(t("plan.noWorkoutDay"), "warn");
+    const result = planFields(name, schedule, exists, plan?.createdAt ?? 0, Date.now());
+    if ("error" in result) return toast(t(result.error), "warn");
     const id = plan?.id ?? newId();
-    const now = Date.now();
-    void store.put(
-      {
-        name: name.trim(),
-        schedule: schedule.map((x) => (exists(x) ? x : null)),
-        isCustom: true,
-        createdAt: plan ? plan.createdAt || now : now,
-        updatedAt: now,
-      },
-      keyOf("plans", id),
-    );
+    void store.put(result.fields, keyOf("plans", id));
     if (!plan || !model.activePlan) void saveSettings({ activePlanId: id });
     dialog.close(id);
     toast(t("plan.saved"), "success");

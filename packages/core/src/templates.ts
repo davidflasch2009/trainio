@@ -1,4 +1,5 @@
 import { weekday } from "./dates.ts";
+import { isUnilateral, kindOf, type Exercise } from "./exercises.ts";
 import { isObject, text, type JsonObject } from "./json.ts";
 import { parseNumber } from "./units.ts";
 
@@ -94,3 +95,77 @@ export const templateMinutes = (
       0,
     ) / 60,
   ) + (template.exercises.length ? 5 : 0);
+
+type Defaults = { defSets: number; defReps: string; defaultRestSec: number };
+
+/** A new row of the workout editor: cardio gets one block, the rest the user's defaults. */
+export const templateRow = (exercise: Exercise | undefined, defaults: Defaults) =>
+  kindOf(exercise) === "cardio"
+    ? { sets: 1, reps: "", restSec: 0, notes: "", uni: null }
+    : {
+        sets: defaults.defSets,
+        reps: kindOf(exercise) === "sec" ? "60" : defaults.defReps,
+        restSec: defaults.defaultRestSec,
+        notes: "",
+        uni: exercise ? isUnilateral(exercise) : false,
+      };
+
+/** Whether a row is trained one side at a time: its own choice, else the exercise's. */
+export const rowUni = (row: Pick<TemplateExercise, "uni">, exercise: Exercise | undefined) =>
+  row.uni ?? (exercise ? isUnilateral(exercise) : false);
+
+/** The stored fields of a workout, or the message key of why it cannot be saved. */
+export function templateFields(
+  name: string,
+  rows: readonly TemplateExercise[],
+  exercise: (id: string) => Exercise | undefined,
+  defaultRestSec: number,
+  createdAt: number,
+  now: number,
+) {
+  const trimmed = name.trim();
+  if (!trimmed) return { error: "tpl.nameMissing" } as const;
+  if (!rows.length) return { error: "tpl.noExercises" } as const;
+  return {
+    fields: {
+      name: trimmed,
+      exercises: rows.map((x) => ({
+        exerciseId: x.exerciseId,
+        sets: Math.max(1, x.sets || 1),
+        reps: x.reps,
+        restSec: x.restSec || defaultRestSec,
+        notes: x.notes,
+        uni: rowUni(x, exercise(x.exerciseId)),
+      })),
+      createdAt: createdAt || now,
+      updatedAt: now,
+    },
+  };
+}
+
+/** The stored fields of a weekly plan, or the message key of why it cannot be saved; days with
+ * a workout that no longer exists become rest days. */
+export function planFields(
+  name: string,
+  schedule: readonly (string | null)[],
+  exists: (id: string | null) => boolean,
+  createdAt: number,
+  now: number,
+) {
+  const trimmed = name.trim();
+  if (!trimmed) return { error: "tpl.nameMissing" } as const;
+  if (!schedule.some(exists)) return { error: "plan.noWorkoutDay" } as const;
+  return {
+    fields: {
+      name: trimmed,
+      schedule: schedule.map((x) => (exists(x) ? x : null)),
+      isCustom: true,
+      createdAt: createdAt || now,
+      updatedAt: now,
+    },
+  };
+}
+
+/** A plan's days without this workout, for deleting it. */
+export const withoutTemplate = (schedule: readonly (string | null)[], id: string) =>
+  schedule.map((x) => (x === id ? null : x));
