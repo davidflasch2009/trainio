@@ -1,4 +1,16 @@
+import {
+  analyzeArrow,
+  arrowCommitOf,
+  arrowExample,
+  previousArrow,
+  type ArrowAnalysis,
+  type ArrowError,
+  type BrokenReason,
+} from "@trainio/core/arrow";
 import { keyOf } from "@trainio/core/docs";
+import { muscles, norm } from "@trainio/core/exercises";
+import type { Format } from "@trainio/core/format";
+import { categoryLabel, muscleLabel } from "@trainio/core/i18n";
 import { isoDate } from "@trainio/core/dates";
 import {
   lastImport,
@@ -12,10 +24,10 @@ import { modelOf } from "@trainio/core/model";
 import { recomputeRecords } from "@trainio/core/records";
 import { newId } from "@trainio/core/store";
 import { toUnit } from "@trainio/core/units";
-import { useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, useRef, useState, useSyncExternalStore } from "react";
 import { confirmDialog, Modal, openDialog, type Dialog } from "./dialogs.tsx";
 import { Icon } from "./icons.tsx";
-import { store, useModel } from "./store.ts";
+import { store, uiState, useModel } from "./store.ts";
 import { toast } from "./toast.tsx";
 import { language, t, useFormat } from "./ui.tsx";
 
@@ -36,6 +48,7 @@ export async function apply(puts: readonly Put[], removes: readonly string[]) {
     ...records.puts.map((r) => store.put(r.fields, keyOf("prs", r.id))),
     ...records.removes.map((id) => store.remove({ id: keyOf("prs", id) })),
   ]);
+  return records.puts.length;
 }
 
 function Sparkline({ values }: { values: readonly number[] }) {
@@ -266,3 +279,463 @@ export async function undoImport() {
   await apply(puts, removes);
   toast(t("imp.undone"), "success");
 }
+
+const shortDay = { day: "2-digit", month: "2-digit" } as const;
+const tableDay = { day: "2-digit", month: "2-digit", year: "2-digit" } as const;
+
+function datesOf(f: Format, dates: readonly string[]) {
+  const list = [...new Set(dates)];
+  return `${list
+    .slice(0, 6)
+    .map((d) => `${f.day(d, shortDay)}.`)
+    .join(", ")}${dates.length > 6 ? " …" : ""}`;
+}
+
+function brokenText(reason: BrokenReason) {
+  switch (reason.kind) {
+    case "object":
+      return t("arrow.brokenObject");
+    case "date":
+      return t("arrow.brokenDate");
+    case "entries":
+      return t("arrow.brokenEntries");
+    case "name":
+      return t("arrow.brokenName", { n: reason.entry });
+    case "sets":
+      return t("arrow.brokenSets", { name: reason.exercise });
+    case "setObject":
+      return t("arrow.brokenSetObject", { name: reason.exercise, n: reason.set });
+    case "setMissing":
+      return t("arrow.brokenSetMissing", { name: reason.exercise, n: reason.set });
+    default:
+      return t("arrow.brokenSetNumber", { name: reason.exercise, n: reason.set });
+  }
+}
+
+function errorText(error: ArrowError) {
+  switch (error.kind) {
+    case "empty":
+      return t("arrow.empty");
+    case "object":
+      return t("arrow.notObject");
+    case "head":
+      return error.problems.map((p) => t(`arrow.head.${p}`)).join("\n");
+    default:
+      return error.line
+        ? t("arrow.jsonAt", {
+            line: error.line,
+            column: error.column,
+            source: error.source,
+            message: error.message,
+          })
+        : t("arrow.json", { message: error.message });
+  }
+}
+
+function warningsOf(a: ArrowAnalysis, f: Format) {
+  const guessed = a.newExercises.filter((e) => e.guessed);
+  return [
+    ...(a.lb ? [t("arrow.warnLb")] : []),
+    ...(a.dupes.length
+      ? [t("arrow.warnDupes", { count: a.dupes.length, dates: datesOf(f, a.dupes) })]
+      : []),
+    ...(a.maybe.length
+      ? [t("arrow.warnMaybe", { count: a.maybe.length, dates: datesOf(f, a.maybe) })]
+      : []),
+    ...guessed.map((e) =>
+      e.muscleGroups.length
+        ? t("arrow.warnGuessedMuscles", {
+            name: e.name,
+            category: categoryLabel(t, e.category),
+            muscles: e.muscleGroups.map((m) => muscleLabel(t, m)).join(", "),
+          })
+        : t("arrow.warnGuessed", { name: e.name, category: categoryLabel(t, e.category) }),
+    ),
+    ...(a.estimated ? [t("arrow.warnDuration", { count: a.estimated })] : []),
+    ...(a.progressDupes ? [t("arrow.warnBodyDupes", { count: a.progressDupes })] : []),
+  ];
+}
+
+type Workout = ArrowAnalysis["items"][number];
+
+function WorkoutLine({ w, f }: { w: Workout; f: Format }) {
+  const sets = w.entries.reduce((n, e) => n + e.sets.length, 0);
+  return (
+    <div
+      className="row small"
+      style={
+        w.duplicate
+          ? { padding: "4px 0", opacity: 0.5, textDecoration: "line-through" }
+          : { padding: "4px 0" }
+      }
+    >
+      <span className="num dim" style={{ width: 76 }}>
+        {f.day(w.date, tableDay)}
+      </span>
+      <span className="grow ellipsis bold">{w.name || t("arrow.workout")}</span>
+      <span className="dim">{t("arrow.line", { entries: w.entries.length, sets })}</span>
+    </div>
+  );
+}
+
+function Preview({
+  a,
+  prev,
+  replace,
+  setReplace,
+}: {
+  a: ArrowAnalysis;
+  prev: ReturnType<typeof previousArrow>;
+  replace: boolean;
+  setReplace: (on: boolean) => void;
+}) {
+  const f = useFormat();
+  const ok = a.items.filter((w) => !w.duplicate).length;
+  const first = a.items[0];
+  const last = a.items.at(-1);
+  const aliased = [...a.mapping].filter(([k, m]) => !m.fresh && norm(m.name) !== k);
+  const head = a.items.slice(0, 5);
+  const tail = a.items.length > 10 ? a.items.slice(-5) : a.items.slice(5);
+  return (
+    <>
+      {prev ? (
+        <label
+          className="card row mb-12"
+          style={{ gap: 12, alignItems: "flex-start", cursor: "pointer" }}
+        >
+          <input
+            type="checkbox"
+            id="impReplace"
+            checked={replace}
+            onChange={(event) => setReplace(event.target.checked)}
+            style={{
+              width: 22,
+              height: 22,
+              marginTop: 2,
+              flex: "0 0 auto",
+              accentColor: "var(--accent)",
+            }}
+          />
+          <span>
+            <b>{t("arrow.replace")}</b>
+            <br />
+            <span className="small dim">
+              {t("arrow.replaceSub", {
+                date: new Date(prev.importedAt).toLocaleDateString(language),
+                count: prev.workouts.length,
+              })}
+            </span>
+          </span>
+        </label>
+      ) : null}
+      <div className="preview-box">
+        <div>
+          <Icon name="checkCircle" className="imp-ic" />
+          {` ${t("arrow.valid")}`}
+        </div>
+        {first && last ? (
+          <div>
+            <Icon name="calendar" className="imp-ic" />
+            {` ${t("arrow.period", { from: f.day(first.date, longDay), to: f.day(last.date, longDay) })}`}
+          </div>
+        ) : null}
+        <div>
+          <Icon name="dumbbell" className="imp-ic" />
+          {` ${
+            a.items.length === ok
+              ? t("arrow.found", { count: a.items.length })
+              : t("arrow.foundSome", { count: a.items.length, ok })
+          }`}
+        </div>
+        {prev && replace ? (
+          <div>
+            <Icon name="swap" className="imp-ic" />
+            {` ${t("arrow.replaced", { count: prev.workouts.length })}`}
+          </div>
+        ) : null}
+        <div>
+          <Icon name="layers" className="imp-ic" />
+          {` ${t("arrow.unique", { count: a.mapping.size, fresh: a.newExercises.length })}`}
+        </div>
+        <div>
+          <Icon name="chart" className="imp-ic" />
+          {` ${t("arrow.body", { count: a.progress.length })}`}
+        </div>
+        {warningsOf(a, f).map((w) => (
+          <div key={w} className="warn-line">
+            <Icon name="warn" className="imp-ic" />
+            {` ${w}`}
+          </div>
+        ))}
+        {a.broken.length ? (
+          <>
+            <div className="danger-text">
+              <Icon name="xCircle" className="imp-ic" />
+              {` ${t("arrow.broken", { count: a.broken.length })}`}
+            </div>
+            {a.broken.slice(0, 8).map((b) => (
+              <div key={b.index} className="danger-text small">
+                {`• ${b.date ? t("arrow.workoutAt", { n: b.index + 1, date: b.date }) : t("arrow.workoutN", { n: b.index + 1 })}: ${b.reasons
+                  .slice(0, 3)
+                  .map(brokenText)
+                  .join("; ")}`}
+              </div>
+            ))}
+          </>
+        ) : null}
+        {a.progressSkipped.map((n) => (
+          <div key={n} className="danger-text small">
+            <Icon name="xCircle" className="imp-ic" />
+            {` ${t("arrow.bodySkipped", { n })}`}
+          </div>
+        ))}
+      </div>
+      {head.length ? (
+        <>
+          <h4 className="mt-16 mb-8">{t("arrow.first", { count: head.length })}</h4>
+          {head.map((w) => (
+            <WorkoutLine key={w.index} w={w} f={f} />
+          ))}
+          {tail.length ? (
+            <>
+              <h4 className="mt-16 mb-8">{t("arrow.last", { count: tail.length })}</h4>
+              {tail.map((w) => (
+                <WorkoutLine key={w.index} w={w} f={f} />
+              ))}
+            </>
+          ) : null}
+        </>
+      ) : null}
+      {a.newExercises.length ? (
+        <>
+          <h4 className="mt-16 mb-8">{t("arrow.newExercises")}</h4>
+          <div className="chips wrap">
+            {a.newExercises.map((e) => (
+              <span key={e.key} className="chip" style={{ cursor: "default" }}>
+                {`${e.name} `}
+                <span className="faint">{`· ${categoryLabel(t, e.category)}`}</span>
+              </span>
+            ))}
+          </div>
+        </>
+      ) : null}
+      {aliased.length ? (
+        <>
+          <h4 className="mt-16 mb-8">{t("arrow.mapped")}</h4>
+          <div className="small dim">
+            {aliased.map(([k, m], i) => (
+              <Fragment key={k}>
+                {`${i ? " · " : ""}${k} → `}
+                <b>{m.name}</b>
+              </Fragment>
+            ))}
+          </div>
+        </>
+      ) : null}
+    </>
+  );
+}
+
+async function copyPrompt() {
+  const prompt = t("arrow.prompt", {
+    muscles: muscles.filter((m) => m !== "Ausdauer").join(", "),
+  });
+  try {
+    await navigator.clipboard.writeText(prompt);
+    toast(t("arrow.promptCopied"), "success", { cat: "always" });
+  } catch {
+    void openDialog<null>((dialog) => (
+      <Modal dialog={dialog.id} title={t("arrow.promptTitle")}>
+        <textarea className="textarea code" readOnly style={{ minHeight: 360 }} value={prompt} />
+      </Modal>
+    ));
+  }
+}
+
+async function commitArrow(a: ArrowAnalysis, replace: ReturnType<typeof previousArrow>) {
+  const result = arrowCommitOf(a, store.docs(), replace, t("arrow.workout"), Date.now(), newId);
+  const prs = await apply(result.puts, result.removes);
+  toast(
+    `${result.replaced ? `${t("arrow.doneReplaced", { count: result.replaced })} · ` : ""}${t("arrow.done", { workouts: result.workouts, exercises: result.exercises, prs })}`,
+    "success",
+    { cat: "always", duration: 6000 },
+  );
+  if (result.fallback)
+    setTimeout(
+      () => toast(t("arrow.fallback", { count: result.fallback }), "warn", { duration: 6000 }),
+      800,
+    );
+  if (a.broken.length)
+    setTimeout(
+      () => toast(t("arrow.skipped", { count: a.broken.length }), "warn", { duration: 6000 }),
+      1600,
+    );
+  uiState.set({ ...uiState.get(), tab: "progress" });
+}
+
+function ArrowImport({ dialog }: { dialog: Dialog<null> }) {
+  const model = useModel();
+  const [prev] = useState(() => previousArrow(store.docs()));
+  const [text, setText] = useState("");
+  const [checked, setChecked] = useState<string | null>(null);
+  const [replace, setReplace] = useState(Boolean(prev));
+  const [over, setOver] = useState(false);
+  const [state, setState] = useState<"idle" | "busy" | Error>("idle");
+  const out = useRef<HTMLDivElement>(null);
+  const analysis =
+    checked === null
+      ? null
+      : analyzeArrow(checked, store.docs(), model.exercises, replace && prev ? prev.id : null);
+  const ready = analysis?.error === null ? analysis : null;
+  const count = ready
+    ? ready.items.filter((w) => !w.duplicate).length +
+      ready.progress.filter((p) => !p.duplicate).length
+    : 0;
+  const busy = state === "busy";
+  const check = (value: string) => {
+    setText(value);
+    setChecked(value);
+    requestAnimationFrame(() =>
+      out.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
+    );
+  };
+  const load = async (file: File | undefined) => {
+    if (file) check(await file.text());
+  };
+  return (
+    <Modal
+      dialog={dialog.id}
+      title={t("arrow.title")}
+      size="full"
+      foot={
+        <>
+          <button
+            className="btn btn-secondary"
+            data-x="cancel"
+            disabled={busy}
+            onClick={() => dialog.close()}
+          >
+            {t("dialog.cancel")}
+          </button>
+          <button
+            className="btn btn-primary"
+            data-x="commit"
+            id="impCommit"
+            disabled={busy || !count}
+            onClick={() => {
+              if (!ready) return;
+              setState("busy");
+              requestAnimationFrame(() =>
+                out.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
+              );
+              commitArrow(ready, replace ? prev : null).then(
+                () => dialog.close(),
+                (error: unknown) =>
+                  setState(error instanceof Error ? error : new Error(String(error))),
+              );
+            }}
+          >
+            {!ready
+              ? t("arrow.commit")
+              : !count
+                ? t("arrow.nothing")
+                : replace && prev
+                  ? t("arrow.commitReplace")
+                  : t("arrow.commit")}
+          </button>
+        </>
+      }
+    >
+      <p className="dim">{t("arrow.intro")}</p>
+      <div className="row wrap mt-12">
+        <label className="btn btn-secondary btn-sm">
+          <Icon name="upload" />
+          {` ${t("arrow.file")}`}
+          <input
+            type="file"
+            accept=".json,application/json,text/plain"
+            id="impFile"
+            hidden
+            disabled={busy}
+            onChange={(event) => void load(event.target.files?.[0])}
+          />
+        </label>
+        <button
+          className="btn btn-ghost btn-sm"
+          data-x="prompt"
+          disabled={busy}
+          onClick={() => void copyPrompt()}
+        >
+          <Icon name="copy" />
+          {` ${t("arrow.copyPrompt")}`}
+        </button>
+        <button
+          className="btn btn-ghost btn-sm"
+          data-x="example"
+          disabled={busy}
+          onClick={() => {
+            setText(JSON.stringify(arrowExample, null, 2));
+            setChecked(null);
+          }}
+        >
+          <Icon name="file" />
+          {` ${t("arrow.example")}`}
+        </button>
+      </div>
+      <textarea
+        className={`textarea code mt-12 drop-zone${over ? " over" : ""}`}
+        id="impText"
+        spellCheck={false}
+        autoCapitalize="off"
+        autoComplete="off"
+        placeholder='{ "source": "arrow", "version": 1, "workouts": [ … ] }'
+        disabled={busy}
+        value={text}
+        onChange={(event) => {
+          setText(event.target.value);
+          setChecked(null);
+        }}
+        onDragOver={(event) => {
+          event.preventDefault();
+          setOver(true);
+        }}
+        onDragLeave={() => setOver(false)}
+        onDrop={(event) => {
+          event.preventDefault();
+          setOver(false);
+          void load(event.dataTransfer.files[0]);
+        }}
+      />
+      <button
+        className="btn btn-primary btn-block mt-12"
+        data-x="validate"
+        disabled={busy}
+        onClick={() => check(text)}
+      >
+        <Icon name="checkCircle" />
+        {` ${t("arrow.validate")}`}
+      </button>
+      <div id="impOut" className="mt-16" ref={out}>
+        {state === "busy" ? (
+          <div className="card">
+            <div className="bold" id="impStatus">
+              {t("arrow.starting")}
+            </div>
+            <div className="progress-track mt-12">
+              <i id="impBar" />
+            </div>
+          </div>
+        ) : state instanceof Error ? (
+          <div className="import-err">{t("arrow.failed", { message: state.message })}</div>
+        ) : analysis?.error ? (
+          <div className="import-err">{errorText(analysis.error)}</div>
+        ) : ready ? (
+          <Preview a={ready} prev={prev} replace={replace} setReplace={setReplace} />
+        ) : null}
+      </div>
+    </Modal>
+  );
+}
+
+export const openArrowImport = () =>
+  void openDialog<null>((dialog) => <ArrowImport dialog={dialog} />);

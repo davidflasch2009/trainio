@@ -8,6 +8,7 @@ import {
   norm,
   type Category,
   type Exercise,
+  type Muscle,
 } from "./exercises.ts";
 import type { Put } from "./imports.ts";
 import { isObject, type Json, type JsonObject } from "./json.ts";
@@ -101,7 +102,7 @@ const categoryRules: [Category, RegExp][] = [
     /(press|drück|bench|bank|push|dip|fly|flie|butterfly|raise|heben|tricep|trizeps|extension|skull|chest|brust|shoulder|schulter|ohp)/u,
   ],
 ];
-const muscleRules: [string, RegExp][] = [
+const muscleRules: [Muscle, RegExp][] = [
   [
     "Brust",
     /(bench|bank|chest|brust|\bfly|flie|butterfly|pec deck(?! rev)|push.?up|liegestütz|\bdips?\b)/u,
@@ -366,6 +367,7 @@ export function analyzeArrow(
     const bodyWeight = positive(w.bodyWeightKg, w.bodyWeightLb);
     return [
       {
+        index,
         date,
         name: (typeof w.name === "string" && w.name.trim()) || "",
         durationSec: duration !== null && duration > 0 ? Math.round(duration) : sets * 60,
@@ -387,8 +389,8 @@ export function analyzeArrow(
   type NewExercise = {
     key: string;
     name: string;
-    category: string;
-    muscleGroups: string[];
+    category: Category;
+    muscleGroups: Muscle[];
     equipment: string;
     notes: string;
     guessed: boolean;
@@ -407,7 +409,7 @@ export function analyzeArrow(
     const meta: JsonObject | undefined = block.get(key);
     const given = categories.find((c) => c === meta?.category);
     const groups = (meta && Array.isArray(meta.muscleGroups) ? meta.muscleGroups : []).filter(
-      (m): m is string => muscles.some((x) => x === m),
+      (m): m is Muscle => muscles.some((x) => x === m),
     );
     const fresh = {
       key,
