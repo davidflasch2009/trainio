@@ -1,3 +1,4 @@
+import { WorkoutRow } from "../../src/history.tsx";
 import { streak, weekVolume } from "@trainio/core/analytics";
 import { dayNumber, isoDate, weekday, weekStartOf } from "@trainio/core/dates";
 import { formatter } from "@trainio/core/format";
@@ -17,21 +18,6 @@ import { Delta } from "../../src/ui.tsx";
 import { startWorkout } from "../../src/workouts.tsx";
 
 const weekdays = ["wd.0", "wd.1", "wd.2", "wd.3", "wd.4", "wd.5", "wd.6"] as const;
-const months = [
-  "month.0",
-  "month.1",
-  "month.2",
-  "month.3",
-  "month.4",
-  "month.5",
-  "month.6",
-  "month.7",
-  "month.8",
-  "month.9",
-  "month.10",
-  "month.11",
-] as const;
-
 const nextOf = (model: Model, today: number) =>
   model.activePlan
     ? nextPlanDay(
@@ -195,48 +181,7 @@ export default function Start() {
         {t("start.recent")}
       </Text>
       {recent.length ? (
-        recent.map((r) => {
-          const [, month = 1, day = 1] = r.date.split("-").map(Number);
-          return (
-            <View
-              key={r.id}
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 12,
-                backgroundColor: c.surface,
-                borderColor: c.border,
-                borderWidth: 1,
-                borderRadius: radius,
-                padding: 12,
-              }}
-            >
-              <View
-                style={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: radius,
-                  backgroundColor: c.surface2,
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <Text style={{ color: c.text, fontSize: 18, fontWeight: "700" }}>{day}</Text>
-                <Text style={{ color: c.textDim, fontSize: 10, fontWeight: "700" }}>
-                  {t(months[month - 1] ?? "month.0").toUpperCase()}
-                </Text>
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text numberOfLines={1} style={{ color: c.text, fontWeight: "700", fontSize: 15 }}>
-                  {r.name}
-                </Text>
-                <Text style={{ color: c.textDim, fontSize: 13, marginTop: 2 }}>
-                  {`${f.duration(r.durationSec)}${r.sets || !r.cardioSec ? `  ·  ${f.volume(r.volume)}` : ""}`}
-                </Text>
-              </View>
-            </View>
-          );
-        })
+        recent.map((r) => <WorkoutRow key={r.id} row={r} f={f} />)
       ) : (
         <View style={{ backgroundColor: c.surface, borderRadius: radius, padding: 20 }}>
           <Text style={{ color: c.text, fontWeight: "700", fontSize: 16 }}>
