@@ -600,22 +600,26 @@ export function ChartBox<T extends ChartType, D extends unknown[]>({
     if (!config) return () => {};
     const chart = new Chart(cv, config);
     // Chart.js measures its box with getBoundingClientRect, which a sheet still scaling in
-    // shrinks; then the layout size is the real one.
+    // shrinks; the computed width and height are the layout's, untouched by transforms.
     const box = cv.parentElement;
-    if (box && Math.abs(box.getBoundingClientRect().width - box.offsetWidth) > 0.5) {
+    if (box) {
       const style = getComputedStyle(box);
-      chart.resize(
-        box.clientWidth - pad(style.paddingLeft, style.paddingRight),
-        box.clientHeight - pad(style.paddingTop, style.paddingBottom),
-      );
+      const edges = (side: "Left" | "Right" | "Top" | "Bottom") =>
+        pad(style[`padding${side}`], style[`border${side}Width`]);
+      const inner = style.boxSizing === "border-box";
+      const width = Number.parseFloat(style.width) - (inner ? edges("Left") + edges("Right") : 0);
+      const height = Number.parseFloat(style.height) - (inner ? edges("Top") + edges("Bottom") : 0);
+      const outer = width + edges("Left") + edges("Right");
+      if (Math.abs(box.getBoundingClientRect().width - outer) > 0.01) chart.resize(width, height);
     }
     const dpr = devicePixelRatio || 1;
     if (cv.clientWidth && Math.abs(cv.width - cv.clientWidth * dpr) > 2) chart.resize();
     // Chart.js measures with getBoundingClientRect, so a chart drawn while its sheet is still
-    // scaling in comes out too small; measure again once the sheet has settled.
-    const sheet = cv.closest(".modal");
-    const settle = (event: Event) => {
-      if (event.target === sheet) chart.resize();
+    // scaling in comes out too small; measure again once the sheet has stopped scaling (on
+    // desktop its opacity settles first).
+    const sheet = cv.closest<HTMLElement>(".modal");
+    const settle = (event: TransitionEvent) => {
+      if (event.target === sheet && event.propertyName === "transform") chart.resize();
     };
     sheet?.addEventListener("transitionend", settle);
     return () => {
