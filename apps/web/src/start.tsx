@@ -10,6 +10,7 @@ import { nextPlanDay, plannedDays, templateMinutes } from "@trainio/core/templat
 import { toUnit } from "@trainio/core/units";
 import type { CSSProperties, ReactNode } from "react";
 import { actionMenu } from "./dialogs.tsx";
+import { HeartCard, HeartTile } from "./heart.tsx";
 import { MiniWorkout, openWorkoutDetail } from "./history.tsx";
 import { Icon, type IconName } from "./icons.tsx";
 import { pickExercises } from "./picker.tsx";
@@ -299,6 +300,10 @@ function Tile({ kind, model, today, now, f, onTab }: TileProps) {
     const sum = (list: Row[]) => list.reduce((s, r) => s + r[key], 0);
     return [sum(inRange(week, today)), sum(inRange(week - 7, week - 7 + (end - week)))] as const;
   };
+  const openProgress = (progSub: string) => {
+    uiState.set({ ...uiState.get(), progSub });
+    onTab("progress");
+  };
   const in4w = (current: number, old: number, digits = 1) => {
     const x = toUnit(current - old, unit);
     return t("tile.in4w", { delta: `${x > 0 ? "+" : ""}${f.number(x, digits)}`, unit });
@@ -481,7 +486,7 @@ function Tile({ kind, model, today, now, f, onTab }: TileProps) {
               <Delta current={a} previous={b} f={f} />
             </>
           }
-          {...(link ? { onClick: () => onTab("progress") } : {})}
+          {...(link ? { onClick: () => openProgress("cardio") } : {})}
         />
       );
     }
@@ -608,6 +613,10 @@ function Tile({ kind, model, today, now, f, onTab }: TileProps) {
         />
       );
     }
+    case "rhr":
+    case "vo2":
+    case "heart":
+      return <HeartTile kind={kind} model={model} today={today} onTab={() => onTab("progress")} />;
     case "bw": {
       const s = model.bodyWeights;
       const l = s.at(-1);
@@ -627,7 +636,9 @@ function Tile({ kind, model, today, now, f, onTab }: TileProps) {
             )
           }
           sub={l ? (old ? in4w(l.kg, old.kg) : relDays(l.day, today)) : t("tile.notEntered")}
-          {...(feature(settingsFields, "f_progress") ? { onClick: () => onTab("progress") } : {})}
+          {...(feature(settingsFields, "f_progress")
+            ? { onClick: () => openProgress("body") }
+            : {})}
         />
       );
     }
@@ -726,6 +737,7 @@ export function Start({
           </button>
         )}
       </div>
+      <HeartCard model={model} today={today} />
       <Goals model={model} f={f} />
       {recentCount ? (
         <>

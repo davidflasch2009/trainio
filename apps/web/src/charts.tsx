@@ -442,6 +442,7 @@ export function timeLine(
   {
     tooltipFmt = (v: number) => nf(v, 1),
     yFmt,
+    ySuffix = "",
     thresholds,
     legend = false,
     yMin,
@@ -449,6 +450,7 @@ export function timeLine(
   }: {
     tooltipFmt?: (v: number) => string;
     yFmt?: (v: number) => string;
+    ySuffix?: string;
     thresholds?: Thresholds | undefined;
     legend?: boolean;
     yMin?: number;
@@ -480,7 +482,7 @@ export function timeLine(
           border: { display: false },
           ...(yMin === undefined ? {} : { min: yMin }),
           ...(yMax === undefined ? {} : { max: yMax }),
-          ticks: { maxTicksLimit: 5, callback: yFmt ? (v) => yFmt(Number(v)) : yAuto() },
+          ticks: { maxTicksLimit: 5, callback: yFmt ? (v) => yFmt(Number(v)) : yAuto(ySuffix) },
         },
       },
       plugins: {

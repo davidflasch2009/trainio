@@ -42,6 +42,22 @@ function build(docs: readonly Doc<Fields>[]) {
       weights.set(dayNumber(fields.date), kg);
   }
   const plansById: ReadonlyMap<string, Plan> = byId(plans);
+  /** Resting pulse and measured VO2max per day, as legacy stores them under `heart/d<date>`. */
+  const heartEntries = entriesOf(docs, "heart")
+    .flatMap(({ id, fields }) =>
+      isDay(fields.date)
+        ? [
+            {
+              id,
+              date: fields.date,
+              rhr: typeof fields.rhr === "number" && fields.rhr > 0 ? fields.rhr : null,
+              how: typeof fields.rhrM === "string" ? fields.rhrM : "",
+              vo2: typeof fields.vo2 === "number" && fields.vo2 > 0 ? fields.vo2 : null,
+            },
+          ]
+        : [],
+    )
+    .sort((a, b) => a.date.localeCompare(b.date));
   const restingRates = entriesOf(docs, "heart")
     .flatMap(({ fields }) =>
       isDay(fields.date) && typeof fields.rhr === "number" && fields.rhr > 0
@@ -65,6 +81,7 @@ function build(docs: readonly Doc<Fields>[]) {
     meta,
     index: buildIndex(workouts, meta, settings.e1rmFormula),
     restingRates,
+    heartEntries,
     bodyWeights: [...weights].map(([day, kg]) => ({ day, kg })).sort((a, b) => a.day - b.day),
   };
 }

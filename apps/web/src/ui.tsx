@@ -170,18 +170,21 @@ export function Delta({
   f,
   text,
   neutral = false,
+  invert = false,
 }: {
   current: number;
   previous: number;
   f: Format;
   text?: (diff: number) => string;
   neutral?: boolean;
+  /** Less is better (resting pulse). */
+  invert?: boolean;
 }) {
   if (!Number.isFinite(previous) || !Number.isFinite(current) || previous === 0) return null;
   const d = (current - previous) / Math.abs(previous);
   const flat = Math.abs(d) < 0.005;
   return (
-    <span className={`delta ${flat || neutral ? "flat" : d > 0 ? "up" : "down"}`}>
+    <span className={`delta ${flat || neutral ? "flat" : d > 0 !== invert ? "up" : "down"}`}>
       {flat ? null : <Icon name={d > 0 ? "arrowUp" : "arrowDown"} />}
       {text ? text(current - previous) : `${d > 0 ? "+" : ""}${f.number(d * 100, 0)} %`}
     </span>

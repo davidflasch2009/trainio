@@ -134,16 +134,23 @@ const keys = (page: Page, ...list: string[]) =>
     Promise.resolve(),
   );
 
-/** Scrolls the card holding `selector` near the top, once entrance animations no longer move it. */
-const scrollTo = (page: Page, selector: string) =>
-  page.evaluate(async (sel) => {
-    await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {})));
+const openCardio = async (page: Page) => {
+  await tab("progress")(page);
+  await page.locator('.prog-tabs [data-v="cardio"]').click();
+  await page.locator(".hr-actions").waitFor();
+};
+
+/** Scrolls the card holding `selector` near the top, once the page no longer moves. */
+const scrollTo = async (page: Page, selector: string) => {
+  await settle(page);
+  await page.evaluate((sel) => {
     const target = document.querySelector(sel);
     const el = target?.closest(".chart-card") ?? target;
     const col = document.querySelector(".main-col");
     if (el && col)
       col.scrollTop += el.getBoundingClientRect().top - col.getBoundingClientRect().top - 120;
   }, selector);
+};
 
 const steps: Step[] = [
   { name: "start", go: async () => {} },
@@ -265,6 +272,56 @@ const steps: Step[] = [
       await scrollTo(page, "#regList");
       await page.locator('#regList [data-m="brust_m"]').click();
       await page.locator(".modal-wrap.open .pr-grid").waitFor();
+    },
+  },
+  ...(["", "h1", "h2", "h3", "c1", "c3", "c4"] as const).map((card) => ({
+    name: card ? `cardio-${card}` : "cardio",
+    go: async (page: Page) => {
+      await openCardio(page);
+      if (card) await scrollTo(page, `#cv-${card}`);
+    },
+  })),
+  ...(
+    [
+      ["heart-measure", '[data-act="rhrMeasure"]', ".hr-tap"],
+      ["heart-count", '[data-act="rhrMeasure"]', '[data-mode="count"]'],
+      ["heart-manual", '[data-act="rhrMeasure"]', '[data-x="manual"]'],
+      ["heart-vo2", '[data-act="vo2Entry"]', "#v2Val"],
+      ["heart-history", '[data-act="heartHistory"]', ".modal-body"],
+      ["heart-plan", '[data-act="heartPlan"]', ".hp-step"],
+    ] as const
+  ).map(([name, opener, then]) => ({
+    name,
+    fresh: true as const,
+    go: async (page: Page) => {
+      await openCardio(page);
+      await scrollTo(page, opener);
+      await page.locator(opener).first().click();
+      await page.locator(`.modal-wrap.open ${then}`).first().waitFor();
+      if (name === "heart-count" || name === "heart-manual")
+        await page.locator(`.modal-wrap.open ${then}`).first().click();
+    },
+  })),
+  {
+    name: "heart-plan-active",
+    go: async (page) => {
+      await openCardio(page);
+      await page.locator('[data-act="heartPlan"]').first().click();
+      await page.locator('.modal-wrap.open [data-x="ok"]').click();
+      await page.waitForFunction(() => !document.querySelector(".modal-wrap"));
+      await page.waitForFunction(() => !document.querySelector("#toastRoot")?.children.length);
+    },
+  },
+  {
+    name: "heart-start-card",
+    go: async (page) => {
+      await openCardio(page);
+      await page.locator('[data-act="heartPlan"]').first().click();
+      await page.locator('.modal-wrap.open [data-x="ok"]').click();
+      await page.waitForFunction(() => !document.querySelector(".modal-wrap"));
+      await page.waitForFunction(() => !document.querySelector("#toastRoot")?.children.length);
+      await tab("start")(page);
+      await scrollTo(page, ".hp-card");
     },
   },
   {
