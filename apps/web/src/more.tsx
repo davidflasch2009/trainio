@@ -11,6 +11,7 @@ import { feature, settingValue } from "@trainio/core/settings";
 import { plannedDays } from "@trainio/core/templates";
 import { fromUnit, parseNumber, toUnit } from "@trainio/core/units";
 import {
+  Fragment,
   useEffect,
   useRef,
   useState,
@@ -1268,14 +1269,14 @@ function Page({ g }: { g: Group }) {
         const list = sec.items.filter((it) => it.only !== "search");
         if (!list.length) return null;
         return (
-          <div key={sec.head || "main"} style={{ display: "contents" }}>
+          <Fragment key={sec.head || "main"}>
             {sec.head ? (
               <div className="section-head">
                 <h4>{sec.head}</h4>
               </div>
             ) : null}
             <div className={`list ${sec.head ? "" : "mt-16"}`}>{list.map((it) => it.node)}</div>
-          </div>
+          </Fragment>
         );
       })}
     </>
@@ -1345,7 +1346,7 @@ export function More({ model, today }: { model: Model; today: number }) {
       <div id="moreRes">
         {!q ? null : hits.length ? (
           hits.map(({ g, title, list }) => (
-            <div key={g.id} style={{ display: "contents" }}>
+            <Fragment key={g.id}>
               <div className="section-head">
                 <h4>{title}</h4>
                 <button
@@ -1359,7 +1360,7 @@ export function More({ model, today }: { model: Model; today: number }) {
                 </button>
               </div>
               <div className="list">{list.map((it) => it.node)}</div>
-            </div>
+            </Fragment>
           ))
         ) : (
           <div className="card mt-12">

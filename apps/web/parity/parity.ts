@@ -152,6 +152,13 @@ const openCardio = async (page: Page) => {
   await page.locator(".hr-actions").waitFor();
 };
 
+/** Opens a page of the More tab. */
+const openMore = (id: string) => async (page: Page) => {
+  await tab("more")(page);
+  await page.locator(`[data-act="moreSub"][data-v="${id}"]`).first().click();
+  await page.locator(".tab.active .more-title").waitFor();
+};
+
 /** Scrolls the card holding `selector` near the top, once the page no longer moves. */
 const scrollTo = async (page: Page, selector: string) => {
   await settle(page);
@@ -385,6 +392,44 @@ const steps: Step[] = [
       await scrollTo(page, opener);
       await page.locator(opener).first().click();
       await page.locator(`.modal-wrap.open ${then}`).first().waitFor();
+    },
+  })),
+  ...(
+    ["account", "training", "workout", "rest", "toasts", "features", "tools", "app"] as const
+  ).map((id) => ({ name: `more-${id}`, go: openMore(id) })),
+  ...(["training", "workout"] as const).map((id) => ({
+    name: `more-${id}-end`,
+    go: async (page: Page) => {
+      await openMore(id)(page);
+      await settle(page);
+      await page.evaluate(() => {
+        const col = document.querySelector(".main-col");
+        col?.scrollTo({ top: col.scrollHeight });
+      });
+    },
+  })),
+  {
+    name: "more-search",
+    go: async (page) => {
+      await tab("more")(page);
+      await page.locator("#moreQ").fill("rpe");
+      await page.locator("#moreRes .list").first().waitFor();
+    },
+  },
+  ...(
+    [
+      ["more-warmup", "training", "openWarmupCfg", ".wu-row"],
+      ["more-1rm", "tools", "tool1RM", ".tbl"],
+      ["more-errors", "app", "openErrLog", ".empty, .list"],
+    ] as const
+  ).map(([name, id, act, then]) => ({
+    name,
+    fresh: true as const,
+    go: async (page: Page) => {
+      await openMore(id)(page);
+      await scrollTo(page, `[data-act="${act}"]`);
+      await page.locator(`[data-act="${act}"]`).click();
+      await page.locator(`.modal-wrap.open :is(${then})`).first().waitFor();
     },
   })),
   {
