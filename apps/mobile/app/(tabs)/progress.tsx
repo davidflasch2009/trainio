@@ -17,8 +17,9 @@ import { Card, Big } from "../../src/progress-ui.tsx";
 import { Strength } from "../../src/progress-strength.tsx";
 import { Volume } from "../../src/progress-volume.tsx";
 import { PeriodPicker } from "../../src/progress-period.tsx";
+import { Body } from "../../src/progress-body.tsx";
 
-const tabs = ["overview", "strength", "volume"] as const;
+const tabs = ["overview", "strength", "volume", "body"] as const;
 const tabName = (tab: (typeof tabs)[number]) => t(`pg.${tab}`);
 
 const mean = (list: readonly number[]) =>
@@ -98,7 +99,9 @@ export default function Progress() {
               choose("custom");
             }}
           />
-          {!model.index.rows.length ? (
+          {tab === "body" ? (
+            <Body {...props} />
+          ) : !model.index.rows.length ? (
             <Card title={t("pg.emptyTitle")} c={c}>
               <Text style={{ color: c.textDim }}>{t("pg.emptyText")}</Text>
             </Card>

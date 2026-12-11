@@ -1,5 +1,12 @@
 import { expect, test } from "vite-plus/test";
-import { generalRate, rateRuleAt, validBodyWeight, weeklyChanges, weightTrend } from "./body.ts";
+import {
+  generalRate,
+  rateRuleAt,
+  validBodyWeight,
+  weeklyChanges,
+  weightTrend,
+  weightEntry,
+} from "./body.ts";
 import { dayNumber } from "./dates.ts";
 import { phasesOf } from "./progress.ts";
 
@@ -46,4 +53,23 @@ test("weekly changes skip gaps over two weeks; the weekly goal comes from a phas
   expect(rateRuleAt(mon, phases, settings, dayNumber)).toMatchObject({ lo: -0.2, phase: null });
   expect(rateRuleAt(mon + 7, phases, settings, dayNumber)).toMatchObject({ lo: -0.5, hi: -0.25 });
   expect(rateRuleAt(mon, [], {}, dayNumber)).toBeNull();
+});
+
+const fields = (id: string) => ({ id, notes: "x" });
+
+test("today's weight joins today's entry, the one with a weight first, else starts one", () => {
+  const entries = [
+    { id: "a", date: "2026-12-11", bodyWeightKg: null },
+    { id: "b", date: "2026-12-11", bodyWeightKg: 80 },
+    { id: "c", date: "2026-12-10", bodyWeightKg: 81 },
+  ];
+  expect(weightEntry(entries, fields, "2026-12-11", 79.5, 5, () => "n")).toEqual({
+    id: "b",
+    fields: { id: "b", notes: "x", bodyWeightKg: 79.5 },
+  });
+  expect(weightEntry(entries.slice(0, 1), fields, "2026-12-11", 79.5, 5, () => "n").id).toBe("a");
+  expect(weightEntry(entries, fields, "2026-12-12", 79.5, 5, () => "n")).toMatchObject({
+    id: "n",
+    fields: { date: "2026-12-12", bodyWeightKg: 79.5, createdAt: 5 },
+  });
 });
