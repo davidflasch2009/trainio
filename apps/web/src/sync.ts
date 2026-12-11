@@ -1,18 +1,7 @@
 import { app } from "@trainio/core/app";
-import { collections, keyOf, splitKey, type Collection, type Fields } from "@trainio/core/docs";
+import type { Collection } from "@trainio/core/docs";
 import { fromFirestore, toFirestore } from "@trainio/core/firestore";
-import { seedDocs } from "@trainio/core/legacy";
-import { settingsKey } from "@trainio/core/model";
-import type { Stored } from "@trainio/core/store";
-import {
-  attachPlan,
-  batches,
-  guestState,
-  guestUploads,
-  hasUserData,
-  incoming,
-  withoutPersonal,
-} from "@trainio/core/sync";
+import { createSync, type Remote } from "@trainio/core/sync-engine";
 import { FirebaseError, initializeApp } from "firebase/app";
 import {
   getAuth,
@@ -44,7 +33,6 @@ import {
   query,
   Timestamp,
   writeBatch,
-  type QuerySnapshot,
 } from "firebase/firestore";
 import { actionMenu, confirmDialog } from "./dialogs.tsx";
 import { apply } from "./imports.tsx";
@@ -111,211 +99,72 @@ function syncError(e: unknown) {
 
 /* ---------- Firestore ---------- */
 
-let uid: string | null = null;
-let unsubs: (() => void)[] = [];
-const serverSeen = new Set<Collection>();
-const inFlight = new Set<string>();
-let pendingInit = false;
-let afterSync: (() => void) | null = null;
-
-const stamp = (d: Stored<Fields>) => `${d.id}@${d.updatedAt}`;
-
-/** Writes the given docs to the account; true when the server took all of them. */
-async function upload(user: string, docs: readonly Stored<Fields>[]) {
-  const ops = docs.flatMap((d) => {
-    const key = splitKey(d.id);
-    if (!key) return [];
-    const payload = d.deleted ? null : toFirestore(d.data, (ms) => Timestamp.fromMillis(ms));
-    return [{ d, key, payload, size: payload ? JSON.stringify(payload).length : 100 }];
-  });
-  const results = await Promise.all(
-    batches(ops).map(async (chunk) => {
-      const batch = writeBatch(db);
-      for (const { key, payload } of chunk) {
-        const target = doc(ref(user, key.collection), key.id);
-        if (payload) batch.set(target, payload);
-        else batch.delete(target);
-      }
-      for (const { d } of chunk) inFlight.add(stamp(d));
-      publish({ pending: inFlight.size });
-      try {
-        await batch.commit();
-        await store.merge(chunk.map(({ d }) => Object.assign({}, d, { seq: 1 })));
-        return true;
-      } catch (e) {
-        syncError(e);
-        return false;
-      } finally {
-        for (const { d } of chunk) inFlight.delete(stamp(d));
-        publish({ pending: inFlight.size });
-      }
-    }),
-  );
-  return results.every(Boolean);
-}
-
-/** Local changes go out as soon as the account's first sync is done. */
-function push() {
-  const state = syncState.get();
-  if (!uid || state.owner !== uid || !state.cloudInit) return;
-  const waiting = store.pending().filter((d) => !inFlight.has(stamp(d)));
-  if (waiting.length) void upload(uid, waiting);
-}
-store.subscribe(() => queueMicrotask(push));
-
-/** Drops docs from this device only (tombstones the account never hears of); what it keeps counts
- *  as synced, so the account's version replaces it. */
-const forget = (keep: (d: Stored<Fields>) => boolean) =>
-  store.merge(
-    store
-      .all()
-      .filter((d) => !d.deleted)
-      .map((d) =>
-        keep(d)
-          ? Object.assign({}, d, { seq: 1 })
-          : { id: d.id, updatedAt: d.updatedAt, seq: 1, deleted: true as const },
-      ),
-    true,
-  );
-
-function onSnap(user: string, c: Collection, snap: QuerySnapshot) {
-  if (user !== uid) return;
-  const all = new Map(store.all().map((d) => [d.id, d]));
-  const changes: Stored<Fields>[] = [];
-  const take = (key: string, fields: Fields | null) => {
-    const next = incoming(all.get(key), key, fields);
-    if (next) changes.push(next);
-  };
-  for (const change of snap.docChanges())
-    take(
-      keyOf(c, change.doc.id),
-      change.type === "removed" ? null : fromFirestore(change.doc.data(), millisOf),
-    );
-  if (!snap.metadata.fromCache && !serverSeen.has(c)) {
-    // The first word from the server holds the whole collection: what it lacks is gone.
-    serverSeen.add(c);
-    const present = new Set(snap.docs.map((d) => keyOf(c, d.id)));
-    for (const d of store.docs()) {
-      if (!d.id.startsWith(`${c}/`) || present.has(d.id)) continue;
-      if (d.id === settingsKey) void store.put(d.data, d.id);
-      else take(d.id, null);
-    }
-  }
-  if (changes.length) void store.merge(changes, true);
-  if (afterSync && serverSeen.has("workouts") && serverSeen.has("exercises")) {
-    const run = afterSync;
-    afterSync = null;
-    setTimeout(run, 300);
-  }
-}
-
-function subscribeAll(user: string) {
-  for (const u of unsubs) u();
-  unsubs = collections.map((c) =>
-    onSnapshot(
-      ref(user, c),
-      (snap) => onSnap(user, c, snap),
-      (e) => syncError(e),
-    ),
-  );
-}
-
-const askMerge = () => {
-  const count = store.docs().filter((d) => d.id.startsWith("workouts/")).length;
-  return confirmDialog({
-    title: t("sync.mergeTitle"),
-    text: t("sync.mergeText", { count }),
-    okLabel: t("sync.mergeOk"),
-    cancelLabel: t("sync.mergeDrop"),
-  });
-};
-
-const uploadFailed = () => {
-  toast(t("sync.uploadFailed"), "error", { duration: 6000 });
-  return false;
-};
-
-/** The first sync with an account; local data is only replaced once the upload is safe. */
-async function initialSync(user: string, guest: boolean) {
-  let empty: boolean;
-  try {
+const remote: Remote = {
+  isEmpty: async (user) => {
     const snaps = await Promise.all(
       (["exercises", "plans", "workouts"] as const).map((c) =>
         getDocsFromServer(query(ref(user, c), limit(1))),
       ),
     );
-    empty = snaps.every((s) => s.empty);
-  } catch (e) {
-    console.warn("Server not reachable – the first sync follows once online", e);
-    if (codeOf(e) === "permission-denied") syncError(e);
-    return false;
-  }
-  if (empty) {
-    if (!store.docs().some((d) => d.id.startsWith("exercises/")))
-      await store.merge(seedDocs(Date.now()));
-    if (!(await upload(user, store.docs()))) return uploadFailed();
-  } else if (guest) {
-    if (hasUserData(store.docs()) && (await askMerge())) {
-      const keys = new Set(guestUploads(store.docs()));
-      if (
-        !(await upload(
-          user,
-          store.docs().filter((d) => keys.has(d.id)),
-        ))
-      )
-        return uploadFailed();
-      afterSync = () => void apply([], []);
+    return snaps.every((x) => x.empty);
+  },
+  write: (user, ops) => {
+    const batch = writeBatch(db);
+    for (const { collection: c, id, fields } of ops) {
+      const target = doc(ref(user, c), id);
+      if (fields)
+        batch.set(
+          target,
+          toFirestore(fields, (ms) => Timestamp.fromMillis(ms)),
+        );
+      else batch.delete(target);
     }
-    await forget((d) => d.id === settingsKey);
-  }
-  return true;
-}
+    return batch.commit();
+  },
+  listen: (user, c, onSnap, onError) =>
+    onSnapshot(
+      ref(user, c),
+      (snap) =>
+        onSnap({
+          changes: snap.docChanges().map((change) => ({
+            id: change.doc.id,
+            fields: change.type === "removed" ? null : fromFirestore(change.doc.data(), millisOf),
+          })),
+          ids: snap.docs.map((d) => d.id),
+          fromCache: snap.metadata.fromCache,
+        }),
+      onError,
+    ),
+};
 
-async function attach(user: string) {
-  for (const u of unsubs) u();
-  unsubs = [];
-  serverSeen.clear();
-  const state = syncState.get();
-  const plan = attachPlan(state, user);
-  if (plan.wipe) await forget((d) => d.id === settingsKey);
-  uid = user;
-  const done = plan.cloudInit || (await initialSync(user, plan.guest));
-  pendingInit = !done;
-  syncState.set({ owner: user, cloudInit: done, mergePending: done ? false : plan.guest });
-  if (done) {
-    subscribeAll(user);
-    push();
-  }
-}
-
-async function detach() {
-  for (const u of unsubs) u();
-  unsubs = [];
-  uid = null;
-  pendingInit = false;
-  const settings = store.docs().find((d) => d.id === settingsKey)?.data;
-  await forget(() => false);
-  syncState.set(guestState);
-  await store.merge(seedDocs(Date.now()));
-  if (settings) await store.put(withoutPersonal(settings), settingsKey);
-}
-
-async function retryInit() {
-  if (!uid || !pendingInit) return;
-  const user = uid;
-  const state = syncState.get();
-  const done = await initialSync(user, state.mergePending);
-  pendingInit = !done;
-  syncState.set({ owner: user, cloudInit: done, mergePending: done ? false : state.mergePending });
-  if (done) {
-    subscribeAll(user);
-    push();
-  }
-}
+const engine = createSync({
+  store,
+  state: syncState,
+  remote,
+  hooks: {
+    error: syncError,
+    unreachable: (e) => {
+      console.warn("Server not reachable – the first sync follows once online", e);
+      if (codeOf(e) === "permission-denied") syncError(e);
+    },
+    uploadFailed: () => toast(t("sync.uploadFailed"), "error", { duration: 6000 }),
+    askMerge: () => {
+      const count = store.docs().filter((d) => d.id.startsWith("workouts/")).length;
+      return confirmDialog({
+        title: t("sync.mergeTitle"),
+        text: t("sync.mergeText", { count }),
+        okLabel: t("sync.mergeOk"),
+        cancelLabel: t("sync.mergeDrop"),
+      });
+    },
+    pending: (count) => publish({ pending: count }),
+    merged: () => setTimeout(() => void apply([], []), 300),
+  },
+});
 
 window.addEventListener("online", () => {
   publish({ online: true });
-  void retryInit();
+  void engine.retry();
 });
 window.addEventListener("offline", () => publish({ online: false }));
 
@@ -585,11 +434,11 @@ export function startSync() {
     if (u) {
       publish({ user: accountOf(u) });
       void linkPending(u);
-      attach(u.uid).catch(syncError);
+      engine.attach(u.uid).catch(syncError);
     } else {
       const had = shownNow().user !== null || syncState.get().owner !== "local";
       publish({ user: null });
-      if (had) void detach();
+      if (had) void engine.detach();
     }
   });
 }
