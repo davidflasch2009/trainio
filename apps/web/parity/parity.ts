@@ -395,8 +395,59 @@ const steps: Step[] = [
     },
   })),
   ...(
-    ["account", "training", "workout", "rest", "toasts", "features", "tools", "app"] as const
+    [
+      "account",
+      "training",
+      "workout",
+      "rest",
+      "look",
+      "toasts",
+      "features",
+      "tools",
+      "app",
+    ] as const
   ).map((id) => ({ name: `more-${id}`, go: openMore(id) })),
+  ...(
+    [
+      ["more-look-colors", ".swatches"],
+      ["more-look-fine", '[data-k="radius"]'],
+      ["more-look-tiles", ".tile-list"],
+      ["more-look-end", '[data-act="lookReset"]'],
+    ] as const
+  ).map(([name, target]) => ({
+    name,
+    go: async (page: Page) => {
+      await openMore("look")(page);
+      await scrollTo(page, target);
+    },
+  })),
+  {
+    name: "more-look-accent",
+    go: async (page) => {
+      await openMore("look")(page);
+      await scrollTo(page, ".swatches");
+      await page.locator('.swatch[data-v="#ec4899"]').click();
+      await page.locator('.swatch.active[data-v="#ec4899"]').waitFor();
+    },
+  },
+  {
+    name: "more-look-icon",
+    go: async (page) => {
+      await openMore("look")(page);
+      await scrollTo(page, ".icon-grid");
+      await page.locator('.icon-tile[data-v="3"]').click();
+      await page.locator('.icon-tile.active[data-v="3"]').waitFor();
+      await settle(page);
+    },
+  },
+  {
+    name: "more-search-look",
+    go: async (page) => {
+      await tab("more")(page);
+      await page.locator("#moreQ").fill("pause");
+      await page.locator("#moreRes .list").first().waitFor();
+    },
+  },
   ...(["training", "workout"] as const).map((id) => ({
     name: `more-${id}-end`,
     go: async (page: Page) => {
