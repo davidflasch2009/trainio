@@ -13,6 +13,7 @@ import { lastImport } from "@trainio/core/imports";
 import { actionMenu, confirmDialog } from "./dialogs.tsx";
 import { Icon } from "./icons.tsx";
 import { apply, openArrowImport, openWeightImport, undoImport } from "./imports.tsx";
+import { exportPdf } from "./pdf.tsx";
 import { saveSettings, store, uiState, workoutDraft } from "./store.ts";
 import { toast } from "./toast.tsx";
 import { feature } from "@trainio/core/settings";
@@ -118,9 +119,6 @@ async function deleteAll() {
   uiState.set({ ...uiState.get(), tab: "start" });
   toast(t("data.deleted"), "success");
 }
-
-/** PDF export (#111) comes later; until then its row says so. */
-const later = () => toast(t("data.later"), "info", { cat: "always" });
 
 /** The page "Daten" of the More tab: imports, exports, backup and restore, delete all. */
 export function dataPage(model: Model) {
@@ -236,7 +234,7 @@ export function dataPage(model: Model) {
           "exportieren tabelle",
         ),
         mRow(
-          <NavRow key="pdf" act="exportPDF" ic="file" title={t("data.pdf")} onClick={later} />,
+          <NavRow key="pdf" act="exportPDF" ic="file" title={t("data.pdf")} onClick={exportPdf} />,
           t("data.pdf"),
           t("data.pdfSub"),
           "exportieren drucken",

@@ -11,6 +11,7 @@ catalog:
   vite-plus: 1.8.0
 
 allowBuilds:
+  core-js: false
   esbuild: true
 
 strictPeerDependencies: true
