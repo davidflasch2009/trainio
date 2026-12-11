@@ -8,8 +8,10 @@ import { historyPage } from "@trainio/core/history";
 import { modelOf, type Model } from "@trainio/core/model";
 import { cardioTotals } from "@trainio/core/records";
 import { recordsWithout } from "@trainio/core/save";
+import { bodyWeightMax, bodyWeightMin } from "@trainio/core/body";
+import { workoutMetaFields, workoutMetaForm } from "@trainio/core/workout-meta";
 import { feature } from "@trainio/core/settings";
-import { fromUnit, parseNumber, toUnit } from "@trainio/core/units";
+import { toUnit } from "@trainio/core/units";
 import {
   repsText,
   secText,
@@ -640,75 +642,34 @@ export const openWorkoutDetail = (id: string) => {
   void openDialog<null>((dialog) => <WorkoutDetail dialog={dialog} id={id} />);
 };
 
-const bodyWeightRange = [20, 400] as const;
-const text = (value: unknown) => (typeof value === "string" ? value : "");
-
 /** Edit a saved workout's name, date, start time, duration, body weight and note. */
 function WorkoutMeta({ dialog, id }: { dialog: Dialog<null>; id: string }) {
   const model = useModel();
   const { settings } = model;
   const [fields] = useState(() => rawDoc("workouts", id));
-  const started =
-    typeof fields?.startedAt === "number" && fields.startedAt ? new Date(fields.startedAt) : null;
-  const minutes = Math.round(
-    (typeof fields?.durationSec === "number" ? fields.durationSec : 0) / 60,
-  );
-  const bodyWeight = typeof fields?.bodyWeightKg === "number" ? fields.bodyWeightKg : null;
-  const [form, setForm] = useState({
-    name: text(fields?.name) || text(fields?.planDayName),
-    date: text(fields?.date),
-    time: started ? `${pad(started.getHours())}:${pad(started.getMinutes())}` : "",
-    hours: String(Math.floor(minutes / 60)),
-    minutes: String(minutes % 60),
-    weight:
-      bodyWeight === null
-        ? ""
-        : String(Math.round(toUnit(bodyWeight, settings.unit) * 100) / 100).replace(".", ","),
-    notes: text(fields?.notes),
-  });
+  const [form, setForm] = useState(() => workoutMetaForm(fields ?? {}, settings.unit));
   const set = (key: keyof typeof form) => (event: { target: { value: string } }) =>
     setForm({ ...form, [key]: event.target.value });
   const saveMeta = () => {
     if (!fields) return dialog.close();
-    const date = form.date.trim();
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > isoDate())
-      return toast(t("wd.badDate"), "warn");
-    const seconds = Math.round(
-      ((parseNumber(form.hours) ?? 0) * 60 + (parseNumber(form.minutes) ?? 0)) * 60,
+    const result = workoutMetaFields(
+      fields,
+      form,
+      settings.unit,
+      isoDate(),
+      Date.now(),
+      t("sum.untitled"),
     );
-    if (seconds <= 0 || seconds > 24 * 3600) return toast(t("wd.badDuration"), "warn");
-    const start = new Date(`${date}T00:00`);
-    const time = /^(\d{1,2}):(\d{2})/.exec(form.time.trim());
-    if (time) start.setHours(Number(time[1]), Number(time[2]), 0, 0);
-    else if (started) start.setHours(started.getHours(), started.getMinutes(), 0, 0);
-    else start.setHours(12, 0, 0, 0);
-    const weight = parseNumber(form.weight);
-    const kg = weight ? Math.round(fromUnit(weight, settings.unit) * 100) / 100 : null;
-    const [min, max] = bodyWeightRange;
-    if (kg !== null && (kg < min - 0.005 || kg > max + 0.005))
+    if ("error" in result)
       return toast(
-        t("wd.badWeight", {
-          min: nf(toUnit(min, settings.unit), 0),
-          max: nf(toUnit(max, settings.unit), 0),
+        t(result.error, {
+          min: nf(toUnit(bodyWeightMin, settings.unit), 0),
+          max: nf(toUnit(bodyWeightMax, settings.unit), 0),
           unit: settings.unit,
         }),
         "warn",
       );
-    void store.put(
-      {
-        ...fields,
-        date,
-        startedAt: start.getTime(),
-        endedAt: start.getTime() + seconds * 1000,
-        durationSec: seconds,
-        durationEstimated: false,
-        name: form.name.trim() || text(fields.name) || t("sum.untitled"),
-        notes: form.notes.trim(),
-        bodyWeightKg: kg,
-        updatedAt: Date.now(),
-      },
-      keyOf("workouts", id),
-    );
+    void store.put(result.fields, keyOf("workouts", id));
     dialog.close();
     toast(t("fin.updated"), "success");
   };
