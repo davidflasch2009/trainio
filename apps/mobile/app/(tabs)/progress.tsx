@@ -1,47 +1,30 @@
 import { streak } from "@trainio/core/analytics";
-import { dayNumber, isoDate, weekStartOf } from "@trainio/core/dates";
-import { formatter } from "@trainio/core/format";
-import { statsBetween } from "@trainio/core/progress";
-import type { ReactNode } from "react";
+import { dayNumber, dayOfNumber, isoDate, weekStartOf } from "@trainio/core/dates";
+import { formatter, type Format } from "@trainio/core/format";
+import { statsBetween, phasesOf, startPeriod, rangeOf } from "@trainio/core/progress";
+import { useState, type ReactNode } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useMinute } from "../../src/draft.ts";
 import { language, t } from "../../src/i18n.ts";
 import { useModel } from "../../src/store.ts";
 import { Delta } from "../../src/ui.tsx";
-import { radius, usePalette, type Palette } from "../../src/theme.ts";
+import { usePalette, type Palette } from "../../src/theme.ts";
+
+import { Card, Big, Segments } from "../../src/progress-ui.tsx";
+import { Strength } from "../../src/progress-strength.tsx";
+import { Volume } from "../../src/progress-volume.tsx";
+import { PeriodPicker } from "../../src/progress-period.tsx";
+import { feature } from "@trainio/core/settings";
+import type { Model } from "@trainio/core/model";
+
+const tabs = ["overview", "strength", "volume"] as const;
+const tabName = (tab: (typeof tabs)[number]) => t(`pg.${tab}`);
 
 const mean = (list: readonly number[]) =>
   list.length ? list.reduce((a, b) => a + b, 0) / list.length : 0;
 const monthName = (d: Date) => d.toLocaleDateString(language, { month: "long" });
 const monthKey = (d: Date) => isoDate(d).slice(0, 7);
-
-function Card({ title, c, children }: { title: string; c: Palette; children: ReactNode }) {
-  return (
-    <View
-      style={{
-        backgroundColor: c.surface,
-        borderColor: c.border,
-        borderWidth: 1,
-        borderRadius: radius,
-        padding: 14,
-        gap: 8,
-      }}
-    >
-      <Text style={{ color: c.textDim, fontSize: 13, fontWeight: "600" }}>{title}</Text>
-      {children}
-    </View>
-  );
-}
-
-function Big({ value, small, c }: { value: string | number; small: string; c: Palette }) {
-  return (
-    <Text style={{ color: c.text, fontSize: 30, fontWeight: "700" }}>
-      {`${value} `}
-      <Text style={{ color: c.textDim, fontSize: 13, fontWeight: "600" }}>{small}</Text>
-    </Text>
-  );
-}
 
 type Row = [label: string, now: string, before: string, delta: ReactNode];
 
@@ -71,16 +54,74 @@ function Compare({ head, rows, c }: { head: [string, string]; rows: Row[]; c: Pa
   );
 }
 
-/** Fortschritt: the overview, as the web app's first sub-tab. */
 export default function Progress() {
   const c = usePalette();
   const insets = useSafeAreaInsets();
   const model = useModel();
   const minute = useMinute();
-  const { index, settings } = model;
+  const { settings } = model;
   const f = formatter(language, settings.unit);
   const now = new Date(minute);
   const today = dayNumber(isoDate(now));
+  const available = tabs.filter(
+    (tab) => tab === "overview" || feature(model.settingsFields, `f_${tab}`),
+  );
+  const [picked, pick] = useState<(typeof tabs)[number]>("overview");
+  const tab = available.includes(picked) ? picked : "overview";
+  const phases = phasesOf(model.settingsFields);
+  const [choice, choose] = useState("");
+  const period = choice || startPeriod(model.settingsFields, phases);
+  const [custom, setCustom] = useState({ from: dayOfNumber(today - 60), to: dayOfNumber(today) });
+  const range = rangeOf(period, custom, phases, model.index.rows, today);
+  const props = { model, today, range, f, c };
+  return (
+    <ScrollView
+      style={{ flex: 1, backgroundColor: c.bg }}
+      contentContainerStyle={{ gap: 12, padding: 16, paddingTop: insets.top + 16 }}
+    >
+      <Text style={{ color: c.text, fontSize: 28, fontWeight: "700" }}>{t("pg.title")}</Text>
+      <Segments options={available} value={tab} label={tabName} onChange={pick} />
+      {tab === "overview" ? (
+        <Overview {...{ model, now, today, c, f }} />
+      ) : (
+        <>
+          <PeriodPicker
+            {...{ phases, period, custom, today }}
+            onChange={choose}
+            onCustom={(bounds) => {
+              setCustom(bounds);
+              choose("custom");
+            }}
+          />
+          {!model.index.rows.length ? (
+            <Card title={t("pg.emptyTitle")} c={c}>
+              <Text style={{ color: c.textDim }}>{t("pg.emptyText")}</Text>
+            </Card>
+          ) : tab === "strength" ? (
+            <Strength {...props} />
+          ) : (
+            <Volume {...props} />
+          )}
+        </>
+      )}
+    </ScrollView>
+  );
+}
+
+function Overview({
+  model,
+  c,
+  now,
+  today,
+  f,
+}: {
+  model: Model;
+  c: Palette;
+  now: Date;
+  today: number;
+  f: Format;
+}) {
+  const { index, settings } = model;
   const run = streak(index.rows, today, settings.weekStart);
   const week = weekStartOf(today, settings.weekStart);
   const end = index.rows.some((r) => r.day === today) ? today : today - 1;
@@ -139,11 +180,7 @@ export default function Progress() {
   const monthDays = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
   const expected = avg6 * (Math.max(0, end - ms + 1) / monthDays);
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: c.bg }}
-      contentContainerStyle={{ gap: 12, padding: 16, paddingTop: insets.top + 16 }}
-    >
-      <Text style={{ color: c.text, fontSize: 28, fontWeight: "700" }}>{t("pg.title")}</Text>
+    <>
       {index.rows.length ? (
         <>
           <Card title={t("pg.streak")} c={c}>
@@ -228,6 +265,6 @@ export default function Progress() {
           <Text style={{ color: c.textDim }}>{t("pg.emptyText")}</Text>
         </Card>
       )}
-    </ScrollView>
+    </>
   );
 }

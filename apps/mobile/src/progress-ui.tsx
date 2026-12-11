@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Modal, FlatList, Pressable, Text, View } from "react-native";
+import { Alert, Modal, FlatList, Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Model } from "@trainio/core/model";
 import type { Format } from "@trainio/core/format";
@@ -12,7 +12,17 @@ export type ProgressProps = { model: Model; f: Format; today: number; range: Ran
 export const scopes = ["total", "exercise", "muscle"] as const;
 export type Scope = (typeof scopes)[number];
 export const scopeLabel = (scope: Scope) => t(`st.scope.${scope}`);
-export function Card({ title, c, children }: { title: string; c: Palette; children: ReactNode }) {
+export function Card({
+  title,
+  info,
+  c,
+  children,
+}: {
+  title: string;
+  info?: string;
+  c: Palette;
+  children: ReactNode;
+}) {
   return (
     <View
       style={{
@@ -24,7 +34,20 @@ export function Card({ title, c, children }: { title: string; c: Palette; childr
         gap: 8,
       }}
     >
-      <Text style={{ color: c.textDim, fontSize: 13, fontWeight: "600" }}>{title}</Text>
+      {info ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => Alert.alert(title, info, [{ text: t("dialog.close") }])}
+          style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 32 }}
+        >
+          <Text style={{ color: c.textDim, fontSize: 13, fontWeight: "600", flex: 1 }}>
+            {title}
+          </Text>
+          <Icon name="info" size={18} color={c.textDim} />
+        </Pressable>
+      ) : (
+        <Text style={{ color: c.textDim, fontSize: 13, fontWeight: "600" }}>{title}</Text>
+      )}
       {children}
     </View>
   );

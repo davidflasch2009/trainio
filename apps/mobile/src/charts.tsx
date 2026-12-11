@@ -5,7 +5,13 @@ import { language, t } from "./i18n.ts";
 import { usePalette } from "./theme.ts";
 
 type Point = { x: number; y: number };
-type Series = { label: string; points: readonly Point[]; dots?: boolean; dashed?: boolean };
+type Series = {
+  label: string;
+  points: readonly Point[];
+  dots?: boolean;
+  rightAxis?: boolean;
+  dashed?: boolean;
+};
 type Bars = { label: string; values: readonly number[] };
 type Guide = { value: number; label?: string };
 const number = new Intl.NumberFormat(language, { maximumFractionDigits: 2 });
@@ -56,12 +62,19 @@ function PlotChart({
     xmax = -Infinity,
     ymin = bars ? 0 : Infinity,
     ymax = bars ? 0 : -Infinity;
+  let secondMin = Infinity,
+    secondMax = -Infinity;
   for (const line of lines)
     for (const p of line.points) {
       xmin = Math.min(xmin, p.x);
       xmax = Math.max(xmax, p.x);
-      ymin = Math.min(ymin, p.y);
-      ymax = Math.max(ymax, p.y);
+      if (line.rightAxis) {
+        secondMin = Math.min(secondMin, p.y);
+        secondMax = Math.max(secondMax, p.y);
+      } else {
+        ymin = Math.min(ymin, p.y);
+        ymax = Math.max(ymax, p.y);
+      }
     }
   for (let i = 0; i < n; i++) {
     let up = 0,
@@ -85,10 +98,17 @@ function PlotChart({
     if (!bars) ymin -= 0.5;
     ymax += bars ? 1 : 0.5;
   }
+  if (secondMin === secondMax) {
+    secondMin -= 0.5;
+    secondMax += 0.5;
+  }
   const space = Math.max(1, width - left - right);
   const x = (value: number) =>
     left + (xmax === xmin ? 0.5 : (value - xmin) / (xmax - xmin)) * space;
-  const y = (value: number) => bottom - ((value - ymin) / (ymax - ymin)) * (bottom - top);
+  const y = (value: number, second = false) =>
+    bottom -
+    (second ? (value - secondMin) / (secondMax - secondMin) : (value - ymin) / (ymax - ymin)) *
+      (bottom - top);
   const slot = space / Math.max(1, n);
   const color = (i: number) => c.series[i % c.series.length] ?? c.accent;
   const datasets = series ?? data;
@@ -135,6 +155,11 @@ function PlotChart({
                 >
                   {axisNumber.format(value)}
                 </Label>
+                {Number.isFinite(secondMin) && (
+                  <Label x={width - right + 3} y={y(value) + 3} fontSize={10} fill={color(1)}>
+                    {axisNumber.format(secondMin + f * (secondMax - secondMin))}
+                  </Label>
+                )}
               </Fragment>
             );
           })}
@@ -209,10 +234,10 @@ function PlotChart({
               />
             ))}
           {lines.map((s, i) => (
-            <Fragment key={s.label}>
+            <Fragment key={color(i)}>
               {!s.dots && (
                 <Polyline
-                  points={s.points.map((p) => `${x(p.x)},${y(p.y)}`).join(" ")}
+                  points={s.points.map((p) => `${x(p.x)},${y(p.y, s.rightAxis)}`).join(" ")}
                   fill="none"
                   stroke={color(i)}
                   strokeWidth={2}
@@ -221,7 +246,7 @@ function PlotChart({
               )}
               {(s.dots || s.points.length === 1) && (
                 <Path
-                  d={s.points.map((p) => `M${x(p.x)} ${y(p.y)}h0.01`).join(" ")}
+                  d={s.points.map((p) => `M${x(p.x)} ${y(p.y, s.rightAxis)}h0.01`).join(" ")}
                   stroke={color(i)}
                   strokeWidth={6}
                   strokeLinecap="round"
@@ -246,7 +271,7 @@ function PlotChart({
           {Boolean(unit) && <Text style={{ color: c.textDim, fontSize: 12 }}>{unit}</Text>}
           {legend &&
             datasets.map((s, i) => (
-              <Text key={s.label} style={{ color: c.textDim, fontSize: 12 }}>
+              <Text key={color(i)} style={{ color: c.textDim, fontSize: 12 }}>
                 <Text style={{ color: color(i) }}>● </Text>
                 {s.label}
               </Text>
