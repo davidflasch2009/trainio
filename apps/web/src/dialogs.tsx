@@ -292,47 +292,100 @@ const springBack = CSS.supports("transition-timing-function", "linear(0, 1)")
   ? "linear(0, 0.0233 2.8%, 0.083 5.6%, 0.1661 8.3%, 0.2621 11.1%, 0.3631 13.9%, 0.4632 16.7%, 0.5583 19.4%, 0.6456 22.2%, 0.7235 25%, 0.7912 27.8%, 0.8487 30.6%, 0.8964 33.3%, 0.9349 36.1%, 0.9653 38.9%, 0.9885 41.7%, 1.0055 44.4%, 1.0174 47.2%, 1.0252 50%, 1.0296 52.8%, 1.0314 55.6%, 1.0313 58.3%, 1.0299 61.1%, 1.0275 63.9%, 1.0246 66.7%, 1.0215 69.4%, 1.0183 72.2%, 1.0152 75%, 1.0123 77.8%, 1.0098 80.6%, 1.0075 83.3%, 1.0055 86.1%, 1.0039 88.9%, 1.0025 91.7%, 1.0015 94.4%, 1.0007 97.2%, 1)"
   : "cubic-bezier(.32, .72, 0, 1)";
 
+function Confirm({
+  dialog,
+  title,
+  text,
+  okLabel,
+  cancelLabel,
+  danger,
+  requireText,
+}: {
+  dialog: Dialog<boolean>;
+  title: string;
+  text: string;
+  okLabel: string;
+  cancelLabel: string;
+  danger: boolean;
+  requireText: string;
+}) {
+  const [typed, setTyped] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!requireText) return undefined;
+    const timer = setTimeout(() => input.current?.focus(), 300);
+    return () => clearTimeout(timer);
+  }, [requireText]);
+  const tall = okLabel.length + cancelLabel.length > 22;
+  const buttons = (
+    <>
+      <button className="btn btn-secondary" data-x="cancel" onClick={() => dialog.close(false)}>
+        {cancelLabel}
+      </button>
+      <button
+        className={`btn ${danger ? "btn-danger" : "btn-primary"}`}
+        data-x="ok"
+        disabled={Boolean(requireText) && typed.trim().toUpperCase() !== requireText}
+        onClick={() => dialog.close(true)}
+      >
+        {okLabel}
+      </button>
+    </>
+  );
+  return (
+    <Modal
+      dialog={dialog.id}
+      title={title}
+      size="sm"
+      cls="alert"
+      foot={tall ? <div className="alert-stack">{buttons}</div> : buttons}
+    >
+      {text ? <p className="dim">{text}</p> : null}
+      {requireText ? (
+        <div className="field mt-16">
+          <span>{t("dialog.typeToConfirm", { text: requireText })}</span>
+          <input
+            ref={input}
+            className="input"
+            id="cfmInput"
+            autoComplete="off"
+            autoCapitalize="characters"
+            value={typed}
+            onChange={(event) => setTyped(event.target.value)}
+          />
+        </div>
+      ) : null}
+    </Modal>
+  );
+}
+
+/** Asks before something happens; `requireText` must be typed before OK unlocks. */
 export const confirmDialog = ({
   title,
   text = "",
   okLabel = t("dialog.ok"),
   cancelLabel = t("dialog.cancel"),
   danger = false,
+  requireText = "",
 }: {
   title: string;
   text?: string;
   okLabel?: string;
   cancelLabel?: string;
   danger?: boolean;
+  requireText?: string;
 }) =>
-  openDialog<boolean>(({ id, close }) => {
-    const tall = okLabel.length + cancelLabel.length > 22;
-    const buttons = (
-      <>
-        <button className="btn btn-secondary" data-x="cancel" onClick={() => close(false)}>
-          {cancelLabel}
-        </button>
-        <button
-          className={`btn ${danger ? "btn-danger" : "btn-primary"}`}
-          data-x="ok"
-          onClick={() => close(true)}
-        >
-          {okLabel}
-        </button>
-      </>
-    );
-    return (
-      <Modal
-        dialog={id}
-        title={title}
-        size="sm"
-        cls="alert"
-        foot={tall ? <div className="alert-stack">{buttons}</div> : buttons}
-      >
-        {text ? <p className="dim">{text}</p> : null}
-      </Modal>
-    );
-  }).then((v) => v === true);
+  openDialog<boolean>((dialog) => (
+    <Confirm
+      dialog={dialog}
+      title={title}
+      text={text}
+      okLabel={okLabel}
+      cancelLabel={cancelLabel}
+      danger={danger}
+      requireText={requireText}
+    />
+  )).then((v) => v === true);
 
 function Prompt({
   dialog,
