@@ -27,6 +27,7 @@ import {
   t,
 } from "./ui.tsx";
 import { loadWorkout, startCardio, startWorkout } from "./workout-actions.tsx";
+import { openArrowImport } from "./imports.tsx";
 
 const weekdays = [
   "weekday.0",
@@ -780,7 +781,11 @@ export function Start({
             <div className="card">
               <EmptyState icon="dumbbell" title={t("start.emptyTitle")} text={t("start.emptyText")}>
                 {feature(settingsFields, "f_arrow") ? (
-                  <button className="btn btn-secondary" data-act="openArrow">
+                  <button
+                    className="btn btn-secondary"
+                    data-act="openArrow"
+                    onClick={openArrowImport}
+                  >
                     <Icon name="upload" />
                     {` ${t("start.arrow")}`}
                   </button>

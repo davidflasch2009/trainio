@@ -7,12 +7,12 @@ import {
   workoutsCsv,
 } from "@trainio/core/backup";
 import { isoDate } from "@trainio/core/dates";
-import { keyOf } from "@trainio/core/docs";
 import { seedDocs } from "@trainio/core/legacy";
 import { modelOf } from "@trainio/core/model";
-import { recomputeRecords } from "@trainio/core/records";
+import { lastImport } from "@trainio/core/imports";
 import { actionMenu, confirmDialog } from "./dialogs.tsx";
 import { Icon } from "./icons.tsx";
+import { apply, openArrowImport, openWeightImport, undoImport } from "./imports.tsx";
 import { saveSettings, store, uiState, workoutDraft } from "./store.ts";
 import { toast } from "./toast.tsx";
 import { feature } from "@trainio/core/settings";
@@ -29,21 +29,6 @@ function download(name: string, text: string, type: string) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
-}
-
-/** Records follow the workouts that are there now, e.g. after a restore. */
-function refreshRecords() {
-  const model = modelOf(store.docs());
-  const { puts, removes } = recomputeRecords(
-    model.index,
-    model.records.keys(),
-    (id) => model.exerciseById.get(id)?.name ?? "",
-    Date.now(),
-  );
-  return Promise.all([
-    ...puts.map((r) => store.put(r.fields, keyOf("prs", r.id))),
-    ...removes.map((id) => store.remove({ id: keyOf("prs", id) })),
-  ]);
 }
 
 function exportCsv() {
@@ -104,11 +89,7 @@ async function restore() {
   if (!ok) return;
   const { puts, removes } = restoreOf(store.docs(), parsed, mode === "replace");
   toast(t("data.restoring"), "info", { cat: "always" });
-  await Promise.all([
-    ...removes.map((id) => store.remove({ id })),
-    ...puts.map((d) => store.put(d.fields, d.key)),
-  ]);
-  await refreshRecords();
+  await apply(puts, removes);
   toast(t("data.restored"), "success");
 }
 
@@ -138,12 +119,20 @@ async function deleteAll() {
   toast(t("data.deleted"), "success");
 }
 
-/** PDF export (#111) and the imports (#112) come later; until then their rows say so. */
+/** PDF export (#111) comes later; until then its row says so. */
 const later = () => toast(t("data.later"), "info", { cat: "always" });
 
 /** The page "Daten" of the More tab: imports, exports, backup and restore, delete all. */
 export function dataPage(model: Model) {
   const arrow = feature(model.settingsFields, "f_arrow");
+  const last = lastImport(store.docs());
+  const when = last
+    ? new Date(last.importedAt).toLocaleDateString(language, {
+        day: "2-digit",
+        month: "2-digit",
+        year: "2-digit",
+      })
+    : "";
   const sections: Section[] = [
     {
       head: t("data.import"),
@@ -156,7 +145,7 @@ export function dataPage(model: Model) {
                   act="openArrow"
                   ic="upload"
                   title={t("data.arrow")}
-                  onClick={later}
+                  onClick={openArrowImport}
                 />,
                 t("data.arrow"),
                 t("data.arrowSub"),
@@ -165,20 +154,74 @@ export function dataPage(model: Model) {
               ),
             ]
           : []),
+        ...(last
+          ? [
+              mRow(
+                <NavRow
+                  key="undo"
+                  act="undoImport"
+                  ic="undo"
+                  title={t("imp.undo")}
+                  sub={when}
+                  onClick={() => void undoImport()}
+                />,
+                t("imp.undo"),
+                "",
+                "import",
+                "search",
+              ),
+            ]
+          : []),
         mRow(
-          <NavRow key="bw" act="bwImport" ic="scale" title={t("data.weight")} onClick={later} />,
+          <NavRow
+            key="bw"
+            act="bwImport"
+            ic="scale"
+            title={t("data.weight")}
+            onClick={openWeightImport}
+          />,
           t("data.weight"),
           t("data.weightSub"),
           "körpergewicht waage import",
         ),
       ],
-      ...(arrow
+      ...(arrow || last
         ? {
             pre: (
-              <button className="btn btn-arrow" data-act="openArrow" onClick={later}>
-                <Icon name="upload" />
-                {` ${t("data.arrow")}`}
-              </button>
+              <>
+                {arrow ? (
+                  <button className="btn btn-arrow" data-act="openArrow" onClick={openArrowImport}>
+                    <Icon name="upload" />
+                    {` ${t("data.arrow")}`}
+                  </button>
+                ) : null}
+                {last ? (
+                  <button
+                    className="btn btn-secondary btn-block mt-8"
+                    data-act="undoImport"
+                    style={{
+                      flexWrap: "wrap",
+                      whiteSpace: "normal",
+                      paddingTop: 8,
+                      paddingBottom: 8,
+                      rowGap: 2,
+                    }}
+                    onClick={() => void undoImport()}
+                  >
+                    <Icon name="undo" />
+                    {` ${t("imp.undo")} `}
+                    <span className="small dim">
+                      {`(${when}, ${
+                        last.weight
+                          ? t("imp.undoWeights", {
+                              count: last.progress.length + last.overwritten.length,
+                            })
+                          : t("imp.undoWorkouts", { count: last.workouts.length })
+                      })`}
+                    </span>
+                  </button>
+                ) : null}
+              </>
             ),
           }
         : {}),
