@@ -240,7 +240,7 @@ export const regionOf = (exercise: Exercise): Region | null => {
   return exercise.category === "Legs" ? "legs" : exercise.category === "Core" ? "core" : null;
 };
 
-const norm = (value: string) => value.trim().toLowerCase().replace(/\s+/g, " ");
+export const norm = (value: string) => value.trim().toLowerCase().replace(/\s+/g, " ");
 const searchKey = (value: string) =>
   norm(value)
     .replace(/[^\p{L}\p{N}]+/gu, " ")
