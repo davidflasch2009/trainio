@@ -10,6 +10,7 @@ import {
   type PhaseType,
   type Range,
 } from "@trainio/core/progress";
+import { rateDefaults } from "@trainio/core/body";
 import { newId } from "@trainio/core/store";
 import { fromUnit, parseNumber, toUnit, type Unit } from "@trainio/core/units";
 import { useState } from "react";
@@ -188,19 +189,14 @@ function CustomRange({
 
 /* ---------- Phases: a weekly weight goal, per phase or in general ---------- */
 
-const rateDefaults: Record<PhaseType, [number, number] | null> = {
-  bulk: [0, 0.2],
-  cut: [-0.5, -0.25],
-  maintain: [-0.2, 0.2],
-  other: null,
-};
-const rateIn = (kg: number | null, unit: Unit) =>
+/** A weekly change in the input's unit: grams for kg, else lb. */
+export const rateIn = (kg: number | null, unit: Unit) =>
   kg === null
     ? ""
     : unit === "kg"
       ? String(Math.round(kg * 1000))
       : String(Math.round(toUnit(kg, unit) * 100) / 100).replace(".", ",");
-const rateOut = (text: string, unit: Unit) => {
+export const rateOut = (text: string, unit: Unit) => {
   const n = parseNumber(text.replaceAll(/[−–]/g, "-"));
   if (n === null) return null;
   return Math.round((unit === "kg" ? n / 1000 : fromUnit(n, unit)) * 1e4) / 1e4;
@@ -220,11 +216,13 @@ function PhaseEditor({
   model,
   old,
   today,
+  keepPeriod,
 }: {
   dialog: Dialog<null>;
   model: Model;
   old: Phase | null;
   today: number;
+  keepPeriod: boolean;
 }) {
   const unit = model.settings.unit;
   const [start] = useState<Phase>(
@@ -291,7 +289,7 @@ function PhaseEditor({
       rateMax: rate ? rate[1] : null,
     };
     void saveSettings({ phases: [...others(), phase] });
-    setPeriod(`ph:${start.id}`);
+    if (!keepPeriod) setPeriod(`ph:${start.id}`);
     toast(old ? t("phase.saved") : t("phase.created", { name }), "success");
     dialog.close();
   };
@@ -423,12 +421,14 @@ function PhaseEditor({
   );
 }
 
-export const editPhase = (model: Model, today: number, id: string | null) =>
+/** Opens the phase editor; from the body tab saving keeps the period shown. */
+export const editPhase = (model: Model, today: number, id: string | null, keepPeriod = false) =>
   openDialog<null>((dialog) => (
     <PhaseEditor
       dialog={dialog}
       model={model}
       today={today}
+      keepPeriod={keepPeriod}
       old={id ? (phasesOf(model.settingsFields).find((p) => p.id === id) ?? null) : null}
     />
   ));
