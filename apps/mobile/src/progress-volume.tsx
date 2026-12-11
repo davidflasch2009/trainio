@@ -8,17 +8,9 @@ import { toUnit, fromUnit } from "@trainio/core/units";
 import { meanDone } from "@trainio/core/volume";
 import { volumeProgress, mean, sum } from "@trainio/core/volume-progress";
 import { LineChart, BarChart, RankedBars } from "./charts.tsx";
-import {
-  Big,
-  Card,
-  Picker,
-  Segments,
-  scopeLabel,
-  scopes,
-  type Scope,
-  type ProgressProps,
-} from "./progress-ui.tsx";
+import { Big, Card, scopeOptions, type Scope, type ProgressProps } from "./progress-ui.tsx";
 import { t } from "./i18n.ts";
+import { Segments, Picker } from "./choices.tsx";
 import { Delta } from "./ui.tsx";
 
 const weekdays = ["wd.1", "wd.2", "wd.3", "wd.4", "wd.5", "wd.6", "wd.0"] as const;
@@ -50,9 +42,8 @@ export function Volume({ model, today, range, f, c }: ProgressProps) {
   const picker = (
     <Picker
       title={t("st.exercise")}
-      options={d.options}
+      options={d.options.map((id) => [id, name(id)] as const)}
       value={d.exId}
-      label={name}
       onChange={setExercise}
     />
   );
@@ -98,14 +89,13 @@ export function Volume({ model, today, range, f, c }: ProgressProps) {
   const trend = trendLine(d.trend);
   return (
     <>
-      <Segments options={scopes} value={scope} onChange={setScope} label={scopeLabel} />
+      <Segments options={scopeOptions} value={scope} onChange={setScope} />
       {scope === "exercise" && picker}
       {scope === "muscle" && (
         <Picker
           title={t("st.muscle")}
-          options={muscleOptions}
+          options={muscleOptions.map((m) => [m, t(`muscle.${m}`)] as const)}
           value={muscle}
-          label={muscleName}
           onChange={setMuscle}
         />
       )}

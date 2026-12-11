@@ -11,17 +11,9 @@ import {
 } from "@trainio/core/strength-progress";
 import { toUnit } from "@trainio/core/units";
 import { BarChart, LineChart, RankedBars, dateLabel } from "./charts.tsx";
-import {
-  Card,
-  Big,
-  Segments,
-  Picker,
-  scopes,
-  scopeLabel,
-  type Scope,
-  type ProgressProps,
-} from "./progress-ui.tsx";
+import { Card, Big, scopeOptions, type Scope, type ProgressProps } from "./progress-ui.tsx";
 import { t } from "./i18n.ts";
+import { Segments, Picker } from "./choices.tsx";
 import { Delta } from "./ui.tsx";
 import { radius } from "./theme.ts";
 
@@ -72,14 +64,13 @@ export function Strength({ model, f, today, range, c }: ProgressProps) {
   );
   const header = (
     <>
-      <Segments options={scopes} value={scope} onChange={setScope} label={scopeLabel} />
+      <Segments options={scopeOptions} value={scope} onChange={setScope} />
       {scope === "exercise" && (
         <>
           <Picker
             title={t("st.exercise")}
-            options={ids}
+            options={ids.map((id) => [id, `${name(id)} (${count(id)}×)`] as const)}
             value={exId}
-            label={(id) => `${name(id)} (${count(id)}×)`}
             onChange={setExercise}
           />
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
@@ -106,9 +97,8 @@ export function Strength({ model, f, today, range, c }: ProgressProps) {
       {scope === "muscle" && muscle && (
         <Picker
           title={t("st.muscle")}
-          options={muscleOptions}
+          options={muscleOptions.map((m) => [m, t(`muscle.${m}`)] as const)}
           value={muscle}
-          label={(m) => t(`muscle.${m}`)}
           onChange={setGroup}
         />
       )}

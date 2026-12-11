@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { dayOfNumber, isDay } from "@trainio/core/dates";
 import { periods, type Phase } from "@trainio/core/progress";
-import { Picker } from "./progress-ui.tsx";
+import { Picker } from "./choices.tsx";
 import { t } from "./i18n.ts";
 import { radius, usePalette } from "./theme.ts";
 
@@ -25,18 +25,24 @@ export function PeriodPicker({
   const c = usePalette();
   const [draft, setDraft] = useState<Dates | null>(null);
   const [invalid, setInvalid] = useState(false);
-  const label = (v: string) => {
-    const preset = periods.find((p) => p === v);
-    if (preset === "custom" && period === "custom") return `${custom.from} – ${custom.to}`;
-    return preset ? t(`period.${preset}`) : (phases.find((p) => `ph:${p.id}` === v)?.name ?? v);
-  };
+  const options = [
+    ...periods.map(
+      (v) =>
+        [
+          v,
+          v === "custom" && period === "custom"
+            ? `${custom.from} – ${custom.to}`
+            : t(`period.${v}`),
+        ] as const,
+    ),
+    ...phases.map((p) => [`ph:${p.id}`, p.name] as const),
+  ];
   return (
     <>
       <Picker
         title={t("pg.period")}
         value={period}
-        label={label}
-        options={[...periods, ...phases.map((p) => `ph:${p.id}`)]}
+        options={options}
         onChange={(v) => {
           setInvalid(false);
           setDraft(v === "custom" ? custom : null);

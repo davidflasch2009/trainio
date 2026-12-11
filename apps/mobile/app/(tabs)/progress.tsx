@@ -2,6 +2,8 @@ import { streak } from "@trainio/core/analytics";
 import { dayNumber, dayOfNumber, isoDate, weekStartOf } from "@trainio/core/dates";
 import { formatter, type Format } from "@trainio/core/format";
 import { statsBetween, phasesOf, startPeriod, rangeOf } from "@trainio/core/progress";
+import { feature } from "@trainio/core/settings";
+import type { Model } from "@trainio/core/model";
 import { useState, type ReactNode } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -10,13 +12,11 @@ import { language, t } from "../../src/i18n.ts";
 import { useModel } from "../../src/store.ts";
 import { Delta } from "../../src/ui.tsx";
 import { usePalette, type Palette } from "../../src/theme.ts";
-
-import { Card, Big, Segments } from "../../src/progress-ui.tsx";
+import { Segments } from "../../src/choices.tsx";
+import { Card, Big } from "../../src/progress-ui.tsx";
 import { Strength } from "../../src/progress-strength.tsx";
 import { Volume } from "../../src/progress-volume.tsx";
 import { PeriodPicker } from "../../src/progress-period.tsx";
-import { feature } from "@trainio/core/settings";
-import type { Model } from "@trainio/core/model";
 
 const tabs = ["overview", "strength", "volume"] as const;
 const tabName = (tab: (typeof tabs)[number]) => t(`pg.${tab}`);
@@ -76,11 +76,16 @@ export default function Progress() {
   const props = { model, today, range, f, c };
   return (
     <ScrollView
+      keyboardShouldPersistTaps="handled"
       style={{ flex: 1, backgroundColor: c.bg }}
       contentContainerStyle={{ gap: 12, padding: 16, paddingTop: insets.top + 16 }}
     >
       <Text style={{ color: c.text, fontSize: 28, fontWeight: "700" }}>{t("pg.title")}</Text>
-      <Segments options={available} value={tab} label={tabName} onChange={pick} />
+      <Segments
+        options={available.map((v) => [v, tabName(v)] as const)}
+        value={tab}
+        onChange={pick}
+      />
       {tab === "overview" ? (
         <Overview {...{ model, now, today, c, f }} />
       ) : (
