@@ -469,6 +469,17 @@ const steps: Step[] = [
       await page.waitForFunction(() => document.querySelectorAll(".modal-wrap").length === 1);
     },
   },
+  ...(["log", "ex"] as const).map((kind) => ({
+    name: `more-pdf-${kind}`,
+    fresh: true as const,
+    go: async (page: Page) => {
+      await openMore("data")(page);
+      await page.locator('[data-act="exportPDF"]').click();
+      await page.locator(`.modal-wrap.open #pdfType [data-t="${kind}"]`).click();
+      await page.locator(`.modal-wrap.open #pdfType .active[data-t="${kind}"]`).waitFor();
+      await settle(page);
+    },
+  })),
   {
     name: "more-search",
     go: async (page) => {

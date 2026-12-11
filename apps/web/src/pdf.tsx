@@ -18,12 +18,12 @@ import type { Workout } from "@trainio/core/workouts";
 import Chart from "chart.js/auto";
 import type { jsPDF } from "jspdf";
 import { useState } from "react";
-import { nf } from "./charts.tsx";
+import { applyDefaults, nf } from "./charts.tsx";
 import { Modal, openDialog, type Dialog } from "./dialogs.tsx";
 import { Icon } from "./icons.tsx";
-import { uiState } from "./store.ts";
+import { uiState, useModel } from "./store.ts";
 import { toast } from "./toast.tsx";
-import { Dropdown, t } from "./ui.tsx";
+import { Dropdown, t, useFormat } from "./ui.tsx";
 import { cardioText } from "./workout-actions.tsx";
 
 /** The PDF fonts know Latin-1 only: typographic marks become their plain twins, the rest goes. */
@@ -406,6 +406,7 @@ function reportChart(spec: Spec, ss: readonly Session[], kind: string, f: Format
   const second = l2 && f2 ? ss.map((s) => ({ x: s.day, y: f2(s) })).filter((p) => p.y > 0) : [];
   const dayLabel = (v: number) =>
     f.day(isoDate(new Date(v * 864e5)), { day: "2-digit", month: "2-digit", year: "2-digit" });
+  applyDefaults(false);
   const chart = new Chart(cv, {
     type: "line",
     data: {
@@ -560,17 +561,9 @@ function exerciseReportPdf(
   d.save(`trainio-${slug(exName)}-${today}.pdf`);
 }
 
-function PdfDialog({
-  dialog,
-  model,
-  f,
-  today,
-}: {
-  dialog: Dialog<null>;
-  model: Model;
-  f: Format;
-  today: string;
-}) {
+function PdfDialog({ dialog, today }: { dialog: Dialog<null>; today: string }) {
+  const model = useModel();
+  const f = useFormat();
   const ids = reportExercises(model);
   const [type, setType] = useState<"log" | "ex">("log");
   const [range, setRange] = useState<PdfRange>("all");
@@ -668,7 +661,5 @@ function PdfDialog({
   );
 }
 
-export const exportPdf = (model: Model, f: Format) =>
-  void openDialog<null>((dialog) => (
-    <PdfDialog dialog={dialog} model={model} f={f} today={isoDate(new Date())} />
-  ));
+export const exportPdf = () =>
+  void openDialog<null>((dialog) => <PdfDialog dialog={dialog} today={isoDate(new Date())} />);

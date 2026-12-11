@@ -13,6 +13,7 @@ import { modelOf } from "@trainio/core/model";
 import { recomputeRecords } from "@trainio/core/records";
 import { actionMenu, confirmDialog } from "./dialogs.tsx";
 import { Icon } from "./icons.tsx";
+import { exportPdf } from "./pdf.tsx";
 import { saveSettings, store, uiState, workoutDraft } from "./store.ts";
 import { toast } from "./toast.tsx";
 import { feature } from "@trainio/core/settings";
@@ -193,7 +194,7 @@ export function dataPage(model: Model) {
           "exportieren tabelle",
         ),
         mRow(
-          <NavRow key="pdf" act="exportPDF" ic="file" title={t("data.pdf")} onClick={later} />,
+          <NavRow key="pdf" act="exportPDF" ic="file" title={t("data.pdf")} onClick={exportPdf} />,
           t("data.pdf"),
           t("data.pdfSub"),
           "exportieren drucken",
