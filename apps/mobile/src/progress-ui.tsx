@@ -5,7 +5,7 @@ import type { Format } from "@trainio/core/format";
 import type { Range } from "@trainio/core/progress";
 import { Icon } from "./icon.tsx";
 import { t } from "./i18n.ts";
-import { radius, type Palette } from "./theme.ts";
+import { type Palette } from "./theme.ts";
 
 export type ProgressProps = { model: Model; f: Format; today: number; range: Range; c: Palette };
 const scopes = ["total", "exercise", "muscle"] as const;
@@ -25,10 +25,7 @@ export function Card({
   return (
     <View
       style={{
-        backgroundColor: c.surface,
-        borderColor: c.border,
-        borderWidth: 1,
-        borderRadius: radius,
+        ...c.card,
         padding: 14,
         gap: 8,
       }}

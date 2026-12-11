@@ -8,7 +8,7 @@ import { useMinute } from "./draft.ts";
 import { t, language } from "./i18n.ts";
 import { Icon } from "./icon.tsx";
 import { useModel } from "./store.ts";
-import { radius, usePalette } from "./theme.ts";
+import { usePalette } from "./theme.ts";
 
 const months = [
   "month.0",
@@ -37,10 +37,7 @@ export function WorkoutRow({ row: r, f }: { row: Row; f: Format }) {
         flexDirection: "row",
         alignItems: "center",
         gap: 12,
-        backgroundColor: c.surface,
-        borderColor: c.border,
-        borderWidth: 1,
-        borderRadius: radius,
+        ...c.card,
         padding: 12,
       }}
     >
@@ -48,7 +45,7 @@ export function WorkoutRow({ row: r, f }: { row: Row; f: Format }) {
         style={{
           width: 48,
           height: 48,
-          borderRadius: radius,
+          borderRadius: c.radius,
           backgroundColor: c.surface2,
           alignItems: "center",
           justifyContent: "center",
@@ -123,7 +120,7 @@ export function History() {
         ) : undefined
       }
       ListEmptyComponent={
-        <View style={{ padding: 16, backgroundColor: c.surface, borderRadius: radius, gap: 6 }}>
+        <View style={{ padding: 16, backgroundColor: c.surface, borderRadius: c.radius, gap: 6 }}>
           <Text style={{ color: c.text, fontWeight: "700" }}>{t("hist.emptyTitle")}</Text>
           <Text style={{ color: c.textDim }}>{t("hist.emptyText")}</Text>
         </View>

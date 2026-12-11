@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Modal, Pressable, FlatList, Text, View } from "react-native";
 import { t } from "./i18n.ts";
-import { radius, usePalette } from "./theme.ts";
+import { usePalette } from "./theme.ts";
 
 type Selection<T extends string | number> = {
   value: string | number;
@@ -15,7 +15,7 @@ export function Segments<T extends string | number>({ value, options, onChange }
       style={{
         flexDirection: "row",
         backgroundColor: c.surface2,
-        borderRadius: radius,
+        borderRadius: c.radius,
         padding: 3,
       }}
     >
@@ -34,7 +34,7 @@ export function Segments<T extends string | number>({ value, options, onChange }
               justifyContent: "center",
               paddingVertical: 7,
               paddingHorizontal: 8,
-              borderRadius: radius - 2,
+              borderRadius: c.radius - 2,
               backgroundColor: on ? c.surface : "transparent",
             }}
           >
@@ -73,7 +73,7 @@ export function Picker<T extends string | number>({
         onPress={() => setOpen(true)}
         style={{
           backgroundColor: c.surface2,
-          borderRadius: radius,
+          borderRadius: c.radius,
           paddingHorizontal: 12,
           paddingVertical: 8,
           ...(title

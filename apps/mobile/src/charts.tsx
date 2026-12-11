@@ -337,7 +337,7 @@ export function RankedBars({
             <Rect
               width={`${(100 * Math.abs(p.value)) / limit}%`}
               height={5}
-              fill={p.value < 0 ? c.textFaint : c.series[0]}
+              fill={p.value < 0 ? c.textFaint : (c.series[0] ?? c.accent)}
             />
           </Svg>
         </View>

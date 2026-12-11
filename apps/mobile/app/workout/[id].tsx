@@ -10,7 +10,7 @@ import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { language, t } from "../../src/i18n.ts";
 import { store, useModel } from "../../src/store.ts";
-import { radius, usePalette } from "../../src/theme.ts";
+import { usePalette } from "../../src/theme.ts";
 
 function Entry({
   entry,
@@ -29,7 +29,7 @@ function Entry({
     <View
       style={{
         backgroundColor: c.surface,
-        borderRadius: radius,
+        borderRadius: c.radius,
         padding: 14,
         gap: 8,
         borderColor: c.border,
@@ -139,7 +139,7 @@ export default function WorkoutDetail() {
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 16 + insets.bottom, gap: 12 }}>
       <Stack.Screen options={{ headerShown: true, title: name }} />
       <Text style={{ color: c.text, fontWeight: "700", fontSize: 18 }}>{date}</Text>
-      <View style={{ backgroundColor: c.surface2, padding: 14, borderRadius: radius, gap: 4 }}>
+      <View style={{ backgroundColor: c.surface2, padding: 14, borderRadius: c.radius, gap: 4 }}>
         <Text style={{ color: c.text }}>
           {t("sum.duration")} · {f.duration(workout.durationSec)}
         </Text>

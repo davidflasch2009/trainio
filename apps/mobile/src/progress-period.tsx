@@ -4,7 +4,7 @@ import { dayOfNumber, isDay } from "@trainio/core/dates";
 import { periods, type Phase } from "@trainio/core/progress";
 import { Picker } from "./choices.tsx";
 import { t } from "./i18n.ts";
-import { radius, usePalette } from "./theme.ts";
+import { usePalette } from "./theme.ts";
 
 type Dates = { from: string; to: string };
 export function PeriodPicker({
@@ -50,7 +50,7 @@ export function PeriodPicker({
         }}
       />
       {draft && (
-        <View style={{ backgroundColor: c.surface, padding: 12, borderRadius: radius, gap: 8 }}>
+        <View style={{ backgroundColor: c.surface, padding: 12, borderRadius: c.radius, gap: 8 }}>
           {(["from", "to"] as const).map((key) => (
             <View key={key} style={{ gap: 3 }}>
               <Text style={{ color: c.textDim }}>{t(`period.${key}`)}</Text>
@@ -66,7 +66,7 @@ export function PeriodPicker({
                   color: c.text,
                   borderColor: c.borderStrong,
                   borderWidth: 1,
-                  borderRadius: radius,
+                  borderRadius: c.radius,
                 }}
               />
             </View>
@@ -82,7 +82,7 @@ export function PeriodPicker({
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              style={{ padding: 12, backgroundColor: c.accent, borderRadius: radius }}
+              style={{ padding: 12, backgroundColor: c.btnBg, borderRadius: c.radius }}
               onPress={() => {
                 if (
                   !isDay(draft.from) ||
@@ -97,7 +97,7 @@ export function PeriodPicker({
                 setDraft(null);
               }}
             >
-              <Text style={{ color: c.accentInk }}>{t("period.apply")}</Text>
+              <Text style={{ color: c.btnFg }}>{t("period.apply")}</Text>
             </Pressable>
           </View>
         </View>

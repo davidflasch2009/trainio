@@ -15,7 +15,6 @@ import { Card, Big, scopeOptions, type Scope, type ProgressProps } from "./progr
 import { t } from "./i18n.ts";
 import { Segments, Picker } from "./choices.tsx";
 import { Delta } from "./ui.tsx";
-import { radius } from "./theme.ts";
 
 const chipNames = ["ms.bench3", "ms.squat3", "ms.deadlift3"] as const;
 export function Strength({ model, f, today, range, c }: ProgressProps) {
@@ -83,7 +82,7 @@ export function Strength({ model, f, today, range, c }: ProgressProps) {
                 style={{
                   backgroundColor: id === exId ? c.accent : c.surface2,
                   padding: 10,
-                  borderRadius: radius,
+                  borderRadius: c.radius,
                 }}
               >
                 <Text style={{ color: id === exId ? c.accentInk : c.text }}>

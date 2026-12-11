@@ -13,7 +13,7 @@ import { useDraft, useMinute, workoutDraft } from "../../src/draft.ts";
 import { language, t } from "../../src/i18n.ts";
 import { Icon } from "../../src/icon.tsx";
 import { useModel } from "../../src/store.ts";
-import { radius, usePalette, type Palette } from "../../src/theme.ts";
+import { usePalette, type Palette } from "../../src/theme.ts";
 import { Delta } from "../../src/ui.tsx";
 import { startWorkout } from "../../src/workouts.tsx";
 
@@ -55,10 +55,7 @@ function Tile({
       style={{
         flexBasis: "47%",
         flexGrow: 1,
-        backgroundColor: c.surface,
-        borderColor: c.border,
-        borderWidth: 1,
-        borderRadius: radius,
+        ...c.card,
         padding: 14,
         gap: 6,
       }}
@@ -108,7 +105,7 @@ export default function Start() {
             backgroundColor: c.surface,
             borderColor: c.accent,
             borderWidth: 1,
-            borderRadius: radius,
+            borderRadius: c.radius,
             padding: 14,
             gap: 6,
           }}
@@ -167,13 +164,13 @@ export default function Start() {
           alignItems: "center",
           justifyContent: "center",
           gap: 8,
-          backgroundColor: c.accent,
-          borderRadius: radius,
+          backgroundColor: c.btnBg,
+          borderRadius: c.radius,
           paddingVertical: 15,
         }}
       >
-        <Icon name="play" size={18} color={c.accentInk} />
-        <Text style={{ color: c.accentInk, fontWeight: "700", fontSize: 16 }}>
+        <Icon name="play" size={18} color={c.btnFg} />
+        <Text style={{ color: c.btnFg, fontWeight: "700", fontSize: 16 }}>
           {draft ? t("start.continue") : t("start.workout")}
         </Text>
       </Pressable>
@@ -183,7 +180,7 @@ export default function Start() {
       {recent.length ? (
         recent.map((r) => <WorkoutRow key={r.id} row={r} f={f} />)
       ) : (
-        <View style={{ backgroundColor: c.surface, borderRadius: radius, padding: 20 }}>
+        <View style={{ backgroundColor: c.surface, borderRadius: c.radius, padding: 20 }}>
           <Text style={{ color: c.text, fontWeight: "700", fontSize: 16 }}>
             {t("start.emptyTitle")}
           </Text>
