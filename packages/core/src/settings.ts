@@ -114,7 +114,15 @@ export const settingsOf = (fields: JsonObject | undefined) => {
 };
 
 /** Flags legacy starts with off; every other flag is on until switched off. */
-const offByDefault = new Set(["f_bodyFat", "f_measures", "f_photos", "toast_confirm"]);
+const offByDefault = new Set([
+  "f_bodyFat",
+  "f_measures",
+  "f_photos",
+  "toast_confirm",
+  "prefillText",
+  "simpleRPE",
+  "contrast",
+]);
 export const feature = (fields: JsonObject, key: string) => {
   const v = fields[key];
   return typeof v === "boolean" ? v : !offByDefault.has(key);
