@@ -138,7 +138,7 @@ async function deleteAll() {
   toast(t("data.deleted"), "success");
 }
 
-/** Ported later in #105; until then the rows say so. */
+/** PDF export (#111) and the imports (#112) come later; until then their rows say so. */
 const later = () => toast(t("data.later"), "info", { cat: "always" });
 
 /** The page "Daten" of the More tab: imports, exports, backup and restore, delete all. */
