@@ -58,9 +58,13 @@ test("the colour scheme follows the setting, the system or the time of day", () 
   expect(schemeOf("time", false, 19)).toBe("dark");
 });
 
-test("features are on unless switched off", () => {
+test("flags are on unless switched off, except those legacy starts with off", () => {
   expect(feature({}, "f_score")).toBe(true);
   expect(feature({ f_score: false }, "f_score")).toBe(false);
+  expect(
+    ["f_bodyFat", "f_measures", "f_photos", "toast_confirm"].map((k) => feature({}, k)),
+  ).toEqual([false, false, false, false]);
+  expect(feature({ f_photos: true }, "f_photos")).toBe(true);
 });
 
 test("look attributes leave defaults out", () => {

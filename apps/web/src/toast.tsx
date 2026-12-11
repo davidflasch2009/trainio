@@ -1,4 +1,5 @@
 import { modelOf } from "@trainio/core/model";
+import { feature } from "@trainio/core/settings";
 import { snapshot } from "@trainio/core/undo";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
@@ -33,7 +34,7 @@ export function toast(text: string, kind: Kind = "info", options: Options = {}) 
   const settings = modelOf(store.docs()).settingsFields;
   if (settings.toastsEnabled === false) return;
   const cat = categoryOf(kind, options);
-  if (cat !== "always" && settings[`toast_${cat}`] === false) return;
+  if (cat !== "always" && !feature(settings, `toast_${cat}`)) return;
   publish([...items, { id: nextId++, text, kind, options }].slice(-3));
 }
 
