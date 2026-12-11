@@ -568,6 +568,7 @@ export const fixLines = (
   return lines.length ? { axis: "x", lines } : undefined;
 };
 
+const pad = (a: string, b: string) => Number.parseFloat(a) + Number.parseFloat(b);
 let lastScroll = 0;
 document.addEventListener("scroll", () => (lastScroll = performance.now()), {
   capture: true,
@@ -598,6 +599,16 @@ export function ChartBox<T extends ChartType, D extends unknown[]>({
     setEmpty(!config);
     if (!config) return () => {};
     const chart = new Chart(cv, config);
+    // Chart.js measures its box with getBoundingClientRect, which a sheet still scaling in
+    // shrinks; then the layout size is the real one.
+    const box = cv.parentElement;
+    if (box && Math.abs(box.getBoundingClientRect().width - box.offsetWidth) > 0.5) {
+      const style = getComputedStyle(box);
+      chart.resize(
+        box.clientWidth - pad(style.paddingLeft, style.paddingRight),
+        box.clientHeight - pad(style.paddingTop, style.paddingBottom),
+      );
+    }
     const dpr = devicePixelRatio || 1;
     if (cv.clientWidth && Math.abs(cv.width - cv.clientWidth * dpr) > 2) chart.resize();
     // Chart.js measures with getBoundingClientRect, so a chart drawn while its sheet is still
