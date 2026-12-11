@@ -615,10 +615,11 @@ export function ChartBox<T extends ChartType, D extends unknown[]>({
     const dpr = devicePixelRatio || 1;
     if (cv.clientWidth && Math.abs(cv.width - cv.clientWidth * dpr) > 2) chart.resize();
     // Chart.js measures with getBoundingClientRect, so a chart drawn while its sheet is still
-    // scaling in comes out too small; measure again once the sheet has settled.
-    const sheet = cv.closest(".modal");
-    const settle = (event: Event) => {
-      if (event.target === sheet) chart.resize();
+    // scaling in comes out too small; measure again once the sheet has stopped scaling (on
+    // desktop its opacity settles first).
+    const sheet = cv.closest<HTMLElement>(".modal");
+    const settle = (event: TransitionEvent) => {
+      if (event.target === sheet && event.propertyName === "transform") chart.resize();
     };
     sheet?.addEventListener("transitionend", settle);
     return () => {
