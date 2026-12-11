@@ -1,62 +1,22 @@
-import { dayNumber, dayOfNumber, isoDate } from "@trainio/core/dates";
+import { dayNumber, isoDate } from "@trainio/core/dates";
 import { exerciseChartOptions, exerciseSeries, exerciseTiles } from "@trainio/core/exercise-detail";
-import { formatter, type Format } from "@trainio/core/format";
+import { formatter } from "@trainio/core/format";
 import { categoryLabel, equipmentLabel, muscleLabel } from "@trainio/core/i18n";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, { Circle, Line, Polyline } from "react-native-svg";
 import { useMinute } from "../../src/draft.ts";
 import { language, t } from "../../src/i18n.ts";
 import { useModel } from "../../src/store.ts";
 import { radius, usePalette } from "../../src/theme.ts";
-import { Segments } from "../../src/ui.tsx";
+import { LineChart } from "../../src/charts.tsx";
+import { Segments } from "../../src/choices.tsx";
 
-function Chart({ series, f }: { series: ReturnType<typeof exerciseSeries>; f: Format }) {
+function Chart({ series }: { series: ReturnType<typeof exerciseSeries> }) {
   const c = usePalette();
-  const first = series?.data[0],
-    last = series?.data.at(-1);
-  if (!series || !first || !last)
-    return <Text style={{ color: c.textDim, padding: 16 }}>{t("chart.noData")}</Text>;
-  const max = series.data.reduce((highest, p) => Math.max(highest, p.y), 0);
-  const points = series.data.map((p) => ({
-    x: last.x === first.x ? 150 : 4 + (292 * (p.x - first.x)) / (last.x - first.x),
-    y: 116 - (112 * p.y) / max,
-  }));
-  const date = (day: number) =>
-    f.day(dayOfNumber(day), { day: "numeric", month: "short", year: "2-digit" });
-  return (
-    <View
-      accessible
-      accessibilityLabel={`${series.label}. ${series.data.map((p) => `${date(p.x)}: ${series.show(p.y)}`).join(". ")}`}
-    >
-      <Text style={{ color: c.textDim }}>{series.show(max)}</Text>
-      <Svg width="100%" height={120} viewBox="0 0 300 120" preserveAspectRatio="none">
-        <Line x1="0" x2="300" y1="116" y2="116" stroke={c.border} />
-        <Polyline
-          points={points.map((p) => `${p.x},${p.y}`).join(" ")}
-          stroke={c.accent}
-          strokeWidth={2}
-          fill="none"
-        />
-        {points.map((p, i) => (
-          // Sessions can fall on the same day.
-          // oxlint-disable-next-line react/no-array-index-key
-          <Circle key={i} cx={p.x} cy={p.y} r={3} fill={c.accent} />
-        ))}
-      </Svg>
-      <View
-        style={{
-          flexDirection: "row",
-          justifyContent: first.x === last.x ? "center" : "space-between",
-        }}
-      >
-        <Text style={{ color: c.textDim }}>{date(first.x)}</Text>
-        {first.x !== last.x && <Text style={{ color: c.textDim }}>{date(last.x)}</Text>}
-      </View>
-    </View>
-  );
+  if (!series) return <Text style={{ color: c.textDim, padding: 16 }}>{t("chart.noData")}</Text>;
+  return <LineChart series={[{ label: series.label, points: series.data, dots: true }]} />;
 }
 
 export default function ExerciseDetail() {
@@ -119,9 +79,9 @@ export default function ExerciseDetail() {
           </View>
           <View style={card}>
             {options.length > 1 && (
-              <Segments value={key} options={options} onSelect={setSelected} />
+              <Segments value={key} options={options} onChange={setSelected} />
             )}
-            <Chart f={f} series={exerciseSeries(model, exercise, key, f, t)} />
+            <Chart series={exerciseSeries(model, exercise, key, f, t)} />
           </View>
         </>
       ) : (

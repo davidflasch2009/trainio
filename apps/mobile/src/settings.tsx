@@ -1,8 +1,8 @@
-import { Segments } from "./ui.tsx";
 import { feature, settingValue } from "@trainio/core/settings";
 import { parseNumber } from "@trainio/core/units";
-import { useState, type ReactNode } from "react";
-import { Modal, Pressable, ScrollView, Switch, Text, TextInput, View } from "react-native";
+import type { ReactNode } from "react";
+import { Switch, Text, TextInput, View } from "react-native";
+import { Picker, Segments } from "./choices.tsx";
 import { saveSettings, useModel } from "./store.ts";
 import { radius, usePalette } from "./theme.ts";
 
@@ -79,77 +79,14 @@ export function Row({
   );
 }
 
-/** A segmented control saving `k`. */
 export function Seg({ k, opts }: { k: string; opts: Options }) {
-  const cur = useSetting(k);
-  return (
-    <Segments
-      options={opts}
-      value={opts.find(([v]) => String(v) === cur)?.[0]}
-      onSelect={(v) => void saveSettings({ [k]: v })}
-    />
-  );
+  const value = useSetting(k);
+  return <Segments value={value} options={opts} onChange={(v) => void saveSettings({ [k]: v })} />;
 }
 
-/** A choice from a list, picked in a sheet. */
 export function Choice({ k, opts }: { k: string; opts: Options }) {
-  const c = usePalette();
-  const cur = useSetting(k);
-  const [open, setOpen] = useState(false);
-  const label = opts.find(([v]) => String(v) === cur)?.[1] ?? cur;
-  return (
-    <>
-      <Pressable
-        onPress={() => setOpen(true)}
-        style={{
-          backgroundColor: c.surface2,
-          borderRadius: radius,
-          paddingHorizontal: 12,
-          paddingVertical: 8,
-          maxWidth: 170,
-        }}
-      >
-        <Text numberOfLines={1} style={{ color: c.text, fontWeight: "600" }}>{`${label}  ▾`}</Text>
-      </Pressable>
-      <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
-        <Pressable
-          style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.45)" }}
-          onPress={() => setOpen(false)}
-        />
-        <View
-          style={{
-            backgroundColor: c.surface,
-            maxHeight: "60%",
-            borderTopLeftRadius: 16,
-            borderTopRightRadius: 16,
-          }}
-        >
-          <ScrollView contentContainerStyle={{ paddingVertical: 8, paddingBottom: 32 }}>
-            {opts.map(([v, text]) => (
-              <Pressable
-                key={String(v)}
-                onPress={() => {
-                  setOpen(false);
-                  void saveSettings({ [k]: v });
-                }}
-                style={{ paddingHorizontal: 20, paddingVertical: 14 }}
-              >
-                <Text
-                  style={{
-                    color: String(v) === cur ? c.accentText : c.text,
-                    fontWeight: String(v) === cur ? "700" : "500",
-                    fontSize: 16,
-                  }}
-                >
-                  {text}
-                </Text>
-              </Pressable>
-            ))}
-          </ScrollView>
-        </View>
-      </Modal>
-    </>
-  );
+  const value = useSetting(k);
+  return <Picker value={value} options={opts} onChange={(v) => void saveSettings({ [k]: v })} />;
 }
 
 /** A switch for a flag (on unless legacy starts it off). */

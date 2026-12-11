@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { History } from "../../src/history.tsx";
 import { t } from "../../src/i18n.ts";
 import { usePalette } from "../../src/theme.ts";
-import { Segments } from "../../src/ui.tsx";
+import { Segments } from "../../src/choices.tsx";
 import { useDraft } from "../../src/draft.ts";
 import { Workout } from "../../src/workout.tsx";
 import { Workouts } from "../../src/workouts.tsx";
@@ -25,7 +25,7 @@ export default function Training() {
             ["history", t("train.history")],
           ]}
           value={tab}
-          onSelect={setTab}
+          onChange={setTab}
         />
       </View>
       {tab === "plans" ? <Workouts /> : <History />}

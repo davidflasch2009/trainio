@@ -217,3 +217,10 @@ export function tierOf(value: number, thresholds: readonly number[]) {
   const share = next === undefined ? 1 : Math.min(1, Math.max(0, (value - prev) / (next - prev)));
   return { n, next: next ?? null, share };
 }
+
+/** Mean over a time window (days): smooths alternating training days. */
+export const timeAvg = (points: readonly { x: number; y: number }[], days = 21) =>
+  points.map((p) => {
+    const w = points.filter((q) => q.x <= p.x && q.x > p.x - days);
+    return { x: p.x, y: Math.round((w.reduce((s, q) => s + q.y, 0) / w.length) * 100) / 100 };
+  });
