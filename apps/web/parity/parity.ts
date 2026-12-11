@@ -890,10 +890,18 @@ async function capture(
   view: (typeof views)[number],
   step: Step,
   data: Record<string, string>,
+  name: string,
 ) {
   const { page, errors } = await open(browser, base, view, data);
   await settle(page);
-  await step.go(page);
+  try {
+    await step.go(page);
+  } catch (error) {
+    // A step that gets stuck leaves a picture of where, and the run goes on with the others.
+    await page.screenshot({ path: join(out, `${name}-stuck.png`) }).catch(() => {});
+    await page.context().close();
+    throw error;
+  }
   // The pointer stays where the last click or tap was, now maybe over a chart or a button that
   // moved there: Chromium's synthetic mouse moves after layout changes would show a tooltip or a
   // hover state at random. Park it in a corner.
@@ -925,10 +933,22 @@ async function compare(
   step: Step,
 ) {
   const label = `${look}-${view.name}-${step.name}`;
-  const [legacy, web] = await Promise.all(
-    [legacyUrl, webUrl].map((base) => capture(browser, base, view, step, data)),
+  const results = await Promise.allSettled(
+    (
+      [
+        [legacyUrl, "legacy"],
+        [webUrl, "web"],
+      ] as const
+    ).map(([base, app]) => capture(browser, base, view, step, data, `${label}-${app}`)),
   );
-  if (!legacy || !web) return false;
+  const [legacy, web] = results.map((r) => (r.status === "fulfilled" ? r.value : null));
+  const stuck = results.flatMap((r) =>
+    r.status === "rejected" ? [String(r.reason).split("\n")[0]] : [],
+  );
+  if (!legacy || !web) {
+    console.log(`✗ ${label}: stuck – ${stuck.join(" | ")}`);
+    return false;
+  }
   for (const [name, result] of [
     ["legacy", legacy],
     ["web", web],
