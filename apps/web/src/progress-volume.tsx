@@ -1,18 +1,12 @@
-import { isoWeek, weekday, weekStartOf } from "@trainio/core/dates";
-import { kindOf, muscles } from "@trainio/core/exercises";
+import { isoWeek } from "@trainio/core/dates";
+import { muscles } from "@trainio/core/exercises";
 import type { Format } from "@trainio/core/format";
 import type { Model } from "@trainio/core/model";
-import { previousRange, type Range } from "@trainio/core/progress";
-import { linearRegression } from "@trainio/core/strength";
+import { type Range } from "@trainio/core/progress";
+import { trendLine } from "@trainio/core/strength";
 import { fromUnit, toUnit } from "@trainio/core/units";
-import {
-  cumulative,
-  meanDone,
-  volumeItems,
-  weeksOf,
-  workoutTypes,
-  type Bins,
-} from "@trainio/core/volume";
+import { meanDone } from "@trainio/core/volume";
+import { mean, sum, volumeProgress } from "@trainio/core/volume-progress";
 import type { ChartConfiguration } from "chart.js";
 import {
   alpha,
@@ -32,13 +26,11 @@ import { Delta, Dropdown, t } from "./ui.tsx";
 type Props = { model: Model; ui: UiState; f: Format; today: number; range: Range; full: boolean };
 
 const pick = (patch: Partial<UiState>) => uiState.set({ ...uiState.get(), ...patch });
-const sum = (list: readonly number[]) => list.reduce((s, v) => s + v, 0);
-const mean = (list: readonly number[]) => sum(list) / list.length;
 const weekdayKeys = ["wd.1", "wd.2", "wd.3", "wd.4", "wd.5", "wd.6", "wd.0"] as const;
 const binLabels = ["1–5", "6–10", "11–15", "16+"] as const;
 
 export function Volume({ model, ui, f, today, range, full }: Props) {
-  const { index, settings } = model;
+  const { settings } = model;
   const c = chartColors();
   const unit = settings.unit;
   const kg = unit === "kg";
@@ -46,89 +38,43 @@ export function Volume({ model, ui, f, today, range, full }: Props) {
   const tons = (v: number) => f.volume(fromUnit(v, unit));
   const name = (id: string) => model.exerciseById.get(id)?.name ?? "";
   const scope = ui.volScope;
-  const primaryOf = (id: string) => model.exerciseById.get(id)?.muscleGroups[0];
-  const options = [...index.sessions.keys()]
-    .filter((id) => {
-      const ex = model.exerciseById.get(id);
-      return ex !== undefined && kindOf(ex) !== "cardio";
-    })
-    .sort((a, b) => name(a).localeCompare(name(b), "de"));
-  const exId = options.includes(ui.volEx)
-    ? ui.volEx
-    : (options.find((id) => kindOf(model.exerciseById.get(id)) === "kg") ?? options[0] ?? "");
   const muscle = ui.volMuscle;
-  const items = volumeItems(index, scope, exId, muscle, primaryOf, name);
-  const prev = previousRange(range);
-  const inRange = items.filter((x) => x.day >= range.from && x.day <= range.to);
-  const inPrev = prev ? items.filter((x) => x.day >= prev.from && x.day <= prev.to) : null;
-  const start = settings.weekStart;
-  const weeks = weeksOf(range, start);
-  const running = weeks.indexOf(weekStartOf(today, start));
-  const weekly = (of: (x: (typeof items)[number]) => number) =>
-    weeks.map((w) => sum(inRange.filter((x) => x.day >= w && x.day < w + 7).map(of)));
-  const labels = weeks.map((w) => t("pg.cw", { n: isoWeek(w).week }));
-  const tonW = weekly((x) => x.volume);
-  const setsW = weekly((x) => x.sets);
-  const repsW = weekly((x) => x.reps);
-  const total = (of: (x: (typeof items)[number]) => number) => sum(inRange.map(of));
-  const totalPrev = (of: (x: (typeof items)[number]) => number) =>
-    inPrev ? sum(inPrev.map(of)) : null;
+  const {
+    options,
+    exId,
+    inRange,
+    inPrev,
+    weeks,
+    running,
+    tonW,
+    setsW,
+    repsW,
+    total,
+    totalPrev,
+    perWeekday,
+    top10,
+    year,
+    curWeek,
+    thisYear,
+    lastYear,
+    types,
+    density,
+    helpW,
+    helpTop,
+    perWeek,
+    share,
+    trend: pts,
+  } = volumeProgress(model, scope, ui.volEx, muscle, range, today);
   const avgLine = (values: readonly number[]) => meanLine(values, meanDone(values, running));
-  const perWeekday = [0, 0, 0, 0, 0, 0, 0];
-  for (const x of inRange)
-    perWeekday[(weekday(x.day) + 6) % 7] = (perWeekday[(weekday(x.day) + 6) % 7] ?? 0) + x.volume;
-  const rowsIn = index.rows.filter((w) => w.day >= range.from && w.day <= range.to);
-  const byExercise = new Map<string, number>();
-  for (const w of rowsIn)
-    for (const [id, v] of Object.entries(w.exerciseVolume)) {
-      if (scope === "muscle" && primaryOf(id) !== muscle) continue;
-      byExercise.set(id, (byExercise.get(id) ?? 0) + v);
-    }
-  const top10 = [...byExercise]
-    .filter(([, v]) => v > 0)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 10);
-  const year = new Date(today * 864e5).getUTCFullYear();
-  const curWeek = isoWeek(today).week;
-  const thisYear = cumulative(items, year).map((v, i) => (i < curWeek ? u(v) : null));
-  const lastYear = cumulative(items, year - 1).map(u);
-  const types = workoutTypes(index.rows, range);
   const typeColor = (i: number) => c.series[i] ?? c.accent;
-  const density = rowsIn
-    .filter((w) => !w.estimatedDuration && w.volume > 0 && w.durationSec >= 600 && !w.cardioOnly)
-    .map((w) => {
-      const perMin = u(w.volume) / (w.durationSec / 60);
-      return {
-        x: w.day,
-        y: Math.round(perMin * 10) / 10,
-        label: `${nf(perMin, 0)} ${unit}/min · ${w.name}`,
-      };
-    });
-  const helpW =
-    scope === "muscle"
-      ? weeks.map((w) =>
-          sum(
-            rowsIn.filter((x) => x.day >= w && x.day < w + 7).map((x) => x.secondary[muscle] ?? 0),
-          ),
-        )
-      : [];
-  const helpEx = new Map<string, number>();
-  if (scope === "muscle")
-    for (const w of rowsIn)
-      for (const [id, n] of Object.entries(w.exerciseSets))
-        if ((model.exerciseById.get(id)?.muscleGroups.findIndex((m) => m === muscle) ?? -1) > 0)
-          helpEx.set(id, (helpEx.get(id) ?? 0) + n);
-  const helpTop = [...helpEx]
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 3)
-    .map(([id]) => name(id));
+  const labels = weeks.map((w) => t("pg.cw", { n: isoWeek(w).week }));
   const scopeName =
     scope === "exercise"
       ? name(exId)
       : scope === "muscle"
         ? t("vo.scopeMuscle", { muscle })
         : t("vo.scopeAll");
-  const version = [range.from, range.to, index, scope, exId, muscle];
+  const version = [range.from, range.to, model.index, scope, exId, muscle];
   const delta = (a: number, b: number | null) =>
     b === null ? null : <Delta current={a} previous={b} f={f} />;
   const tickTons = (v: number) => (kg && v >= 1000 ? `${nf(v / 1000, 0)} t` : nf(v, 0));
@@ -146,28 +92,21 @@ export function Volume({ model, ui, f, today, range, full }: Props) {
       onChange={(volEx) => pick({ volEx })}
     />
   );
-  const dots = (label: string, pts: { x: number; y: number; label: string }[]) => [
-    Object.assign(lineDS(label, pts, c.faint), {
+  const dots = (label: string, points: { x: number; y: number; label: string }[]) => [
+    Object.assign(lineDS(label, points, c.faint), {
       showLine: false,
       fill: false,
       pointRadius: 3,
       pointBackgroundColor: c.faint,
       pointBorderWidth: 0,
     }),
-    Object.assign(lineDS(t("pg.avg3w"), timeAvg(pts), c.accent), { fill: false, pointRadius: 0 }),
+    Object.assign(lineDS(t("pg.avg3w"), timeAvg(points), c.accent), {
+      fill: false,
+      pointRadius: 0,
+    }),
   ];
   const mix = () => {
-    const perWeek = weeks.map((w) =>
-      inRange
-        .filter((x) => x.day >= w && x.day < w + 7)
-        .reduce<Bins>(
-          (b, x) => [b[0] + x.bins[0], b[1] + x.bins[1], b[2] + x.bins[2], b[3] + x.bins[3]],
-          [0, 0, 0, 0],
-        ),
-    );
     if (!sum(perWeek.map(sum))) return null;
-    const share = (i: number) =>
-      perWeek.map((b) => (sum(b) ? Math.round(((b[i] ?? 0) / sum(b)) * 1000) / 10 : 0));
     return barChart(
       labels,
       binLabels.map((l, i) =>
@@ -480,10 +419,20 @@ export function Volume({ model, ui, f, today, range, full }: Props) {
               full={full}
               draw={() =>
                 density.length > 1
-                  ? timeLine(dots(t("pg.workout"), density), {
-                      legend: true,
-                      tooltipFmt: (v) => `${nf(v, 0)} ${unit}/min`,
-                    })
+                  ? timeLine(
+                      dots(
+                        t("pg.workout"),
+                        density.map((p) => ({
+                          x: p.x,
+                          y: p.y,
+                          label: `${nf(p.perMin, 0)} ${unit}/min · ${p.name}`,
+                        })),
+                      ),
+                      {
+                        legend: true,
+                        tooltipFmt: (v) => `${nf(v, 0)} ${unit}/min`,
+                      },
+                    )
                   : null
               }
             />
@@ -540,26 +489,16 @@ export function Volume({ model, ui, f, today, range, full }: Props) {
           version={version}
           full={full}
           draw={() => {
-            const ss = (index.sessions.get(exId) ?? []).filter(
-              (s) =>
-                s.kind === "strength" && s.day >= range.from && s.day <= range.to && s.volume > 0,
-            );
-            if (!ss.length) return null;
-            const pts = ss.map((s) => ({ x: s.day, y: u(s.kind === "strength" ? s.volume : 0) }));
-            const lr = pts.length >= 3 ? linearRegression(pts) : null;
-            const first = pts[0];
-            const last = pts.at(-1);
+            if (!pts.length) return null;
+            const trend = trendLine(pts);
             return timeLine(
               [
                 lineDS(name(exId), pts, c.accent),
-                ...(lr && first && last
+                ...(trend.length
                   ? [
                       {
                         label: t("st.trend"),
-                        data: [
-                          { x: first.x, y: lr.slope * first.x + lr.intercept },
-                          { x: last.x, y: lr.slope * last.x + lr.intercept },
-                        ],
+                        data: trend,
                         borderColor: c.dim,
                         borderDash: [6, 4],
                         borderWidth: 1.5,

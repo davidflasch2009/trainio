@@ -263,12 +263,7 @@ export const yAuto = (suffix = "") =>
 
 type Point = { x: number; y: number; label?: string };
 
-/** Mean over a time window (days): smooths alternating training days. */
-export const timeAvg = (points: readonly Point[], days = 21) =>
-  points.map((p) => {
-    const w = points.filter((q) => q.x <= p.x && q.x > p.x - days);
-    return { x: p.x, y: Math.round((w.reduce((s, q) => s + q.y, 0) / w.length) * 100) / 100 };
-  });
+export { timeAvg } from "@trainio/core/progress";
 
 export const barDS = (
   label: string,

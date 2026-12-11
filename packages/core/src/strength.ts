@@ -132,3 +132,12 @@ export function linearRegression(points: readonly { x: number; y: number }[]) {
   const slope = num / den;
   return { slope, intercept: my - slope * mx };
 }
+
+export function trendLine(points: readonly { x: number; y: number }[]) {
+  const fit = points.length >= 3 ? linearRegression(points) : null;
+  const first = points[0];
+  const last = points.at(-1);
+  return fit && first && last
+    ? [first.x, last.x].map((x) => ({ x, y: fit.slope * x + fit.intercept }))
+    : [];
+}

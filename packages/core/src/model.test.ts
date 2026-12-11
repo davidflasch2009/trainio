@@ -1,3 +1,6 @@
+import { strengthSelection, exerciseStrength, groupStrength } from "./strength-progress.ts";
+import { volumeProgress } from "./volume-progress.ts";
+import { rangeOf } from "./progress.ts";
 import { expect, test } from "vite-plus/test";
 import { dayNumber } from "./dates.ts";
 import { keyOf, type Fields } from "./docs.ts";
@@ -69,4 +72,37 @@ test("data the PWA left in this browser becomes docs, keeping its times", () => 
   expect(fromLegacy("{oops", 1)).toEqual([]);
   expect(fromLegacy(null, 1)).toEqual([]);
   expect(fromLegacy(JSON.stringify({ colls: [] }), 1)).toEqual([]);
+});
+
+test("progress scopes use the primary muscle and keep assisting sets separate", () => {
+  const exerciseId = "ex_bankdruecken";
+  const model = modelOf([
+    ...seedDocs(5),
+    doc("workouts", "w", {
+      date: "2026-12-01",
+      bodyWeightKg: 80,
+      entries: [{ exerciseId, sets: [{ reps: 5, weightKg: 100, done: true }] }],
+    }),
+  ]);
+  const today = dayNumber("2026-12-07");
+  const range = rangeOf("4w", { from: "", to: "" }, [], model.index.rows, today);
+  const selection = strengthSelection(model, "missing", "Brust");
+  expect(selection.list).toEqual([exerciseId]);
+  expect(selection.exId).toBe(exerciseId);
+  expect(exerciseStrength(model, exerciseId, range)).toMatchObject({
+    maxWeight: 100,
+    lastWeight: 80,
+    bestPrev: null,
+  });
+  const group = groupStrength(model.index, selection.list, range, "monday", today);
+  expect(group.now).toBeNull();
+  expect(group.firstDay).toBe(today - 6);
+  const direct = volumeProgress(model, "muscle", "", "Brust", range, today);
+  expect(direct.tonW.reduce((a, b) => a + b, 0)).toBe(500);
+  expect(direct.share(0)).toContain(100);
+  const helper = model.exerciseById.get(exerciseId)?.muscleGroups[1];
+  expect(helper).toBeDefined();
+  const assisting = volumeProgress(model, "muscle", "", helper ?? "", range, today);
+  expect(assisting.inRange).toHaveLength(0);
+  expect(assisting.helpW).toContain(1);
 });
