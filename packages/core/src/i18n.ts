@@ -2282,7 +2282,6 @@ const en = {
   "auth.notLinked": "Not linked",
   "auth.link": "Link",
   "auth.unlink": "Unlink",
-  "mobile.soon": "This screen comes to the app soon – until then it is in the web app.",
   "mobile.cardioSoon": "Cardio entries come to the app soon – until then log them in the web app.",
 };
 
@@ -4588,7 +4587,6 @@ const de: Record<Key, Message> = {
   "auth.notLinked": "Nicht verknüpft",
   "auth.link": "Verknüpfen",
   "auth.unlink": "Trennen",
-  "mobile.soon": "Dieser Bildschirm kommt bald in die App – bis dahin gibt es ihn in der Web-App.",
   "mobile.cardioSoon":
     "Cardio-Einträge kommen bald in die App – bis dahin in der Web-App eintragen.",
 };
