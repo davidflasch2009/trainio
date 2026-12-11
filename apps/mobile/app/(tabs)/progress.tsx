@@ -18,8 +18,9 @@ import { Strength } from "../../src/progress-strength.tsx";
 import { Volume } from "../../src/progress-volume.tsx";
 import { PeriodPicker } from "../../src/progress-period.tsx";
 import { Body } from "../../src/progress-body.tsx";
+import { Muscles } from "../../src/progress-muscles.tsx";
 
-const tabs = ["overview", "strength", "volume", "body"] as const;
+const tabs = ["overview", "strength", "volume", "muscles", "body"] as const;
 const tabName = (tab: (typeof tabs)[number]) => t(`pg.${tab}`);
 
 const mean = (list: readonly number[]) =>
@@ -107,8 +108,10 @@ export default function Progress() {
             </Card>
           ) : tab === "strength" ? (
             <Strength {...props} />
-          ) : (
+          ) : tab === "volume" ? (
             <Volume {...props} />
+          ) : (
+            <Muscles {...props} />
           )}
         </>
       )}
