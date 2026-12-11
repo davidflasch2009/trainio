@@ -1,5 +1,5 @@
 import { dayNumber, formatClock, isoDate } from "@trainio/core/dates";
-import { formatter, type Format } from "@trainio/core/format";
+import { relativeDay, formatter, type Format } from "@trainio/core/format";
 import { pickLanguage, translator } from "@trainio/core/i18n";
 import { modelOf } from "@trainio/core/model";
 import {
@@ -191,15 +191,7 @@ export function Delta({
   );
 }
 
-export const relDays = (day: number, today: number) => {
-  const d = today - day;
-  if (d <= 0) return t("rel.today");
-  if (d === 1) return t("rel.yesterday");
-  if (d < 7) return t("rel.days", { count: d });
-  if (d < 14) return t("rel.week");
-  if (d < 60) return t("rel.weeks", { count: Math.floor(d / 7) });
-  return t("rel.months", { count: Math.floor(d / 30) });
-};
+export const relDays = (day: number, today: number) => relativeDay(t, day, today);
 
 export const smallIcon = { verticalAlign: "-2px" } as const;
 

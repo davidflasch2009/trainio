@@ -1,4 +1,4 @@
-import type { Language } from "./i18n.ts";
+import type { Language, Translate } from "./i18n.ts";
 import { toUnit, type Unit } from "./units.ts";
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -35,3 +35,13 @@ export function formatter(language: Language, unit: Unit) {
 }
 
 export type Format = ReturnType<typeof formatter>;
+
+export const relativeDay = (t: Translate, day: number, today: number) => {
+  const d = today - day;
+  if (d <= 0) return t("rel.today");
+  if (d === 1) return t("rel.yesterday");
+  if (d < 7) return t("rel.days", { count: d });
+  if (d < 14) return t("rel.week");
+  if (d < 60) return t("rel.weeks", { count: Math.floor(d / 7) });
+  return t("rel.months", { count: Math.floor(d / 30) });
+};

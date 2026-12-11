@@ -11,6 +11,9 @@ import { recordsWithout } from "@trainio/core/save";
 import { feature } from "@trainio/core/settings";
 import { fromUnit, parseNumber, toUnit } from "@trainio/core/units";
 import {
+  repsText,
+  secText,
+  workNumbers,
   strengthReps,
   volumeReps,
   workoutOf,
@@ -258,12 +261,6 @@ export function History({
 
 /* ---------- Workout detail ---------- */
 
-const repsText = (s: WorkoutSet) => (s.repsR !== undefined ? `${s.reps}/${s.repsR}` : `${s.reps}`);
-const secText = (s: WorkoutSet) =>
-  s.durationSecR !== undefined
-    ? `${formatClock(s.durationSec ?? 0)}/${formatClock(s.durationSecR)}`
-    : formatClock(s.durationSec ?? 0);
-
 /** "3 × 45 s" when all timed sets match, else the total seconds. */
 function timedSummary(sets: readonly WorkoutSet[], uni: boolean) {
   const times = sets
@@ -291,11 +288,6 @@ const effortText = (en: WorkoutEntry) =>
     .join(" · ");
 
 const faded = (s: WorkoutSet) => (s.done ? undefined : { opacity: 0.45 });
-const workNumbers = (sets: readonly WorkoutSet[]) => {
-  let n = 0;
-  return sets.map((s) => (s.warmup ? "W" : String(++n)));
-};
-
 const nameButton = { padding: 0, minHeight: 32, color: "var(--text)" };
 
 function EntryTable({

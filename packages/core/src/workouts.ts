@@ -1,3 +1,4 @@
+import { formatClock } from "./dates.ts";
 import type { SetKind } from "./draft.ts";
 import { efforts, type Effort } from "./heart.ts";
 import { isObject, text, type Json, type JsonObject } from "./json.ts";
@@ -118,3 +119,15 @@ export const strengthReps = (set: WorkoutSet) =>
   set.repsR === undefined ? set.reps : Math.min(set.reps, set.repsR);
 
 export const volumeReps = (set: WorkoutSet) => set.reps + (set.repsR ?? 0);
+
+export const repsText = (s: WorkoutSet) =>
+  s.repsR !== undefined ? `${s.reps}/${s.repsR}` : `${s.reps}`;
+export const secText = (s: WorkoutSet) =>
+  s.durationSecR !== undefined
+    ? `${formatClock(s.durationSec ?? 0)}/${formatClock(s.durationSecR)}`
+    : formatClock(s.durationSec ?? 0);
+
+export const workNumbers = (sets: readonly WorkoutSet[]) => {
+  let n = 0;
+  return sets.map((s) => (s.warmup ? "W" : String(++n)));
+};
