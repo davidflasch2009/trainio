@@ -112,7 +112,7 @@ export function Strength({ model, ui, f, today, range, full }: Props) {
         label: p.start
           ? t("st.cmpStart", { e1rm: f.weight(p.v), k: x.k })
           : t("st.cmpPoint", {
-              pct: nf((p.v / (x.points[0]?.v ?? 1)) * 100, 0),
+              pct: nf(p.ratio * 100, 0),
               e1rm: f.weight(p.v),
               k: x.k,
             }),
@@ -326,7 +326,7 @@ export function Strength({ model, ui, f, today, range, full }: Props) {
     sessions,
     inRange,
     fix,
-    fixDay,
+    beforeFixInRange,
     fixInRange,
     sinceFixInRange,
     bestNow,
@@ -340,8 +340,7 @@ export function Strength({ model, ui, f, today, range, full }: Props) {
     newest,
     e1Delta,
     weightDelta,
-    lastSession,
-    lastWeight,
+    lastRelative,
     avg7,
     relative,
     intensity,
@@ -385,7 +384,7 @@ export function Strength({ model, ui, f, today, range, full }: Props) {
           draw={() => {
             if (!inRange.length) return null;
             const pts = sinceFixInRange.map(pt);
-            const old = inRange.filter((s) => s.day < fixDay).map(pt);
+            const old = beforeFixInRange.map(pt);
             const sets = [
               ...(old.length ? [{ ...lineDS(t("st.beforeFix"), old, c.faint), fill: false }] : []),
               lineDS(t("st.e1rmShort"), pts, c.accent),
@@ -485,7 +484,7 @@ export function Strength({ model, ui, f, today, range, full }: Props) {
           id="k4"
           title={t("st.intensity")}
           info={t("st.intensityInfo")}
-          big={lastSession ? `${nf(lastIntensity ?? 0, 0)} %` : "–"}
+          big={lastIntensity !== null ? `${nf(lastIntensity, 0)} %` : "–"}
           small={t("st.lastSession")}
           version={version}
           full={full}
@@ -503,11 +502,7 @@ export function Strength({ model, ui, f, today, range, full }: Props) {
           id="k5"
           title={t("st.relative")}
           info={t("st.relativeInfo")}
-          big={
-            hasWeight && lastSession && lastWeight
-              ? `${nf(lastSession.best / lastWeight, 2)} ×`
-              : "–"
-          }
+          big={lastRelative !== null ? `${nf(lastRelative, 2)} ×` : "–"}
           small={hasWeight ? t("st.bodyWeight") : t("st.enterWeight")}
           version={version}
           full={full}
@@ -592,21 +587,19 @@ export function Strength({ model, ui, f, today, range, full }: Props) {
           id="k6"
           title={t("st.prTimeline")}
           info={t("st.prTimelineOne")}
-          big={prs.filter((p) => p.day >= range.from).length}
+          big={prs.length}
           small={t("st.prsInRange")}
           version={version}
           full={full}
           draw={() => {
-            const pts = prs
-              .filter((p) => p.day >= range.from && p.day <= range.to)
-              .map((p) => ({
-                x: p.day,
-                y: u(p.e1rm),
-                label: t("st.prPoint", {
-                  set: `${f.weight(p.weight)} × ${p.reps}`,
-                  date: formatDay(p.day, short),
-                }),
-              }));
+            const pts = prs.map((p) => ({
+              x: p.day,
+              y: u(p.e1rm),
+              label: t("st.prPoint", {
+                set: `${f.weight(p.weight)} × ${p.reps}`,
+                date: formatDay(p.day, short),
+              }),
+            }));
             if (!pts.length) return null;
             const line = timeLine(
               [

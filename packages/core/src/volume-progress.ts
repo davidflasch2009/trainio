@@ -36,11 +36,25 @@ export function volumeProgress(
   const start = settings.weekStart;
   const weeks = weeksOf(range, start);
   const running = weeks.indexOf(weekStartOf(today, start));
-  const weekly = (of: (x: (typeof items)[number]) => number) =>
-    weeks.map((w) => sum(inRange.filter((x) => x.day >= w && x.day < w + 7).map(of)));
-  const tonW = weekly((x) => x.volume);
-  const setsW = weekly((x) => x.sets);
-  const repsW = weekly((x) => x.reps);
+  const buckets = weeks.map(() => ({
+    volume: 0,
+    sets: 0,
+    reps: 0,
+    bins: [0, 0, 0, 0] satisfies Bins,
+    assisting: 0,
+  }));
+  const bucketFor = (day: number) => buckets[Math.floor((day - (weeks[0] ?? range.from)) / 7)];
+  for (const item of inRange) {
+    const bucket = bucketFor(item.day);
+    if (!bucket) continue;
+    bucket.volume += item.volume;
+    bucket.sets += item.sets;
+    bucket.reps += item.reps;
+    for (const i of [0, 1, 2, 3] as const) bucket.bins[i] += item.bins[i];
+  }
+  const tonW = buckets.map((b) => b.volume);
+  const setsW = buckets.map((b) => b.sets);
+  const repsW = buckets.map((b) => b.reps);
   const total = (of: (x: (typeof items)[number]) => number) => sum(inRange.map(of));
   const totalPrev = (of: (x: (typeof items)[number]) => number) =>
     inPrev ? sum(inPrev.map(of)) : null;
@@ -74,33 +88,23 @@ export function volumeProgress(
         perMin,
       };
     });
-  const helpW =
-    scope === "muscle"
-      ? weeks.map((w) =>
-          sum(
-            rowsIn.filter((x) => x.day >= w && x.day < w + 7).map((x) => x.secondary[muscle] ?? 0),
-          ),
-        )
-      : [];
   const helpEx = new Map<string, number>();
-  if (scope === "muscle")
-    for (const w of rowsIn)
-      for (const [id, n] of Object.entries(w.exerciseSets))
+  if (scope === "muscle") {
+    for (const w of rowsIn) {
+      const bucket = bucketFor(w.day);
+      if (bucket) bucket.assisting += w.secondary[muscle] ?? 0;
+      for (const [id, n] of Object.entries(w.exerciseSets)) {
         if ((model.exerciseById.get(id)?.muscleGroups.findIndex((m) => m === muscle) ?? -1) > 0)
           helpEx.set(id, (helpEx.get(id) ?? 0) + n);
+      }
+    }
+  }
+  const helpW = scope === "muscle" ? buckets.map((b) => b.assisting) : [];
   const helpTop = [...helpEx]
     .sort((a, b) => b[1] - a[1])
     .slice(0, 3)
     .map(([id]) => name(id));
-  const perWeek = weeks.map((w) =>
-    inRange
-      .filter((x) => x.day >= w && x.day < w + 7)
-      .reduce<Bins>(
-        (b, x) => [b[0] + x.bins[0], b[1] + x.bins[1], b[2] + x.bins[2], b[3] + x.bins[3]],
-        [0, 0, 0, 0],
-      ),
-  );
-
+  const perWeek = buckets.map((b) => b.bins);
   const share = (i: number) =>
     perWeek.map((b) => (sum(b) ? Math.round(((b[i] ?? 0) / sum(b)) * 1000) / 10 : 0));
   const ss = (index.sessions.get(exId) ?? []).filter(

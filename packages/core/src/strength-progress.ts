@@ -71,6 +71,7 @@ export function strengthComparison(
         x: p.x,
         y: Math.round(p.ratio * 1000) / 10,
         v: p.v,
+        ratio: p.ratio,
         start: p.start,
       })),
     }));
@@ -127,12 +128,16 @@ export function exerciseStrength(model: Model, exId: string, range: Range) {
   const bestNow = sinceFixInRange.length ? maxBest(sinceFixInRange) : null;
   const bestPrev = inPrev.length ? maxBest(inPrev) : null;
   const prs = index.prEvents.filter((p) => p.exerciseId === exId);
-  const runBest = new Map<StrengthSession, number>();
-  let run = 0;
-  for (const s of sessions) {
-    if (s.fix) run = 0;
-    run = Math.max(run, s.best);
-    runBest.set(s, run);
+  const intensity: { x: number; y: number }[] = [];
+  let lastIntensity: number | null = null;
+  let runningBest = 0;
+  for (const session of sessions) {
+    if (session.day > range.to) break;
+    runningBest = Math.max(session.fix ? 0 : runningBest, session.best);
+    if (session.day < range.from) continue;
+    lastIntensity = runningBest > 0 ? (session.maxWeight / runningBest) * 100 : null;
+    if (lastIntensity !== null)
+      intensity.push({ x: session.day, y: Math.round(lastIntensity * 10) / 10 });
   }
   const bench = benchmarks[exId];
   const weights = model.bodyWeights;
@@ -158,10 +163,6 @@ export function exerciseStrength(model: Model, exId: string, range: Range) {
     const bw = weightAt(s.day);
     return bw ? [{ x: s.day, y: Math.round((s.best / bw) * 1000) / 1000 }] : [];
   });
-  const intensity = inRange.map((s) => ({
-    x: s.day,
-    y: Math.round((s.maxWeight / (runBest.get(s) ?? 1)) * 1000) / 10,
-  }));
   const maxWeight = sinceFixInRange.length
     ? Math.max(...sinceFixInRange.map((s) => s.maxWeight))
     : null;
@@ -169,12 +170,12 @@ export function exerciseStrength(model: Model, exId: string, range: Range) {
     sessions,
     inRange,
     fix,
-    fixDay,
+    beforeFixInRange: inRange.filter((s) => s.day < fixDay),
     fixInRange,
     sinceFixInRange,
     bestNow,
     bestPrev,
-    prs,
+    prs: prs.filter((p) => p.day >= range.from && p.day <= range.to),
     bench,
     hasWeight,
     weightsIn,
@@ -183,14 +184,11 @@ export function exerciseStrength(model: Model, exId: string, range: Range) {
     newest,
     e1Delta,
     weightDelta,
-    lastSession,
-    lastWeight,
+    lastRelative: lastSession && lastWeight ? lastSession.best / lastWeight : null,
     avg7,
     relative,
     intensity,
-    lastIntensity: lastSession
-      ? (lastSession.maxWeight / (runBest.get(lastSession) ?? 1)) * 100
-      : null,
+    lastIntensity,
     maxWeight,
   };
 }
