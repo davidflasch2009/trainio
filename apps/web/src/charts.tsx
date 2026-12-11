@@ -261,9 +261,17 @@ export const barDS = (
   ...extra,
 });
 
+/** A line drawn over bars; `runAlpha` fades its point of the running period. */
+export type BarLine = ChartDataset<"line", (number | null)[]> & {
+  type: "line";
+  isMean?: boolean;
+  runAlpha?: number;
+};
+
 /** A dashed line at the mean, drawn over bars. */
-export const meanLine = (values: readonly number[], mean: number, label = "Ø") => ({
-  type: "line" as const,
+export const meanLine = (values: readonly number[], mean: number, label = "Ø"): BarLine => ({
+  type: "line",
+  isMean: true,
   label,
   data: values.map(() => mean),
   borderColor: chartColors().dim,
@@ -276,7 +284,7 @@ export const meanLine = (values: readonly number[], mean: number, label = "Ø") 
 /** Bars by category; without `yFmt` they are counts. `running` fades the bar of the period still running. */
 export function barChart(
   labels: string[],
-  datasets: (ReturnType<typeof barDS> | ReturnType<typeof meanLine>)[],
+  datasets: (ReturnType<typeof barDS> | BarLine)[],
   {
     tooltipFmt,
     yFmt,
@@ -285,6 +293,8 @@ export function barChart(
     legend = false,
     max,
     running = -1,
+    thresholds,
+    footer,
   }: {
     tooltipFmt: (v: number, i: number) => string;
     yFmt?: (v: number) => string;
@@ -293,10 +303,20 @@ export function barChart(
     legend?: boolean;
     max?: number;
     running?: number;
+    thresholds?: Thresholds;
+    footer?: (i: number) => string;
   },
-): ChartConfiguration<"bar" | "line", number[]> {
+): ChartConfiguration<"bar" | "line", (number | null)[]> {
   for (const d of datasets) {
-    if (running < 0 || !("backgroundColor" in d)) continue;
+    if (running < 0) continue;
+    if ("type" in d) {
+      if (d.isMean || typeof d.borderColor !== "string") continue;
+      const color = d.borderColor;
+      const fade = d.runAlpha ?? 0.35;
+      d.segment = { borderDash: (ctx) => (ctx.p1DataIndex === running ? [4, 4] : undefined) };
+      d.pointBackgroundColor = d.data.map((_, j) => (j === running ? alpha(color, fade) : color));
+      continue;
+    }
     const fade = d.runAlpha ?? 0.35;
     const color = (j: number) =>
       Array.isArray(d.backgroundColor) ? (d.backgroundColor[j] ?? "") : d.backgroundColor;
@@ -310,9 +330,10 @@ export function barChart(
   return {
     type: "bar",
     data: { labels, datasets },
+    plugins: thresholds ? [thresholdPlugin] : [],
     options: {
       indexAxis: horizontal ? "y" : "x",
-      layout: { padding: { top: 0 } },
+      layout: { padding: { top: thresholds?.axis === "x" ? 16 : 0 } },
       interaction: { mode: "index", intersect: false },
       scales: {
         [category]: {
@@ -336,6 +357,7 @@ export function barChart(
       },
       plugins: {
         legend: { display: legend, position: "bottom" },
+        thresholds: thresholds ?? {},
         tooltip: {
           callbacks: {
             title: (items) => {
@@ -345,6 +367,7 @@ export function barChart(
             },
             label: (ctx) =>
               `${ctx.dataset.label ?? ""}: ${tooltipFmt(horizontal ? ctx.parsed.x : ctx.parsed.y, ctx.dataIndex)}`,
+            ...(footer ? { footer: (items) => (items[0] ? footer(items[0].dataIndex) : "") } : {}),
           },
         },
       },

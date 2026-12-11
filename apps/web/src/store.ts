@@ -112,6 +112,8 @@ const uiOf = (raw: unknown) => {
     volScope: pick(["total", "exercise", "muscle"] as const, o.volScope, "total"),
     volEx: typeof o.volEx === "string" ? o.volEx : "ex_bankdruecken",
     volMuscle: typeof o.volMuscle === "string" ? o.volMuscle : "Brust",
+    muscleSel: typeof o.muscleSel === "string" ? o.muscleSel : "Brust",
+    regOpen: o.regOpen === true,
   };
 };
 export type UiState = ReturnType<typeof uiOf>;
