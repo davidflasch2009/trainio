@@ -225,13 +225,7 @@ const steps: Step[] = [
       await page.locator('.prog-tabs [data-v="strength"]').click();
       await page.locator(`[data-act="kraftScope"][data-v="${scope}"]`).click();
       await page.locator("#cv-k13, #cv-k1").first().waitFor();
-      if (card)
-        await page.evaluate((id) => {
-          const el = document.querySelector(`#cv-${id}`)?.closest(".chart-card");
-          const col = document.querySelector(".main-col");
-          if (el && col)
-            col.scrollTop += el.getBoundingClientRect().top - col.getBoundingClientRect().top - 120;
-        }, card);
+      if (card) await scrollTo(page, `#cv-${card}`);
     },
   })),
   ...(
@@ -255,13 +249,7 @@ const steps: Step[] = [
       await page.locator('.prog-tabs [data-v="volume"]').click();
       await page.locator(`[data-act="volScope"][data-v="${scope}"]`).click();
       await page.locator("#cv-v1").waitFor();
-      if (card)
-        await page.evaluate((id) => {
-          const el = document.querySelector(`#cv-${id}`)?.closest(".chart-card");
-          const col = document.querySelector(".main-col");
-          if (el && col)
-            col.scrollTop += el.getBoundingClientRect().top - col.getBoundingClientRect().top - 120;
-        }, card);
+      if (card) await scrollTo(page, `#cv-${card}`);
     },
   })),
   ...(["", "m2", "m3", "m5", "m7", "m9", "m8"] as const).map((card) => ({
