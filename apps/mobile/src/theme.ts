@@ -21,6 +21,7 @@ const palettes = {
     accentInk: "#111726",
     accentSoft: "rgba(236, 230, 211, 0.11)",
     danger: "#f2555a",
+    success: "#e8e1cb",
     gold: "#d6b25e",
     series: [
       "#3987e5",
@@ -49,6 +50,7 @@ const palettes = {
     accentInk: "#ffffff",
     accentSoft: "rgba(27, 40, 72, 0.07)",
     danger: "#c8383e",
+    success: "#1b2848",
     gold: "#8a6614",
     series: [
       "#2a78d6",

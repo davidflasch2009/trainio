@@ -32,25 +32,33 @@ export const workoutDraft = {
 
 export const useDraft = () => useSyncExternalStore(workoutDraft.subscribe, workoutDraft.get);
 
-/** The clock of a running workout: it ticks every second while something is shown. */
-const ticks = new Set<() => void>();
-let timer: ReturnType<typeof setInterval> | null = null;
-let now = Date.now();
-export const clock = {
-  get: () => now,
-  subscribe: (listener: () => void) => {
-    ticks.add(listener);
-    timer ??= setInterval(() => {
+/** A clock that ticks every `ms` while something shows it. */
+function ticker(ms: number) {
+  const ticks = new Set<() => void>();
+  let timer: ReturnType<typeof setInterval> | null = null;
+  let now = Date.now();
+  return {
+    get: () => now,
+    subscribe: (listener: () => void) => {
+      ticks.add(listener);
       now = Date.now();
-      for (const tick of ticks) tick();
-    }, 1000);
-    return () => {
-      ticks.delete(listener);
-      if (!ticks.size && timer) {
-        clearInterval(timer);
-        timer = null;
-      }
-    };
-  },
-};
-export const useNow = () => useSyncExternalStore(clock.subscribe, clock.get);
+      timer ??= setInterval(() => {
+        now = Date.now();
+        for (const tick of ticks) tick();
+      }, ms);
+      return () => {
+        ticks.delete(listener);
+        if (!ticks.size && timer) {
+          clearInterval(timer);
+          timer = null;
+        }
+      };
+    },
+  };
+}
+const seconds = ticker(1000);
+const minutes = ticker(60_000);
+/** The time of a running workout, each second. */
+export const useNow = () => useSyncExternalStore(seconds.subscribe, seconds.get);
+/** The time for dates, each minute. */
+export const useMinute = () => useSyncExternalStore(minutes.subscribe, minutes.get);

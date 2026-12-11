@@ -13,7 +13,8 @@ import { Icon } from "./icon.tsx";
 import { useModel } from "./store.ts";
 import { radius, usePalette } from "./theme.ts";
 
-function start(model: Model, template: Template) {
+/** Starts a workout from a template, as the web app does. */
+export function startWorkout(model: Model, template: Template) {
   const ctx = contextOf(model, Date.now(), newId);
   workoutDraft.set(
     startDraft(
@@ -71,7 +72,7 @@ export function Workouts() {
             </Text>
           </View>
           <Pressable
-            onPress={() => start(model, x)}
+            onPress={() => startWorkout(model, x)}
             style={{
               flexDirection: "row",
               alignItems: "center",
