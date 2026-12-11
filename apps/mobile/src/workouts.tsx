@@ -10,7 +10,7 @@ import { workoutDraft } from "./draft.ts";
 import { t } from "./i18n.ts";
 import { Icon } from "./icon.tsx";
 import { useModel } from "./store.ts";
-import { radius, usePalette } from "./theme.ts";
+import { usePalette } from "./theme.ts";
 
 /** Starts a workout from a template, as the web app does. */
 export function startWorkout(model: Model, template: Template) {
@@ -41,7 +41,7 @@ export function Workouts() {
         </Text>
       }
       ListEmptyComponent={
-        <View style={{ backgroundColor: c.surface, borderRadius: radius, padding: 24 }}>
+        <View style={{ backgroundColor: c.surface, borderRadius: c.radius, padding: 24 }}>
           <Text style={{ color: c.text, fontWeight: "700", fontSize: 16 }}>
             {t("tpl.noneTitle")}
           </Text>
@@ -51,10 +51,7 @@ export function Workouts() {
       renderItem={({ item: x }) => (
         <View
           style={{
-            backgroundColor: c.surface,
-            borderColor: c.border,
-            borderWidth: 1,
-            borderRadius: radius,
+            ...c.card,
             padding: 16,
             gap: 12,
           }}
@@ -76,13 +73,13 @@ export function Workouts() {
               alignItems: "center",
               justifyContent: "center",
               gap: 8,
-              backgroundColor: c.accent,
-              borderRadius: radius,
+              backgroundColor: c.btnBg,
+              borderRadius: c.radius,
               paddingVertical: 12,
             }}
           >
-            <Icon name="play" size={18} color={c.accentInk} />
-            <Text style={{ color: c.accentInk, fontWeight: "700", fontSize: 15 }}>
+            <Icon name="play" size={18} color={c.btnFg} />
+            <Text style={{ color: c.btnFg, fontWeight: "700", fontSize: 15 }}>
               {t("start.workout")}
             </Text>
           </Pressable>

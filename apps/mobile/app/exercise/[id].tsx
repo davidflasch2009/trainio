@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useMinute } from "../../src/draft.ts";
 import { language, t } from "../../src/i18n.ts";
 import { useModel } from "../../src/store.ts";
-import { radius, usePalette } from "../../src/theme.ts";
+import { usePalette } from "../../src/theme.ts";
 import { LineChart } from "../../src/charts.tsx";
 import { Segments } from "../../src/choices.tsx";
 
@@ -35,7 +35,7 @@ export default function ExerciseDetail() {
   const tiles = exerciseTiles(model, exercise, today, f, t);
   const card = {
     backgroundColor: c.surface,
-    borderRadius: radius,
+    borderRadius: c.radius,
     borderWidth: 1,
     borderColor: c.border,
     padding: 14,

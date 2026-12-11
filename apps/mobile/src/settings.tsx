@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Switch, Text, TextInput, View } from "react-native";
 import { Picker, Segments } from "./choices.tsx";
 import { saveSettings, useModel } from "./store.ts";
-import { radius, usePalette } from "./theme.ts";
+import { usePalette } from "./theme.ts";
 
 export type Options = readonly (readonly [string | number, string])[];
 
@@ -33,10 +33,7 @@ export function Section({ head, children }: { head: string; children: ReactNode 
       ) : null}
       <View
         style={{
-          backgroundColor: c.surface,
-          borderColor: c.border,
-          borderWidth: 1,
-          borderRadius: radius,
+          ...c.card,
         }}
       >
         {children}
@@ -131,7 +128,7 @@ export function NumberSetting({
           color: c.text,
           fontWeight: "600",
           backgroundColor: c.surface2,
-          borderRadius: radius,
+          borderRadius: c.radius,
           paddingVertical: 8,
         }}
       />

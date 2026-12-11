@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { t } from "../../src/i18n.ts";
 import { Choice, NumberSetting, Row, Section, Seg, Toggle } from "../../src/settings.tsx";
 import { saveSettings, useModel } from "../../src/store.ts";
-import { usePalette } from "../../src/theme.ts";
+import { mobileDesigns, usePalette } from "../../src/theme.ts";
 
 const restOptions = [45, 60, 90, 120, 150, 180, 240, 300];
 
@@ -105,6 +105,9 @@ export default function More() {
         </Row>
       </Section>
       <Section head={t("more.g.look")}>
+        <Row title={t("look.design")}>
+          <Choice k="design" opts={mobileDesigns.map((d) => [d, t(`design.${d}`)] as const)} />
+        </Row>
         <Row title={t("look.mode")} sub={t("look.modeSub")} stack>
           <Seg
             k="theme"

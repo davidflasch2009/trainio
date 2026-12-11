@@ -13,7 +13,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { language, t } from "../../src/i18n.ts";
 import { Icon } from "../../src/icon.tsx";
 import { useModel } from "../../src/store.ts";
-import { radius, rs, usePalette, type Palette } from "../../src/theme.ts";
+import { usePalette, type Palette } from "../../src/theme.ts";
 
 const regionKeys = regions.map(([region]) => region);
 /** The region dot's colour, as `.reg-0` … `.reg-6` pick it from the chart series. */
@@ -34,7 +34,7 @@ function RegionDot({ exercise, c }: { exercise: Exercise; c: Palette }) {
       style={{
         width: 40,
         height: 40,
-        borderRadius: 12 * rs,
+        borderRadius: 12 * c.rs,
         alignItems: "center",
         justifyContent: "center",
         backgroundColor: i < 0 ? c.surface2 : soft(color ?? c.textFaint, i === 2 ? 0.2 : 0.18),
@@ -73,10 +73,7 @@ export default function Exercises() {
             flexDirection: "row",
             alignItems: "center",
             gap: 8,
-            backgroundColor: c.surface,
-            borderColor: c.border,
-            borderWidth: 1,
-            borderRadius: radius,
+            ...c.card,
             paddingHorizontal: 12,
           }}
         >
@@ -131,7 +128,7 @@ export default function Exercises() {
           <View
             style={{
               backgroundColor: c.surface,
-              borderRadius: radius,
+              borderRadius: c.radius,
               padding: 24,
               alignItems: "center",
             }}
@@ -155,13 +152,10 @@ export default function Exercises() {
               minHeight: 64,
               paddingHorizontal: 14,
               paddingVertical: 12,
-              backgroundColor: c.surface,
-              borderColor: c.border,
-              borderWidth: 1,
-              borderRadius: radius,
+              ...c.card,
             }}
           >
-            <RegionDot exercise={e} c={c} />
+            {c.design === "schlicht" ? null : <RegionDot exercise={e} c={c} />}
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text numberOfLines={1} style={{ color: c.text, fontWeight: "700", fontSize: 15 }}>
                 {e.name}

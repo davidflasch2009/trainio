@@ -26,7 +26,7 @@ import { useNow, workoutDraft } from "./draft.ts";
 import { language, t } from "./i18n.ts";
 import { Icon } from "./icon.tsx";
 import { store, useModel } from "./store.ts";
-import { radius, type Palette, usePalette } from "./theme.ts";
+import { type Palette, usePalette } from "./theme.ts";
 
 const problemText = {
   duration: "wo.needDuration",
@@ -104,7 +104,7 @@ function Field({
         fontSize: 17,
         fontWeight: "600",
         backgroundColor: c.surface2,
-        borderRadius: radius,
+        borderRadius: c.radius,
         paddingVertical: 10,
       }}
     />
@@ -204,12 +204,11 @@ function Entry({
   return (
     <View
       style={{
-        backgroundColor: c.surface,
-        borderColor: c.border,
-        borderWidth: 1,
-        borderRadius: radius,
+        ...c.card,
         padding: 14,
         gap: 10,
+        // Fokus: only the exercise being trained stands out.
+        opacity: c.design === "fokus" && draft.selected && draft.selected.entry !== ei ? 0.45 : 1,
       }}
     >
       <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
@@ -304,7 +303,7 @@ function Rest({ draft, now, c }: { draft: Draft; now: number; c: Palette }) {
         alignItems: "center",
         gap: 12,
         backgroundColor: c.accentSoft,
-        borderRadius: radius,
+        borderRadius: c.radius,
         padding: 12,
       }}
     >
@@ -328,7 +327,7 @@ function Rest({ draft, now, c }: { draft: Draft; now: number; c: Palette }) {
         }}
         style={{
           backgroundColor: c.surface,
-          borderRadius: radius,
+          borderRadius: c.radius,
           paddingHorizontal: 14,
           paddingVertical: 10,
         }}
@@ -376,14 +375,14 @@ export function Workout({ draft }: { draft: Draft }) {
             flexDirection: "row",
             alignItems: "center",
             gap: 6,
-            backgroundColor: c.accent,
-            borderRadius: radius,
+            backgroundColor: c.btnBg,
+            borderRadius: c.radius,
             paddingHorizontal: 14,
             paddingVertical: 10,
           }}
         >
-          <Icon name="check" size={18} color={c.accentInk} />
-          <Text style={{ color: c.accentInk, fontWeight: "700" }}>{t("wo.done")}</Text>
+          <Icon name="check" size={18} color={c.btnFg} />
+          <Text style={{ color: c.btnFg, fontWeight: "700" }}>{t("wo.done")}</Text>
         </Pressable>
       </View>
       <ScrollView
