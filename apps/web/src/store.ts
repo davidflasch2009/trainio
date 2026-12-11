@@ -3,6 +3,7 @@ import { isDraft, type Draft } from "@trainio/core/draft";
 import { fromLegacy, legacyKey, seedDocs } from "@trainio/core/legacy";
 import { modelOf, settingsKey } from "@trainio/core/model";
 import { createStore } from "@trainio/core/store";
+import { guestState, legacySync, syncStateOf } from "@trainio/core/sync";
 import { useSyncExternalStore } from "react";
 
 const db = new Promise<IDBDatabase>((resolve, reject) => {
@@ -47,14 +48,6 @@ const read = (key: string) => {
   }
 };
 
-export const ready = store.ready.then(async () => {
-  if (store.all().length) return;
-  const now = Date.now();
-  const taken = fromLegacy(read(legacyKey), now);
-  const hasExercises = taken.some((doc) => doc.id.startsWith("exercises/"));
-  await store.merge([...taken, ...(hasExercises ? [] : seedDocs(now))]);
-});
-
 const external = <T>(key: string, parse: (raw: unknown) => T, fallback: T) => {
   let value = fallback;
   try {
@@ -76,6 +69,25 @@ const external = <T>(key: string, parse: (raw: unknown) => T, fallback: T) => {
     },
   };
 };
+
+/** Whose data this device holds (see `@trainio/core/sync`). */
+export const syncState = external("trainio.sync", syncStateOf, guestState);
+
+/** The first start takes over what `legacy/` left on this device, its account's docs as synced. */
+export const ready = store.ready.then(async () => {
+  if (store.all().length) return;
+  const now = Date.now();
+  const raw = read(legacyKey);
+  const taken = fromLegacy(raw, now);
+  const { state, queued } = legacySync(raw);
+  const account = state.owner !== "local" && state.cloudInit;
+  const hasExercises = taken.some((doc) => doc.id.startsWith("exercises/"));
+  await store.merge([
+    ...taken.map((doc) => (account && !queued.has(doc.id) ? { ...doc, seq: 1 } : doc)),
+    ...(hasExercises ? [] : seedDocs(now)),
+  ]);
+  if (taken.length) syncState.set(state);
+});
 
 export const workoutDraft = external<Draft | null>(
   "trainio.draft",

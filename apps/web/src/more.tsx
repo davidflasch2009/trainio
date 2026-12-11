@@ -12,6 +12,15 @@ import { plannedDays } from "@trainio/core/templates";
 import { fromUnit, parseNumber, toUnit } from "@trainio/core/units";
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { flushSync } from "react-dom";
+import {
+  providerLabels,
+  providers,
+  sync,
+  useAccount,
+  type Account,
+  type ProviderKey,
+  type SyncStatus,
+} from "./account.ts";
 import { nf } from "./charts.tsx";
 import { Modal, openDialog } from "./dialogs.tsx";
 import { openErrLog, useErrors } from "./errlog.tsx";
@@ -183,12 +192,7 @@ type Group = {
 
 /* ---------- Actions ---------- */
 
-const providers = [
-  ["google", "Google"],
-  ["github", "GitHub"],
-] as const;
-
-function ProviderIcon({ k }: { k: string }) {
+function ProviderIcon({ k }: { k: ProviderKey }) {
   return k === "google" ? (
     <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true">
       <path
@@ -215,8 +219,72 @@ function ProviderIcon({ k }: { k: string }) {
   );
 }
 
-/** Sign-in comes with the sync port (#44); until then the web app keeps its data on this device. */
-const signIn = () => toast(t("more.signInLater"), "info", { cat: "always" });
+const accountLine = (user: Account) =>
+  user.email ||
+  t("auth.signedInWith", {
+    names: user.providers.map((k) => providerLabels[k]).join(" & ") || t("auth.account"),
+  });
+
+function Avatar({ user }: { user: Account | null }) {
+  return (
+    <div className="avatar">
+      {!user ? (
+        <Icon name="user" />
+      ) : user.photo ? (
+        <img src={user.photo} alt="" referrerPolicy="no-referrer" />
+      ) : (
+        (user.name || user.email || "?").charAt(0).toUpperCase()
+      )}
+    </div>
+  );
+}
+
+function SyncPill({ status, titled = false }: { status: SyncStatus; titled?: boolean }) {
+  return (
+    <span className={`sync-pill ${status}`} title={titled ? t("sync.status") : undefined}>
+      <i />
+      {t(`sync.${status}`)}
+    </span>
+  );
+}
+
+function ProviderRow({ k, user }: { k: ProviderKey; user: Account }) {
+  const on = user.providers.includes(k);
+  const only = on && user.providers.length < 2;
+  return (
+    <SetLine
+      title={
+        <span className="prov-t">
+          <ProviderIcon k={k} />
+          {providerLabels[k]}
+        </span>
+      }
+      sub={on ? (only ? t("auth.isOnly") : t("auth.isLinked")) : t("auth.notLinked")}
+    >
+      {!on ? (
+        <button
+          className="btn btn-secondary btn-sm"
+          data-act="linkProv"
+          data-p={k}
+          onClick={() => void sync().then((m) => m.link(k))}
+        >
+          {t("auth.link")}
+        </button>
+      ) : only ? null : (
+        <button
+          className="btn btn-ghost btn-sm"
+          data-act="unlinkProv"
+          data-p={k}
+          onClick={() => void sync().then((m) => m.unlink(k))}
+        >
+          {t("auth.unlink")}
+        </button>
+      )}
+    </SetLine>
+  );
+}
+
+const signOut = () => void sync().then((m) => m.signOut());
 
 function recalcRecords(model: Model, picked: string) {
   const formula = e1rmFormulas.find((x) => x === picked) ?? "epley";
@@ -322,7 +390,13 @@ const inputWeight = (kg: number, unit: "kg" | "lb") =>
     Math.round(toUnit(kg, unit) * (unit === "lb" ? 10 : 100)) / (unit === "lb" ? 10 : 100),
   ).replace(".", ",");
 
-function groupsOf(model: Model, today: number, errors: number): Group[] {
+function groupsOf(
+  model: Model,
+  today: number,
+  errors: number,
+  user: Account | null,
+  status: SyncStatus,
+): Group[] {
   const f = model.settingsFields;
   const s = model.settings;
   const on = (k: string) => feature(f, k);
@@ -348,29 +422,51 @@ function groupsOf(model: Model, today: number, errors: number): Group[] {
       ic: "user",
       head: (
         <div className="card">
-          <div className="acc-card">
-            <div className="avatar">
-              <Icon name="user" />
-            </div>
-            <div className="grow">
-              <div className="bold">
-                {t("more.localMode")}
-                <InfoBtn text={t("more.signInInfo")} />
+          {user ? (
+            <>
+              <div className="acc-card">
+                <Avatar user={user} />
+                <div className="grow" style={{ minWidth: 0 }}>
+                  <div className="bold ellipsis">{user.name || t("auth.signedIn")}</div>
+                  <div className="small dim ellipsis">{accountLine(user)}</div>
+                </div>
+                <SyncPill status={status} titled />
+                <InfoBtn text={t("sync.info")} />
               </div>
-            </div>
-          </div>
-          {providers.map(([k, label], i) => (
-            <button
-              key={k}
-              className={`btn btn-secondary btn-block ${i ? "mt-8" : "mt-12"}`}
-              data-act="signIn"
-              data-p={k}
-              onClick={signIn}
-            >
-              <ProviderIcon k={k} />
-              {` ${t("more.signInWith", { name: label })}`}
-            </button>
-          ))}
+              <button
+                className="btn btn-secondary btn-block mt-12"
+                data-act="signOut"
+                onClick={signOut}
+              >
+                <Icon name="logout" />
+                {` ${t("auth.signOutOk")}`}
+              </button>
+            </>
+          ) : (
+            <>
+              <div className="acc-card">
+                <Avatar user={null} />
+                <div className="grow">
+                  <div className="bold">
+                    {t("more.localMode")}
+                    <InfoBtn text={t("more.signInInfo")} />
+                  </div>
+                </div>
+              </div>
+              {providers.map((k, i) => (
+                <button
+                  key={k}
+                  className={`btn btn-secondary btn-block ${i ? "mt-8" : "mt-12"}`}
+                  data-act="signIn"
+                  data-p={k}
+                  onClick={() => void sync().then((m) => m.signIn(k))}
+                >
+                  <ProviderIcon k={k} />
+                  {` ${t("more.signInWith", { name: providerLabels[k] })}`}
+                </button>
+              ))}
+            </>
+          )}
         </div>
       ),
       sections: [
@@ -378,11 +474,24 @@ function groupsOf(model: Model, today: number, errors: number): Group[] {
           head: "",
           items: [
             mRow(
-              <SetLine key="acc" title={t("more.accountRow")} sub={t("more.localMode")}>
-                <button className="btn btn-secondary btn-sm" data-act="signIn" onClick={signIn}>
-                  {t("more.signIn")}
-                </button>
-              </SetLine>,
+              user ? (
+                <SetLine key="acc" title={t("more.accountRow")} sub={accountLine(user)}>
+                  <button className="btn btn-secondary btn-sm" data-act="signOut" onClick={signOut}>
+                    <Icon name="logout" />
+                    {` ${t("auth.signOutOk")}`}
+                  </button>
+                </SetLine>
+              ) : (
+                <SetLine key="acc" title={t("more.accountRow")} sub={t("more.localMode")}>
+                  <button
+                    className="btn btn-secondary btn-sm"
+                    data-act="signIn"
+                    onClick={() => void sync().then((m) => m.chooseSignIn())}
+                  >
+                    {t("more.signIn")}
+                  </button>
+                </SetLine>
+              ),
               t("more.accountRow"),
               t("more.accountRowSub"),
               "konto login anmelden abmelden google github synchronisieren sync",
@@ -390,6 +499,26 @@ function groupsOf(model: Model, today: number, errors: number): Group[] {
             ),
           ],
         },
+        ...(user
+          ? [
+              {
+                head: t("auth.methods"),
+                info: t("auth.methodsInfo"),
+                items: providers.map((k) =>
+                  mRow(
+                    <ProviderRow key={k} k={k} user={user} />,
+                    providerLabels[k],
+                    user.providers.includes(k)
+                      ? user.providers.length < 2
+                        ? t("auth.isOnly")
+                        : t("auth.isLinked")
+                      : t("auth.notLinked"),
+                    `anmeldeweg anmelden verknüpfen trennen login konto ${k}`,
+                  ),
+                ),
+              },
+            ]
+          : []),
         {
           head: t("more.profile"),
           items: [
@@ -1099,7 +1228,8 @@ export function More({ model, today }: { model: Model; today: number }) {
   const [text, setText] = useState(query);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
-  const groups = groupsOf(model, today, errors);
+  const { user, status } = useAccount();
+  const groups = groupsOf(model, today, errors, user, status);
   const page = sub ? groups.find((g) => g.id === sub) : undefined;
   if (page) return <Page g={page} />;
   const q = query.trim();
@@ -1169,12 +1299,14 @@ export function More({ model, today }: { model: Model; today: number }) {
           data-v="account"
           onClick={() => openMoreSub("account")}
         >
-          <div className="avatar">
-            <Icon name="user" />
-          </div>
+          <Avatar user={user} />
           <div className="grow" style={{ minWidth: 0 }}>
-            <div className="bold ellipsis">{t("more.localMode")}</div>
+            <div className="bold ellipsis">
+              {user ? user.name || t("auth.signedIn") : t("more.localMode")}
+            </div>
+            {user ? <div className="small dim ellipsis">{accountLine(user)}</div> : null}
           </div>
+          {user ? <SyncPill status={status} /> : null}
           <Icon name="chevR" className="li-chev" />
         </button>
         {blocks.map((ids, i) => (
