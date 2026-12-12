@@ -18,6 +18,7 @@ import { Strength } from "../../src/progress-strength.tsx";
 import { Volume } from "../../src/progress-volume.tsx";
 import { PeriodPicker } from "../../src/progress-period.tsx";
 import { Body } from "../../src/progress-body.tsx";
+import { Milestones } from "../../src/milestones.tsx";
 import { Muscles } from "../../src/progress-muscles.tsx";
 import { Cardio } from "../../src/progress-cardio.tsx";
 
@@ -279,6 +280,9 @@ function Overview({
           <Text style={{ color: c.textDim }}>{t("pg.emptyText")}</Text>
         </Card>
       )}
+      {feature(model.settingsFields, "f_badges") ? (
+        <Milestones model={model} f={f} today={today} c={c} />
+      ) : null}
     </>
   );
 }
