@@ -1,4 +1,4 @@
-import { kmhValid, workoutScore } from "./analytics.ts";
+import { e1rm, kmhValid, workoutScore } from "./analytics.ts";
 import { formatClock } from "./dates.ts";
 import { workSets, type Draft } from "./draft.ts";
 import { cardioOf, kindOf, norm, type Cardio } from "./exercises.ts";
@@ -10,7 +10,15 @@ import type { Model } from "./model.ts";
 import { cardioTotals, type RecordResult } from "./records.ts";
 import { feature } from "./settings.ts";
 import { toUnit } from "./units.ts";
-import { repsText, secText, volumeReps, type Workout, type WorkoutEntry } from "./workouts.ts";
+import {
+  repsText,
+  secText,
+  strengthReps,
+  volumeReps,
+  type Workout,
+  type WorkoutEntry,
+  type WorkoutSet,
+} from "./workouts.ts";
 
 /** Cardio as text: "30 min · 5,2 km · 10,4 km/h · Stufe 8". */
 export function cardioText(
@@ -176,3 +184,36 @@ export function workoutText(model: Model, workout: Workout, f: Format, t: Transl
   lines.push("", t("share.tracked", { app }));
   return lines.join("\n");
 }
+
+/** The best effort of an entry for the share image: "80 kg × 8", "1:30", "30:00 min · 5,2 km". */
+export function shareBest(model: Model, en: WorkoutEntry, f: Format, t: Translate) {
+  const exercise = model.exerciseById.get(en.exerciseId);
+  const kind = kindOf(exercise);
+  const done = doneSets(en);
+  const [first] = done;
+  if (!first) return null;
+  const top = (score: (s: WorkoutSet) => number) =>
+    done.reduce((a, b) => (score(b) > score(a) ? b : a), first);
+  const sub = t("sets.count", { count: done.length });
+  if (kind === "cardio" && exercise)
+    return { best: cardioText(f, cardioTotals(done), cardioOf(exercise), t), sub: t("sum.cardio") };
+  if (kind === "sec") return { best: secText(top((s) => s.durationSec ?? 0)), sub };
+  if (kind === "reps") {
+    const b = top(strengthReps);
+    return {
+      best: `${t("share.reps", { reps: repsText(b) })}${b.weightKg ? ` · +${f.weight(b.weightKg)}` : ""}`,
+      sub,
+    };
+  }
+  const b = top((s) => e1rm(s.weightKg, strengthReps(s), model.settings.e1rmFormula) || s.weightKg);
+  return {
+    best: b.weightKg
+      ? `${f.number(toUnit(b.weightKg, model.settings.unit))} ${model.settings.unit} × ${repsText(b)}`
+      : t("share.reps", { reps: repsText(b) }),
+    sub,
+  };
+}
+
+/** Exercises with a new record in this workout. */
+export const workoutRecordIds = (model: Model, workoutId: string) =>
+  new Set(model.index.prEvents.filter((p) => p.workoutId === workoutId).map((p) => p.exerciseId));
