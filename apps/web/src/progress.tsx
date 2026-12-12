@@ -4,7 +4,6 @@ import { kindOf } from "@trainio/core/exercises";
 import type { Format } from "@trainio/core/format";
 import type { Model } from "@trainio/core/model";
 import {
-  big3,
   favourite,
   heatLevels,
   nextPrAttempt,
@@ -20,6 +19,7 @@ import {
   trafficLights,
   type Range,
 } from "@trainio/core/progress";
+import { milestones, milestoneText, tierName } from "@trainio/core/milestones";
 import { feature } from "@trainio/core/settings";
 import { fromUnit, toUnit } from "@trainio/core/units";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
@@ -70,8 +70,6 @@ const months = [
 const monthName = (d: Date) => formatDay(dayNumber(isoDate(d)), { month: "long" });
 const monthKey = (d: Date) => isoDate(d).slice(0, 7);
 const wd = (day: number) => t(weekdays[weekday(day)] ?? "wd.0");
-const tierKeys = ["ms.tier.0", "ms.tier.1", "ms.tier.2", "ms.tier.3", "ms.tier.4"] as const;
-const tierName = (i: number) => t(tierKeys[i] ?? "ms.tier.0");
 const sum = (list: readonly number[]) => list.reduce((s, v) => s + v, 0);
 const mean = (list: readonly number[]) => (list.length ? sum(list) / list.length : 0);
 const plus = (f: Format) => (d: number) => `${d > 0 ? "+" : ""}${f.number(d, 0)}`;
@@ -873,128 +871,18 @@ function MoreStats({ model, f, today, range, full }: Ctx) {
   );
 }
 
-type Milestone = [IconName, string, number, readonly number[], (v: number) => string];
-
 function Milestones({ model, f, today }: { model: Model; f: Format; today: number }) {
-  const { index, settings } = model;
-  const rows = index.rows;
-  const strength = rows.filter((r) => !r.cardioOnly);
-  const run = streak(rows, today, settings.weekStart);
-  const bestOf = (ids: readonly string[]) =>
-    Math.max(
-      0,
-      ...ids.flatMap((id) =>
-        (index.sessions.get(id) ?? []).flatMap((s) => (s.kind === "strength" ? [s.best] : [])),
-      ),
-    );
-  const lifts = big3.map(bestOf);
-  const perMonth = new Map<string, number>();
-  for (const r of strength)
-    perMonth.set(r.date.slice(0, 7), (perMonth.get(r.date.slice(0, 7)) ?? 0) + 1);
-  const exercises = new Set(rows.flatMap((r) => [...r.exercises, ...Object.keys(r.cardioBy)])).size;
-  const n = (v: number) => f.number(v, 0);
-  const kg = (v: number) => f.weight(v, 0);
-  const tons = (v: number) => `${f.number(v / 1000, v < 10000 ? 1 : 0)} t`;
-  const groups: [string, Milestone[]][] = [
-    [
-      t("ms.training"),
-      [
-        ["dumbbell", t("ms.workouts"), strength.length, [10, 50, 100, 250, 500], n],
-        [
-          "flame",
-          t("ms.streak"),
-          run.best,
-          [4, 12, 26, 52, 104],
-          (v) => t("ms.weeks", { n: n(v) }),
-        ],
-        ["calendar", t("ms.month"), Math.max(0, ...perMonth.values()), [8, 12, 16, 20, 25], n],
-        [
-          "timer",
-          t("ms.time"),
-          sum(rows.map((r) => r.durationSec)) / 3600,
-          [10, 50, 100, 250, 500],
-          (v) => `${n(v)} h`,
-        ],
-        ["layers", t("ms.exercises"), exercises, [10, 25, 50, 75, 100], n],
-      ],
-    ],
-    [
-      t("ms.volume"),
-      [
-        [
-          "bolt",
-          t("ms.tonnage"),
-          sum(rows.map((r) => r.volume)),
-          [10000, 100000, 500000, 1e6, 2.5e6],
-          tons,
-        ],
-        ["list", t("ms.sets"), sum(rows.map((r) => r.sets)), [500, 2500, 5000, 10000, 25000], n],
-        [
-          "repeat",
-          t("ms.reps"),
-          sum(rows.map((r) => r.reps)),
-          [5000, 25000, 50000, 100000, 250000],
-          n,
-        ],
-        ["trophy", t("ms.prs"), index.prEvents.length, [1, 10, 25, 50, 100], n],
-      ],
-    ],
-    [
-      t("ms.strength"),
-      [
-        ["plate", t("ms.bench"), lifts[0] ?? 0, [60, 80, 100, 120, 140], kg],
-        ["plate", t("ms.squat"), lifts[1] ?? 0, [80, 100, 140, 180, 220], kg],
-        ["plate", t("ms.deadlift"), lifts[2] ?? 0, [100, 140, 180, 220, 260], kg],
-        [
-          "target",
-          t("ms.big3"),
-          lifts.every((v) => v > 0) ? sum(lifts) : 0,
-          [300, 400, 500, 600, 700],
-          kg,
-        ],
-      ],
-    ],
-    [
-      t("ms.cardio"),
-      [
-        [
-          "heart",
-          t("ms.cardioTime"),
-          sum(rows.map((r) => r.cardioSec)) / 3600,
-          [5, 25, 50, 100, 250],
-          (v) => `${n(v)} h`,
-        ],
-        [
-          "flag",
-          t("ms.cardioKm"),
-          sum(rows.map((r) => r.cardioKm)),
-          [25, 100, 250, 500, 1000],
-          (v) => `${n(v)} km`,
-        ],
-      ],
-    ],
-  ];
-  const all = groups.flatMap((g) => g[1]);
-  const got = sum(all.map((m) => tierOf(m[2], m[3]).n));
-  const hours = rows
-    .filter((r) => r.startedAt && !r.imported)
-    .map((r) => new Date(r.startedAt).getHours());
-  const special: [IconName, string, string, boolean][] = [
-    ["sun", t("ms.early"), t("ms.earlySub"), hours.some((h) => h < 7)],
-    ["moon", t("ms.night"), t("ms.nightSub"), hours.some((h) => h >= 21)],
-    ["timer", t("ms.marathon"), t("ms.marathonSub"), rows.some((r) => r.durationSec >= 7200)],
-    ["flag", t("ms.first"), "", rows.length > 0],
-  ];
+  const { groups, special, got, total } = milestones(model, today);
   return (
     <>
-      <p className="small dim mb-8">
-        {t("ms.reached", { got, total: all.length * tierColors.length })}
-      </p>
+      <p className="small dim mb-8">{t("ms.reached", { got, total })}</p>
       {groups.map(([g, ms]) => (
         <div className="card mb-12" key={g}>
-          <h4 className="mb-8">{g}</h4>
-          {ms.map(([icon, label, v, th, fmt]) => {
+          <h4 className="mb-8">{t(g)}</h4>
+          {ms.map(({ icon, label: key, value: v, tiers: th, unit }) => {
             const { n: tier, next, share } = tierOf(v, th);
+            const label = t(key);
+            const fmt = (x: number) => milestoneText(f, t, unit, x);
             return (
               <div
                 className="ms-row"
@@ -1007,7 +895,7 @@ function Milestones({ model, f, today }: { model: Model; f: Format; today: numbe
                 <div className="ms-main">
                   <div className="ms-top">
                     <b>{label}</b>
-                    {tier ? <span className="ms-tier">{tierName(tier - 1)}</span> : null}
+                    {tier ? <span className="ms-tier">{tierName(t, tier - 1)}</span> : null}
                   </div>
                   <div className="ms-pips">
                     {tierColors.map((color, i) => (
@@ -1015,7 +903,7 @@ function Milestones({ model, f, today }: { model: Model; f: Format; today: numbe
                         key={color}
                         className={i < tier ? "on" : ""}
                         style={{ "--c": color }}
-                        title={`${tierName(i)}: ${fmt(th[i] ?? 0)}`}
+                        title={`${tierName(t, i)}: ${fmt(th[i] ?? 0)}`}
                       />
                     ))}
                   </div>
@@ -1023,7 +911,7 @@ function Milestones({ model, f, today }: { model: Model; f: Format; today: numbe
                     <i />
                   </div>
                   <div className="ms-sub">
-                    {`${fmt(v)} · ${next === null ? t("ms.top") : t("ms.toNext", { left: fmt(next - v), tier: tierName(tier), at: fmt(next) })}`}
+                    {`${fmt(v)} · ${next === null ? t("ms.top") : t("ms.toNext", { left: fmt(next - v), tier: tierName(t, tier), at: fmt(next) })}`}
                   </div>
                 </div>
               </div>
@@ -1039,8 +927,8 @@ function Milestones({ model, f, today }: { model: Model; f: Format; today: numbe
               <span className="bt-ic">
                 <Icon name={icon} />
               </span>
-              {label}
-              {sub ? <em>{sub}</em> : null}
+              {t(label)}
+              {sub ? <em>{t(sub)}</em> : null}
             </div>
           ))}
         </div>
