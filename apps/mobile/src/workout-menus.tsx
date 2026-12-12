@@ -7,6 +7,8 @@ import {
   autoSelect,
   deleteSet,
   duplicateSet,
+  fillable,
+  fillFromLast,
   fillWeight,
   goalWeight,
   moveEntry,
@@ -96,7 +98,8 @@ export function exerciseMenu(model: Model, draft: Draft, ei: number, open: Open)
       if (result.problem === "noWeight") Alert.alert(t("wx.noWeight"));
       else if (result.problem === "tooLight") Alert.alert(t("wx.tooLight"));
       else workoutDraft.set(result.draft);
-    } else if (key === "drop") change((d) => addDropSet(d, ctxOf(model), ei));
+    } else if (key === "fill") change((d) => fillFromLast(d, ctxOf(model), ei).draft);
+    else if (key === "drop") change((d) => addDropSet(d, ctxOf(model), ei));
     else if (key === "uni") {
       const next = toggleUnilateral(live, ei);
       const uni = next.entries[ei]?.uni ?? false;
@@ -174,6 +177,11 @@ export function exerciseMenu(model: Model, draft: Draft, ei: number, open: Open)
     title: en.exerciseName,
     items: [
       on("f_warmup") && kind === "kg" && { key: "warm", label: t("wx.warmups"), icon: "flame" },
+      fillable(draft, ctxOf(model), ei).some(Boolean) && {
+        key: "fill",
+        label: t("wx.fill"),
+        icon: "fillIn",
+      },
       !cardio && on("f_setTypes") && { key: "drop", label: t("wx.drop"), icon: "arrowDown" },
       !cardio &&
         on("f_plates") &&

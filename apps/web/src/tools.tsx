@@ -1,5 +1,6 @@
 import { e1rm, repsAtPercent } from "@trainio/core/analytics";
 import { parseNumber } from "@trainio/core/units";
+import { warmupPresets } from "@trainio/core/settings";
 import { useState } from "react";
 import { nf } from "./charts.tsx";
 import { Modal, openDialog, type Dialog } from "./dialogs.tsx";
@@ -98,33 +99,6 @@ function OneRm({ dialog }: { dialog: Dialog<null> }) {
 export const open1RM = () => void openDialog<null>((dialog) => <OneRm dialog={dialog} />);
 
 type Step = readonly [number, number];
-const presets = [
-  [
-    "short",
-    [
-      [50, 8],
-      [75, 3],
-    ],
-  ],
-  [
-    "standard",
-    [
-      [40, 5],
-      [60, 3],
-      [80, 2],
-    ],
-  ],
-  [
-    "strength",
-    [
-      [40, 5],
-      [55, 3],
-      [70, 2],
-      [85, 1],
-      [92, 1],
-    ],
-  ],
-] as const satisfies readonly (readonly [string, readonly Step[]])[];
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const sorted = (steps: readonly Step[]) => steps.toSorted((a, b) => a[0] - b[0]);
 
@@ -171,7 +145,7 @@ function WarmupConfig({ dialog }: { dialog: Dialog<null> }) {
       }
     >
       <div className="chips">
-        {presets.map(([k, list]) => (
+        {warmupPresets.map(([k, list]) => (
           <button key={k} className="chip" data-pre={k} onClick={() => setSteps(list)}>
             {t(`wu.preset.${k}`)}
           </button>
