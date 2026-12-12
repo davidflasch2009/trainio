@@ -1,5 +1,5 @@
 import { cardioText as cardioLine, draftTemplate } from "@trainio/core/summary";
-import { dayNumber, formatClock, isoDate } from "@trainio/core/dates";
+import { dayNumber, isoDate } from "@trainio/core/dates";
 import { keyOf } from "@trainio/core/docs";
 import {
   addExercises,
@@ -17,7 +17,6 @@ import {
   startDraft,
   type Draft,
   type DraftEntry,
-  type DraftSet,
   goalReps,
   minutesText,
   workSets,
@@ -61,12 +60,7 @@ export const rowSelector = (ei: number, si: number) => `.set-row[data-ei="${ei}"
 /** A weight for an input field: in the user's unit, with a decimal comma. */
 export const inputWeight = (settings: Settings, kg: number | null) =>
   weightInput(kg, settings.unit);
-export const repsText = (s: DraftSet) =>
-  s.repsR !== null ? `${s.reps ?? 0}/${s.repsR}` : `${s.reps ?? "–"}`;
-export const secText = (s: DraftSet) =>
-  s.durationSecR !== null
-    ? `${formatClock(s.durationSec ?? 0)}/${formatClock(s.durationSecR)}`
-    : formatClock(s.durationSec ?? 0);
+export { draftRepsText as repsText, draftSecText as secText } from "@trainio/core/draft";
 
 /** "2 × 4–8 per side · 82.5 kg ↑" – the arrow marks a suggested increase. */
 /** Short text of cardio: "30 min · 3,20 km · 6,4 km/h · Stufe 8". */

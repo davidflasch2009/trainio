@@ -218,6 +218,24 @@ export default function More() {
           </Row>
         ))}
       </Section>
+      <Section head={t("more.view")}>
+        {feature(f, "f_focus") ? (
+          <Row title={t("more.woView")} sub={t("more.woViewSub")}>
+            <Seg
+              k="woView"
+              opts={[
+                ["list", t("more.list")],
+                ["focus", t("more.focus")],
+              ]}
+            />
+          </Row>
+        ) : null}
+        {(["woCollapse", "autoScroll", "simpleRPE"] as const).map((k) => (
+          <Row key={k} title={t(`more.t.${k}`)} sub={t(`more.t.${k}.sub`)}>
+            <Toggle k={k} />
+          </Row>
+        ))}
+      </Section>
       <Section head={t("more.newExercises")}>
         <Row title={t("more.defSets")} sub={t("more.defSetsSub")}>
           <Choice

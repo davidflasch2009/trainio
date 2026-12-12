@@ -3,6 +3,8 @@ import {
   addSet,
   cardioValue,
   deleteSet,
+  focusIndex,
+  openIndex,
   restoreSet,
   completeSet,
   goalReps,
@@ -19,6 +21,7 @@ import {
 } from "@trainio/core/draft";
 import { cardioOf, kindOf, type Cardio, type ExerciseKind } from "@trainio/core/exercises";
 import { formatter } from "@trainio/core/format";
+import { feature } from "@trainio/core/settings";
 import { keyOf } from "@trainio/core/docs";
 import type { Model } from "@trainio/core/model";
 import { contextOf, saveWorkout } from "@trainio/core/save";
@@ -28,7 +31,7 @@ import { workoutOf } from "@trainio/core/workouts";
 import { router } from "expo-router";
 import { newId } from "@trainio/core/store";
 import { fromUnit, parseNumber, weightInput, type Unit } from "@trainio/core/units";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNow, workoutDraft } from "./draft.ts";
@@ -42,6 +45,7 @@ import { ActionMenu } from "./menu.tsx";
 import { PlateSheet } from "./plates.tsx";
 import { Prompt } from "./prompt.tsx";
 import { Swipe } from "./swipe.tsx";
+import { Collapsed, FocusBar } from "./workout-view.tsx";
 import { editPinNote, exerciseMenu, setMenu, workoutMenu, type Sheet } from "./workout-menus.tsx";
 
 const problemText = {
@@ -210,7 +214,7 @@ function SetRow({
 }) {
   const hints = hintsFor(draft, ctxOf(model), ei, si);
   const count = kind === "sec" ? s.durationSec : s.reps;
-  const put = (field: "weightKg" | "reps" | "durationSec", value: number | null) => {
+  const put = (field: "weightKg" | "reps" | "durationSec" | "rpe", value: number | null) => {
     const live = workoutDraft.get();
     if (live) workoutDraft.set(setValue(live, ei, si, field, value));
   };
@@ -258,6 +262,18 @@ function SetRow({
             put(kind === "sec" ? "durationSec" : "reps", v === null ? null : Math.round(v));
           }}
         />
+        {model.settings.rpeColumn ? (
+          <Field
+            c={c}
+            value={s.rpe === null ? "" : String(s.rpe).replace(".", ",")}
+            hint="RPE"
+            keyboard="decimal-pad"
+            commit={(text) => {
+              const v = parseNumber(text);
+              put("rpe", v === null ? null : Math.min(10, Math.max(1, v)));
+            }}
+          />
+        ) : null}
         <Pressable
           accessibilityLabel={t("wo.set")}
           onPress={() => complete(model, ei, si)}
@@ -520,6 +536,19 @@ function Entry({
             >
               {(kind === "sec" ? t("wo.seconds") : t("wo.reps")).toUpperCase()}
             </Text>
+            {model.settings.rpeColumn ? (
+              <Text
+                style={{
+                  flex: 1,
+                  textAlign: "center",
+                  color: c.textFaint,
+                  fontSize: 11,
+                  fontWeight: "700",
+                }}
+              >
+                RPE
+              </Text>
+            ) : null}
           </View>
           {en.sets.map((s, si) => (
             <SetRow
@@ -596,6 +625,21 @@ export function Workout({ draft }: { draft: Draft }) {
   const insets = useSafeAreaInsets();
   const model = useModel();
   const now = useNow();
+  const f = formatter(language, model.settings.unit);
+  const focus =
+    model.settings.focusView &&
+    feature(model.settingsFields, "f_focus") &&
+    draft.entries.length > 0;
+  const focusAt = focusIndex(draft);
+  const openAt = openIndex(draft);
+  const openUid = draft.entries[openAt]?.uid ?? null;
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  const tops = useRef(new Map<string, number>());
+  const autoScroll = model.settings.autoScroll;
+  useEffect(() => {
+    const y = openUid ? tops.current.get(openUid) : undefined;
+    if (autoScroll && y !== undefined) scroller.current?.scrollTo({ y: Math.max(0, y - 8) });
+  }, [openUid, autoScroll]);
   const [sheet, open] = useState<Sheet | null>(null);
   const [undo, setUndo] = useState<{ uid: string; si: number; set: DraftSet } | null>(null);
   useEffect(() => {
@@ -662,23 +706,37 @@ export function Workout({ draft }: { draft: Draft }) {
         </Pressable>
       </View>
       <ScrollView
+        ref={scroller}
         style={{ flex: 1 }}
         contentContainerStyle={{ gap: 10, padding: 16 }}
         keyboardShouldPersistTaps="handled"
       >
         <Rest draft={draft} now={now} c={c} />
-        {draft.entries.map((en, ei) => (
-          <Entry
-            key={en.uid}
-            model={model}
-            draft={draft}
-            en={en}
-            ei={ei}
-            open={open}
-            remove={remove}
-            c={c}
-          />
-        ))}
+        {focus ? <FocusBar draft={draft} ei={focusAt} c={c} /> : null}
+        {draft.entries.map((en, ei) =>
+          focus && ei !== focusAt ? null : (
+            <View
+              key={en.uid}
+              onLayout={(e) => {
+                tops.current.set(en.uid, e.nativeEvent.layout.y);
+              }}
+            >
+              {!focus && model.settings.collapse && ei !== openAt ? (
+                <Collapsed model={model} en={en} ei={ei} f={f} c={c} />
+              ) : (
+                <Entry
+                  model={model}
+                  draft={draft}
+                  en={en}
+                  ei={ei}
+                  open={open}
+                  remove={remove}
+                  c={c}
+                />
+              )}
+            </View>
+          ),
+        )}
         <Pressable
           accessibilityRole="button"
           onPress={() => open(workoutMenu(model, draft, open))}
