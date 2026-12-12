@@ -7,7 +7,13 @@ import { heartPlanOf, maxHeartRate } from "@trainio/core/heart";
 import { modelOf, type Model } from "@trainio/core/model";
 import { phasesOf, startPeriod } from "@trainio/core/progress";
 import { recomputeRecords } from "@trainio/core/records";
-import { feature } from "@trainio/core/settings";
+import {
+  birthYearInput,
+  feature,
+  featureList,
+  hrMaxInput,
+  repsInput,
+} from "@trainio/core/settings";
 import { plannedDays } from "@trainio/core/templates";
 import { fromUnit, parseNumber, toUnit } from "@trainio/core/units";
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -382,30 +388,6 @@ function openPlateTool(model: Model) {
 
 const restOptions = [45, 60, 90, 120, 150, 180, 240, 300];
 const toastCats = ["confirm", "workout", "pr", "sync", "update"] as const;
-/** The feature switches by group. */
-const featureList = [
-  ["nav", ["f_exercises", "f_progress"]],
-  [
-    "progress",
-    [
-      "f_score",
-      "f_strength",
-      "f_volume",
-      "f_muscles",
-      "f_cardio",
-      "f_heart",
-      "f_body",
-      "f_moreStats",
-      "f_badges",
-    ],
-  ],
-  ["body", ["f_bodyFat", "f_measures", "f_photos"]],
-  [
-    "workout",
-    ["f_warmup", "f_plates", "f_suggest", "f_prs", "f_setTypes", "f_focus", "f_woExtras"],
-  ],
-  ["tools", ["f_arrow", "f_tools"]],
-] as const;
 type ToggleKey =
   | (typeof featureList)[number][1][number]
   | `toast_${(typeof toastCats)[number]}`
@@ -597,10 +579,7 @@ function groupsOf(
                 placeholder={t("hr.birthYearPh")}
                 style={{ maxWidth: 110 }}
                 wait={600}
-                commit={(v) => {
-                  const y = Number.parseInt(v, 10);
-                  save({ birthYear: y > 1920 && y <= new Date().getFullYear() - 8 ? y : null });
-                }}
+                commit={(v) => save({ birthYear: birthYearInput(v, new Date().getFullYear()) })}
               />,
               "alter herz puls zonen vo2max profil",
             ),
@@ -615,10 +594,7 @@ function groupsOf(
                 placeholder={max?.estimated ? t("more.about", { bpm: max.bpm }) : t("hr.maxPh")}
                 style={{ maxWidth: 110 }}
                 wait={600}
-                commit={(v) => {
-                  const n = Number.parseInt(v, 10);
-                  save({ hrMax: n >= 120 && n <= 230 ? n : null });
-                }}
+                commit={(v) => save({ hrMax: hrMaxInput(v) })}
               />,
               "herzfrequenz max puls zonen herz",
             ),
@@ -875,8 +851,8 @@ function groupsOf(
                 inputMode="text"
                 style={{ maxWidth: 110 }}
                 onBlur={(e) => {
-                  const v = e.target.value.trim().replaceAll(/\s+/g, "").replaceAll(/[–—]/g, "-");
-                  if (/^\d{1,3}(-\d{1,3})?$/.test(v)) save({ defReps: v });
+                  const v = repsInput(e.target.value);
+                  if (v) save({ defReps: v });
                   else {
                     toast(t("more.defRepsBad"), "warn");
                     e.target.value = s.defReps;

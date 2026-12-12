@@ -1,18 +1,46 @@
 import { app } from "@trainio/core/app";
 import { formatClock } from "@trainio/core/dates";
+import { maxHeartRate } from "@trainio/core/heart";
+import { phasesOf } from "@trainio/core/progress";
+import {
+  birthYearInput,
+  feature,
+  featureList,
+  hrMaxInput,
+  repsInput,
+} from "@trainio/core/settings";
 import { plannedDays } from "@trainio/core/templates";
 import { fromUnit, toUnit } from "@trainio/core/units";
-import { ScrollView, Text } from "react-native";
+import { router } from "expo-router";
+import { Alert, Pressable, ScrollView, Text } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AccountSection } from "../../src/account.tsx";
+import { Icon } from "../../src/icon.tsx";
 import { t } from "../../src/i18n.ts";
-import { Choice, NumberSetting, Row, Section, Seg, Toggle } from "../../src/settings.tsx";
-import { saveSettings, useModel } from "../../src/store.ts";
+import { Picker } from "../../src/choices.tsx";
+import { useMinute } from "../../src/draft.ts";
+import {
+  Choice,
+  NumberSetting,
+  Row,
+  Section,
+  Seg,
+  TextSetting,
+  Toggle,
+} from "../../src/settings.tsx";
+import { refreshRecords, saveSettings, useModel } from "../../src/store.ts";
 import { mobileDesigns, usePalette } from "../../src/theme.ts";
 
 const restOptions = [45, 60, 90, 120, 150, 180, 240, 300];
 
-/** Mehr: the settings people change most, in the web app's settings doc. */
+/** A new 1RM formula and the records it gives. */
+async function recalc(formula: string) {
+  await saveSettings({ e1rmFormula: formula });
+  await refreshRecords();
+  Alert.alert(t("more.recalced"));
+}
+
+/** Mehr: the settings, in the web app's settings doc. */
 export default function More() {
   const c = usePalette();
   const insets = useSafeAreaInsets();
@@ -20,6 +48,15 @@ export default function More() {
   const s = model.settings;
   const active = model.activePlan;
   const unit = s.unit;
+  const f = model.settingsFields;
+  const text = (k: string) => {
+    const v = f[k];
+    return typeof v === "string" ? v : "";
+  };
+  const whole = (k: string) => (typeof f[k] === "number" ? String(f[k]) : "");
+  const year = new Date(useMinute()).getFullYear();
+  const max = maxHeartRate(f, year);
+  const phases = phasesOf(f);
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: c.bg }}
@@ -28,6 +65,42 @@ export default function More() {
     >
       <Text style={{ color: c.text, fontSize: 28, fontWeight: "700" }}>{t("tab.more")}</Text>
       <AccountSection />
+      <Section head={t("more.profile")}>
+        <Row title={t("more.name")} sub={t("more.nameSub")}>
+          <TextSetting
+            value={text("displayName")}
+            placeholder={t("more.namePh")}
+            commit={(v) => void saveSettings({ displayName: v.trim() })}
+          />
+        </Row>
+        <Row title={t("more.sex")} sub={t("more.sexSub")}>
+          <Seg
+            k="sex"
+            opts={[
+              ["m", t("more.man")],
+              ["f", t("more.woman")],
+            ]}
+          />
+        </Row>
+        <Row title={t("hr.birthYear")} sub={t("more.birthSub")}>
+          <TextSetting
+            value={whole("birthYear")}
+            placeholder={t("hr.birthYearPh")}
+            numeric
+            width={90}
+            commit={(v) => void saveSettings({ birthYear: birthYearInput(v, year) })}
+          />
+        </Row>
+        <Row title={t("hr.maxTitle")} sub={t("more.maxSub")}>
+          <TextSetting
+            value={whole("hrMax")}
+            placeholder={max?.estimated ? t("more.about", { bpm: max.bpm }) : t("hr.maxPh")}
+            numeric
+            width={90}
+            commit={(v) => void saveSettings({ hrMax: hrMaxInput(v) })}
+          />
+        </Row>
+      </Section>
       <Section head={t("more.planWeek")}>
         <Row title={t("more.activePlan")} sub={t("more.activePlanSub")}>
           <Choice
@@ -88,12 +161,70 @@ export default function More() {
           />
         </Row>
       </Section>
+      <Section head={t("more.analysis")}>
+        <Row title={t("more.formula")} sub={t("more.formulaSub")}>
+          <Picker
+            value={s.e1rmFormula}
+            options={[
+              ["epley", "Epley"],
+              ["brzycki", "Brzycki"],
+              ["avg", t("st.formula.avg")],
+            ]}
+            onChange={(v) => void recalc(v)}
+          />
+        </Row>
+        <Row title={t("more.period")} sub={t("more.periodSub")}>
+          <Choice
+            k="progPeriod"
+            opts={[
+              ["last", t("more.lastChosen")],
+              ["4w", t("period.4w")],
+              ["3m", t("period.3m")],
+              ["6m", t("period.6m")],
+              ["1y", t("period.1y")],
+              ["all", t("period.all")],
+              ...phases.map((p) => [`ph:${p.id}`, t("more.phase", { name: p.name })] as const),
+            ]}
+          />
+        </Row>
+      </Section>
       <Section head={t("more.input")}>
         {(["prefillText", "woPrev", "carryNext"] as const).map((k) => (
           <Row key={k} title={t(`more.t.${k}`)} sub={t(`more.t.${k}.sub`)}>
             <Toggle k={k} />
           </Row>
         ))}
+      </Section>
+      <Section head={t("more.newExercises")}>
+        <Row title={t("more.defSets")} sub={t("more.defSetsSub")}>
+          <Choice
+            k="defSets"
+            opts={[1, 2, 3, 4, 5, 6, 8, 10].map((n) => [n, t("more.sets", { count: n })] as const)}
+          />
+        </Row>
+        <Row title={t("more.defReps")} sub={t("more.defRepsSub")}>
+          <TextSetting
+            value={s.defReps}
+            width={90}
+            commit={(v) => {
+              const reps = repsInput(v);
+              if (reps) void saveSettings({ defReps: reps });
+              else Alert.alert(t("more.defRepsBad"));
+            }}
+          />
+        </Row>
+      </Section>
+      <Section head={t("more.finish")}>
+        <Row title={t("more.finishConfirm")} sub={t("more.finishConfirmSub")}>
+          <Choice
+            k="finishConfirm"
+            opts={[
+              ["always", t("more.always")],
+              ["open", t("more.whenOpen")],
+              ["never", t("more.never")],
+            ]}
+          />
+        </Row>
       </Section>
       <Section head={t("more.g.rest")}>
         <Row title={t("more.defRest")} sub={t("more.defRestSub")}>
@@ -104,6 +235,33 @@ export default function More() {
         </Row>
         <Row title={t("more.t.autoRest")} sub={t("more.t.autoRest.sub")}>
           <Toggle k="autoRest" />
+        </Row>
+      </Section>
+      <Section head={t("more.special")}>
+        <Row title={t("more.afterWarm")} sub={t("more.afterWarmSub")}>
+          <Choice
+            k="restWarmSec"
+            opts={[
+              [15, "0:15 min"],
+              [30, "0:30 min"],
+              [45, "0:45 min"],
+              [60, "1:00 min"],
+              [90, "1:30 min"],
+              ["same", t("more.asNormal")],
+            ]}
+          />
+        </Row>
+        <Row title={t("more.beforeDrop")} sub={t("more.beforeDropSub")}>
+          <Choice
+            k="restDropSec"
+            opts={[
+              ["normal", t("more.asNormal")],
+              [0, t("more.noRest")],
+              [10, "0:10 min"],
+              [15, "0:15 min"],
+              [30, "0:30 min"],
+            ]}
+          />
         </Row>
       </Section>
       <Section head={t("more.g.look")}>
@@ -122,6 +280,25 @@ export default function More() {
           />
         </Row>
       </Section>
+      {feature(f, "f_exercises") ? null : (
+        <Section head="">
+          <Pressable accessibilityRole="button" onPress={() => router.navigate("/exercises")}>
+            <Row title={t("more.library")}>
+              <Icon name="chevR" size={18} color={c.textFaint} />
+            </Row>
+          </Pressable>
+        </Section>
+      )}
+      <Text style={{ color: c.textDim, marginHorizontal: 4 }}>{t("more.featuresIntro")}</Text>
+      {featureList.map(([g, keys]) => (
+        <Section key={g} head={`${t("more.g.features")} · ${t(`more.fg.${g}`)}`}>
+          {keys.map((k) => (
+            <Row key={k} title={t(`more.t.${k}`)} sub={t(`more.t.${k}.sub`)}>
+              <Toggle k={k} />
+            </Row>
+          ))}
+        </Section>
+      ))}
       <Text style={{ color: c.textFaint, textAlign: "center", marginBottom: 12 }}>
         {`${app.name} · ${t("more.version", { v: app.version })}`}
       </Text>

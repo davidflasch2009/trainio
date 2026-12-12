@@ -1,5 +1,13 @@
 import { expect, test } from "vite-plus/test";
-import { feature, lookAttributes, schemeOf, settingsOf } from "./settings.ts";
+import {
+  birthYearInput,
+  feature,
+  hrMaxInput,
+  lookAttributes,
+  repsInput,
+  schemeOf,
+  settingsOf,
+} from "./settings.ts";
 
 test("missing settings fall back to the legacy defaults", () => {
   expect(settingsOf(undefined)).toMatchObject({
@@ -129,4 +137,16 @@ test("Liquid Glass floats its tab bar and shows its wallpaper unless told otherw
     "data-nav": "classic",
     "data-wall": null,
   });
+});
+
+test("typed profile and rep settings keep only plausible values", () => {
+  expect(["1920", "1990", "2018", "2019", "x"].map((v) => birthYearInput(v, 2026))).toEqual([
+    null,
+    1990,
+    2018,
+    null,
+    null,
+  ]);
+  expect(["119", "120", "230", "231", ""].map(hrMaxInput)).toEqual([null, 120, 230, null, null]);
+  expect(["8 – 12", "10", "8-", "1000"].map(repsInput)).toEqual(["8-12", "10", null, null]);
 });
