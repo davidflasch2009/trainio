@@ -280,6 +280,13 @@ export default function More() {
           />
         </Row>
       </Section>
+      <Section head="">
+        <Pressable accessibilityRole="button" onPress={() => router.push("/data")}>
+          <Row title={t("more.g.data")}>
+            <Icon name="chevR" size={18} color={c.textFaint} />
+          </Row>
+        </Pressable>
+      </Section>
       {feature(f, "f_exercises") ? null : (
         <Section head="">
           <Pressable accessibilityRole="button" onPress={() => router.navigate("/exercises")}>
