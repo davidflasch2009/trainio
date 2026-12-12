@@ -20,6 +20,10 @@ import { formatter } from "@trainio/core/format";
 import { keyOf } from "@trainio/core/docs";
 import type { Model } from "@trainio/core/model";
 import { contextOf, saveWorkout } from "@trainio/core/save";
+import { goalsOf, goalsReached } from "@trainio/core/goals";
+import { goalsWithReached } from "@trainio/core/summary";
+import { workoutOf } from "@trainio/core/workouts";
+import { router } from "expo-router";
 import { newId } from "@trainio/core/store";
 import { fromUnit, parseNumber, weightInput, type Unit } from "@trainio/core/units";
 import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
@@ -27,7 +31,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNow, workoutDraft } from "./draft.ts";
 import { language, t } from "./i18n.ts";
 import { Icon } from "./icon.tsx";
-import { store, useModel } from "./store.ts";
+import { saveSettings, store, useModel } from "./store.ts";
+import { finished } from "./summary.ts";
 import { type Palette, usePalette } from "./theme.ts";
 
 const problemText = {
@@ -59,6 +64,22 @@ async function finish(model: Model) {
     ...result.removes.map((id) => store.remove({ id: keyOf("prs", id) })),
   ]);
   workoutDraft.set(null);
+  const workout = workoutOf(result.id, result.fields);
+  if (draft.editing || !workout) {
+    Alert.alert(t("fin.updated"));
+    return;
+  }
+  const reached = goalsReached(goalsOf(model.settingsFields), workout, model.settings.e1rmFormula);
+  if (reached.length)
+    await saveSettings({
+      goals: goalsWithReached(
+        model.settingsFields.goals,
+        new Set(reached.map((r) => r.goal.id)),
+        Date.now(),
+      ),
+    });
+  finished.set({ id: result.id, draft, results: result.results, reached });
+  router.push("/summary");
 }
 
 function askFinish(model: Model, draft: Draft) {

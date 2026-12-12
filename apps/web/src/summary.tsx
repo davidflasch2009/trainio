@@ -1,15 +1,20 @@
-import { scoreWeights, workoutScore, type Score } from "@trainio/core/analytics";
+import { scoreWeights, type Score } from "@trainio/core/analytics";
 import { keyOf } from "@trainio/core/docs";
 import { liveStats, type Draft } from "@trainio/core/draft";
-import { kindOf } from "@trainio/core/exercises";
-import { formatter, type Format } from "@trainio/core/format";
+import { formatter } from "@trainio/core/format";
 import { goalsOf, goalsReached, type Goal } from "@trainio/core/goals";
-import { isObject } from "@trainio/core/json";
 import { modelOf, type Model } from "@trainio/core/model";
-import { cardioTotals, type RecordResult } from "@trainio/core/records";
+import type { RecordResult } from "@trainio/core/records";
 import { saveWorkout } from "@trainio/core/save";
-import { feature } from "@trainio/core/settings";
-import { volumeReps, workoutOf, type Workout } from "@trainio/core/workouts";
+import {
+  goalLabel,
+  goalsWithReached,
+  improvements,
+  prLabel,
+  realRecords,
+  workoutSummary,
+} from "@trainio/core/summary";
+import { workoutOf, type Workout } from "@trainio/core/workouts";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { nf } from "./charts.tsx";
 import { confirmDialog, Modal, openDialog, type Dialog } from "./dialogs.tsx";
@@ -23,46 +28,6 @@ import { save, saveAsTemplate } from "./workout-actions.tsx";
 import { contextOf } from "./workout-context.ts";
 
 const ringLength = 2 * Math.PI * 52;
-
-const goalLabel = (f: Format, goal: Goal) =>
-  goal.type === "wr" ? `${goal.reps} × ${f.weight(goal.kg)}` : `${f.weight(goal.kg)} 1RM`;
-
-function prLabel(f: Format, model: Model, r: RecordResult) {
-  if (r.kind === "cardio") {
-    const c = r.totals;
-    return `${r.name} ${r.kmh ? `${nf(c.kmh, 1)} km/h` : r.km ? `${nf(c.km, c.km < 100 ? 2 : 1)} km` : f.duration(c.seconds)}`;
-  }
-  const b = r.bests;
-  if (r.kind === "better" && r.weight && b.heavy)
-    return `${r.name} ${f.weight(b.heavy.weight)} × ${b.heavy.reps}`;
-  if (r.kind === "better" && r.e1rm && b.bestSet)
-    return t("pr.e1rm", {
-      name: r.name,
-      weight: f.weight(b.best1),
-      set: `${f.weight(b.bestSet.weight)} × ${b.bestSet.reps}`,
-    });
-  if (r.kind === "better" && r.reps)
-    return t("pr.reps", {
-      name:
-        kindOf(model.exerciseById.get(r.exerciseId)) === "reps" && !b.bestWeight
-          ? r.name
-          : `${r.name} ${f.weight(b.bestWeight)} ×`,
-      reps: b.bestReps,
-    });
-  return t("pr.volume", { name: r.name, volume: f.volume(b.volume) });
-}
-
-const improvements = (r: RecordResult) =>
-  r.kind === "better"
-    ? [
-        r.weight && t("sum.imp.weight"),
-        r.e1rm && t("sum.imp.e1rm"),
-        r.volume && t("sum.imp.volume"),
-        r.reps && t("sum.imp.reps"),
-      ]
-    : r.kind === "cardio"
-      ? [r.duration && t("sum.imp.duration"), r.km && t("sum.imp.km"), r.kmh && t("sum.imp.kmh")]
-      : [];
 
 /** The score ring: fills and counts up; gold at 100, with confetti right after a workout. */
 export function ScoreRing({
@@ -259,36 +224,14 @@ function Summary({
   const f = formatter(language, model.settings.unit);
   const [open, setOpen] = useState(false);
   const body = useRef<HTMLDivElement>(null);
-  const score = feature(model.settingsFields, "f_score")
-    ? workoutScore(model.index, workout.id)
-    : null;
-  const prsOn = feature(model.settingsFields, "f_prs");
-  const isCardio = (id: string) => kindOf(model.exerciseById.get(id)) === "cardio";
-  const done = workout.entries
-    .filter((e) => !isCardio(e.exerciseId))
-    .flatMap((e) => e.sets.filter((s) => s.done && !s.warmup));
-  const cardio = cardioTotals(
-    workout.entries.filter((e) => isCardio(e.exerciseId)).flatMap((e) => e.sets),
-  );
-  const volume = done.reduce((sum, s) => sum + volumeReps(s) * s.weightKg, 0);
-  const rpes = done.flatMap((s) => (s.rpe ? [s.rpe] : []));
-  const real = prsOn
-    ? results.filter((r) => r.kind === "better" || (r.kind === "cardio" && !r.first))
-    : [];
-  const firsts = prsOn
-    ? results.filter((r) => (r.kind === "first" && !r.fix) || (r.kind === "cardio" && r.first))
-    : [];
-  const fixes = results.filter((r) => r.kind === "first" && r.fix);
-  const before = model.index.rows.findLast(
-    (r) =>
-      r.id !== workout.id &&
-      (workout.planId
-        ? r.planId === workout.planId && r.planDayName === workout.planDayName
-        : r.name === workout.name),
+  const { score, sets, volume, rpe, cardio, real, firsts, fixes, before } = workoutSummary(
+    model,
+    workout,
+    results,
   );
   const tiles: Tile[] = [
     [t("sum.duration"), ""],
-    ...(done.length || !cardio.count
+    ...(sets || !cardio.count
       ? ([
           [
             t("sum.volume"),
@@ -299,10 +242,8 @@ function Summary({
               </em>
             ) : null,
           ],
-          [t("sum.sets"), done.length],
-          ...(rpes.length
-            ? [[t("sum.rpe"), nf(rpes.reduce((a, b) => a + b, 0) / rpes.length, 1)] as const]
-            : []),
+          [t("sum.sets"), sets],
+          ...(rpe ? [[t("sum.rpe"), nf(rpe, 1)] as const] : []),
         ] satisfies Tile[])
       : []),
     ...(cardio.count
@@ -398,8 +339,8 @@ function Summary({
                     <Icon name="trophy" />
                   </span>
                   <span className="li-main">
-                    <span className="li-title">{prLabel(f, model, r)}</span>
-                    <div className="li-sub">{improvements(r).filter(Boolean).join(" · ")}</div>
+                    <span className="li-title">{prLabel(f, model, r, t)}</span>
+                    <div className="li-sub">{improvements(r, t).join(" · ")}</div>
                   </span>
                 </div>
               ))}
@@ -484,15 +425,7 @@ export async function finishWorkout(model: Model) {
   const reached = goalsReached(goalsOf(model.settingsFields), workout, model.settings.e1rmFormula);
   if (reached.length) {
     const ids = new Set(reached.map((r) => r.goal.id));
-    const goals = Array.isArray(model.settingsFields.goals) ? model.settingsFields.goals : [];
-    const now = Date.now();
-    await saveSettings({
-      goals: goals.map((g) =>
-        isObject(g) && typeof g.id === "string" && ids.has(g.id)
-          ? Object.assign({}, g, { reachedAt: now })
-          : g,
-      ),
-    });
+    await saveSettings({ goals: goalsWithReached(model.settingsFields.goals, ids, Date.now()) });
   }
   const fresh = modelOf(store.docs());
   const f = formatter(language, fresh.settings.unit);
@@ -506,9 +439,7 @@ export async function finishWorkout(model: Model) {
       reached={reached}
     />
   ));
-  const real = feature(fresh.settingsFields, "f_prs")
-    ? result.results.filter((r) => r.kind === "better" || (r.kind === "cardio" && !r.first))
-    : [];
+  const real = realRecords(fresh, result.results);
   if (reached.length || real.length) confetti(fresh.settings);
   reached.forEach(({ goal }, i) =>
     setTimeout(
@@ -523,5 +454,8 @@ export async function finishWorkout(model: Model) {
     ),
   );
   for (const [i, r] of real.slice(0, 4).entries())
-    setTimeout(() => toast(t("sum.prToast", { label: prLabel(f, fresh, r) }), "pr"), 500 + i * 900);
+    setTimeout(
+      () => toast(t("sum.prToast", { label: prLabel(f, fresh, r, t) }), "pr"),
+      500 + i * 900,
+    );
 }
