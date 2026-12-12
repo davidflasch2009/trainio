@@ -1,16 +1,17 @@
 import {
   analyzeArrow,
   arrowCommitOf,
+  arrowErrorText,
+  arrowWarnings,
+  brokenText,
   arrowExample,
   previousArrow,
   type ArrowAnalysis,
-  type ArrowError,
-  type BrokenReason,
 } from "@trainio/core/arrow";
 import { keyOf } from "@trainio/core/docs";
 import { muscles, norm } from "@trainio/core/exercises";
 import type { Format } from "@trainio/core/format";
-import { categoryLabel, muscleLabel } from "@trainio/core/i18n";
+import { categoryLabel } from "@trainio/core/i18n";
 import { isoDate } from "@trainio/core/dates";
 import {
   lastImport,
@@ -277,81 +278,7 @@ export async function undoImport() {
   toast(t("imp.undone"), "success");
 }
 
-const shortDay = { day: "2-digit", month: "2-digit" } as const;
 const tableDay = { day: "2-digit", month: "2-digit", year: "2-digit" } as const;
-
-function datesOf(f: Format, dates: readonly string[]) {
-  const list = [...new Set(dates)];
-  return `${list
-    .slice(0, 6)
-    .map((d) => `${f.day(d, shortDay)}.`)
-    .join(", ")}${dates.length > 6 ? " …" : ""}`;
-}
-
-function brokenText(reason: BrokenReason) {
-  switch (reason.kind) {
-    case "object":
-      return t("arrow.brokenObject");
-    case "date":
-      return t("arrow.brokenDate");
-    case "entries":
-      return t("arrow.brokenEntries");
-    case "name":
-      return t("arrow.brokenName", { n: reason.entry });
-    case "sets":
-      return t("arrow.brokenSets", { name: reason.exercise });
-    case "setObject":
-      return t("arrow.brokenSetObject", { name: reason.exercise, n: reason.set });
-    case "setMissing":
-      return t("arrow.brokenSetMissing", { name: reason.exercise, n: reason.set });
-    default:
-      return t("arrow.brokenSetNumber", { name: reason.exercise, n: reason.set });
-  }
-}
-
-function errorText(error: ArrowError) {
-  switch (error.kind) {
-    case "empty":
-      return t("arrow.empty");
-    case "object":
-      return t("arrow.notObject");
-    case "head":
-      return error.problems.map((p) => t(`arrow.head.${p}`)).join("\n");
-    default:
-      return error.line
-        ? t("arrow.jsonAt", {
-            line: error.line,
-            column: error.column,
-            source: error.source,
-            message: error.message,
-          })
-        : t("arrow.json", { message: error.message });
-  }
-}
-
-function warningsOf(a: ArrowAnalysis, f: Format) {
-  const guessed = a.newExercises.filter((e) => e.guessed);
-  return [
-    ...(a.lb ? [t("arrow.warnLb")] : []),
-    ...(a.dupes.length
-      ? [t("arrow.warnDupes", { count: a.dupes.length, dates: datesOf(f, a.dupes) })]
-      : []),
-    ...(a.maybe.length
-      ? [t("arrow.warnMaybe", { count: a.maybe.length, dates: datesOf(f, a.maybe) })]
-      : []),
-    ...guessed.map((e) =>
-      e.muscleGroups.length
-        ? t("arrow.warnGuessedMuscles", {
-            name: e.name,
-            category: categoryLabel(t, e.category),
-            muscles: e.muscleGroups.map((m) => muscleLabel(t, m)).join(", "),
-          })
-        : t("arrow.warnGuessed", { name: e.name, category: categoryLabel(t, e.category) }),
-    ),
-    ...(a.estimated ? [t("arrow.warnDuration", { count: a.estimated })] : []),
-    ...(a.progressDupes ? [t("arrow.warnBodyDupes", { count: a.progressDupes })] : []),
-  ];
-}
 
 type Workout = ArrowAnalysis["items"][number];
 
@@ -458,7 +385,7 @@ function Preview({
           <Icon name="chart" className="imp-ic" />
           {` ${t("arrow.body", { count: a.progress.length })}`}
         </div>
-        {warningsOf(a, f).map((w) => (
+        {arrowWarnings(a, f, t).map((w) => (
           <div key={w} className="warn-line">
             <Icon name="warn" className="imp-ic" />
             {` ${w}`}
@@ -474,7 +401,7 @@ function Preview({
               <div key={b.index} className="danger-text small">
                 {`• ${b.date ? t("arrow.workoutAt", { n: b.index + 1, date: b.date }) : t("arrow.workoutN", { n: b.index + 1 })}: ${b.reasons
                   .slice(0, 3)
-                  .map(brokenText)
+                  .map((r) => brokenText(r, t))
                   .join("; ")}`}
               </div>
             ))}
@@ -725,7 +652,7 @@ function ArrowImport({ dialog }: { dialog: Dialog<null> }) {
         ) : state instanceof Error ? (
           <div className="import-err">{t("arrow.failed", { message: state.message })}</div>
         ) : analysis?.error ? (
-          <div className="import-err">{errorText(analysis.error)}</div>
+          <div className="import-err">{arrowErrorText(analysis.error, t)}</div>
         ) : ready ? (
           <Preview a={ready} prev={prev} replace={replace} setReplace={setReplace} />
         ) : null}
