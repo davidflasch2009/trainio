@@ -1,6 +1,6 @@
 export const app = {
   name: "Trainio",
-  version: "1.41.1",
+  version: "1.41.2",
   repo: "https://github.com/davidflasch2009/trainio",
   contact: "https://github.com/davidflasch2009/trainio/issues",
   /** The Firebase project `legacy/` shares; a web config is public by design. */

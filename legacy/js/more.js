@@ -187,9 +187,6 @@ function lookGroup(s) {
             ${designPair(d.id)}
             <span class="dt-name">${esc(d.name)}${d.id === D.id ? icon('checkCircle') : ''}</span>
           </button>`).join('')}</div>`],
-      ['App-Icon', [mRow(`<button class="list-item" data-act="moreSub" data-v="look"><span class="li-icon"><img class="li-img" src="${iconSrc()}" alt=""></span><span class="li-main"><span class="li-title">App-Icon</span></span>${icon('chevR', 'li-chev')}</button>`,
-          'App-Icon', 'Symbol auf dem Home-Bildschirm', 'icon logo symbol home bildschirm', 'search')],
-        `<div class="icon-grid hscroll" data-row="icon">${APP_ICONS.map(id => `<button class="icon-tile ${id === iconId() ? 'active' : ''}" data-act="iconSet" data-v="${id}" aria-pressed="${id === iconId()}" aria-label="App-Icon ${id}"><img src="${iconSrc('icon-192.png', id)}" alt="" decoding="async"></button>`).join('')}</div>${iconHomeBtn()}`, iconHint()],
       ['Farben & Modus', [
         D.phased ? st('Tageszeit', Sky.settingsSub(), Sky.settingsHtml(), 'hell dunkel dark light nachtmodus tag nacht sonne mond dämmerung sonnenuntergang zeitraffer')
           : st('Modus', '„Uhrzeit": hell von 7 bis 19 Uhr, danach dunkel. Jedes Design gibt es hell und dunkel – „Tag & Nacht" folgt von selbst dem Himmel.', seg('theme', [['light', 'Hell'], ['dark', 'Dunkel'], ['system', 'System'], ['time', 'Uhrzeit']]), 'hell dunkel dark light nachtmodus'),
@@ -268,38 +265,6 @@ Actions.tileMove = el => {
   Store.saveSettings({ homeTiles: all });
 };
 
-/* ---------- App-Icon ---------- */
-/* Hinweis je Gerät – steckt im (i) neben „App-Icon" */
-function iconHint() {
-  const ios = Auth.isIOS(), android = /Android/i.test(navigator.userAgent);
-  if (ios && isStandalone()) return 'Auf dem iPhone legt der Home-Bildschirm das Icon beim Hinzufügen fest – „Auf dem Home-Bildschirm übernehmen" führt dich durch.';
-  if (ios) return 'Jetzt in Safari: Teilen → Zum Home-Bildschirm – die App bekommt dann dieses Icon.';
-  if (android) return 'Chrome übernimmt das neue Icon auf dem Home-Bildschirm meist innerhalb eines Tages, manchmal mit Rückfrage. Sofort geht es, wenn du die App neu installierst.';
-  return 'Das Icon im Browser-Tab und in der Seitenleiste ändert sich sofort.';
-}
-const iconHomeBtn = () => Auth.isIOS() && isStandalone() ? `<button class="btn btn-secondary btn-block mt-12" data-act="iconHome">${icon('install')} Auf dem Home-Bildschirm übernehmen</button>` : '';
-Actions.iconSet = el => { Store.saveSettings({ appIcon: el.dataset.v }); applyIcon(); };
-/** iPhone: Icon wird beim Hinzufügen festgelegt → Safari mit ?icon=N öffnen, neu hinzufügen, alte App löschen */
-Actions.iconHome = () => {
-  const url = location.origin + location.pathname.replace(/index\.html$/, '') + '?icon=' + iconId();
-  const user = Auth.user();
-  const m = Modal.open({ title: 'Icon auf den Home-Bildschirm', size: 'sm',
-    body: `<div class="row" style="gap:12px;align-items:center"><img src="${iconSrc()}" alt="" style="width:56px;height:56px;border-radius:13px;flex-shrink:0"><p class="small dim">Das iPhone legt das Icon beim Hinzufügen zum Home-Bildschirm fest. So bekommst du dieses Icon:</p></div>
-      ${user ? '' : `<div class="card mt-12" style="border-color:var(--warning)"><p class="small"><b>Achtung:</b> Du bist nicht angemeldet. Die neue App startet ohne deine Daten, und beim Löschen der alten App gehen sie verloren. Melde dich vorher an (Mehr → Konto & Profil) oder erstelle ein Backup und stelle es in der neuen App wieder her.</p>
-        <button class="btn btn-secondary btn-sm mt-8" data-act="backupJSON">${icon('download')} Backup erstellen</button></div>`}
-      <ol class="small mt-12" style="padding-left:20px;line-height:1.75">
-        <li><b>In Safari öffnen</b> (Knopf unten) – oder den Link kopieren und in Safari einfügen.</li>
-        <li>In Safari <b>Teilen</b> ${icon('share').replace('<svg', '<svg width="15" height="15" style="vertical-align:-2px"')} → <b>„Zum Home-Bildschirm“</b> → Hinzufügen.</li>
-        <li>Die neue App öffnen und ${user ? 'kurz prüfen, ob deine Daten da sind (Sync)' : 'das Backup wiederherstellen (Mehr → Daten → Restore)'}.</li>
-        <li>Erst dann die alte Trainio-App löschen: lange drücken → <b>App entfernen</b>.</li>
-      </ol>`,
-    foot: `<button class="btn btn-secondary" data-x="copy">${icon('copy')} Link kopieren</button><a class="btn btn-primary" href="${esc(url)}" target="_blank" rel="noopener">In Safari öffnen</a>` });
-  m.el.addEventListener('click', async e => {
-    if (!e.target.closest('[data-x="copy"]')) return;
-    try { await navigator.clipboard.writeText(url); toast('Link kopiert – in Safari einfügen', 'success', { cat: 'always' }); }
-    catch (err) { promptDialog({ title: 'Link für Safari', label: 'Markieren und kopieren', value: url }); }
-  });
-};
 Actions.lookSet = el => setLook(el.dataset.k, el.dataset.v);
 Changes.lookToggle = el => setLook(el.dataset.k, el.checked);
 Changes.lookSelect = el => setLook(el.dataset.k, el.value);
@@ -374,7 +339,7 @@ Views.more = {
       const keep = Object.fromEntries($$('.hscroll[data-row]', el).map(r => [r.dataset.row, r.scrollLeft]));
       el.innerHTML = html;
       el._html = html;
-      // Wisch-Reihen (Design, App-Icon): Position halten, beim Öffnen die aktive Kachel in die Mitte
+      // Wisch-Reihen (Design): Position halten, beim Öffnen die aktive Kachel in die Mitte
       $$('.hscroll[data-row]', el).forEach(r => {
         const a = $('.active', r);
         r.scrollLeft = r.dataset.row in keep ? keep[r.dataset.row] : a ? a.offsetLeft - (r.clientWidth - a.offsetWidth) / 2 : 0;

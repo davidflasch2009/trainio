@@ -3,9 +3,14 @@
     "name": "Trainio",
     "slug": "trainio",
     "scheme": "trainio",
-    "version": "1.41.1",
+    "version": "1.41.2",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0c111c"
+    },
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#0c111c",
     "ios": {

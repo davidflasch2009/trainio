@@ -11,10 +11,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Trainio">
 <meta name="format-detection" content="telephone=no">
-<link rel="manifest" href="manifest.json" id="lnkManifest">
-<link rel="apple-touch-icon" href="icons/1/apple-touch-icon.png" id="lnkTouch">
-<link rel="icon" type="image/svg+xml" href="icon.svg" id="lnkSvg">
-<link rel="icon" type="image/png" href="icons/1/icon-192.png" id="lnkPng">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -42,25 +42,12 @@
       var lc = L.launch && L.launch[ph || t];   // Farben des Designs für den Ladebildschirm (applyTheme)
       d.style.cssText = (L.accent ? L.accent[ph || t] || '' : '') + (L.extra || '') + (lc ? '--launch-bg:' + lc[0] + ';--launch-fg:' + lc[1] + ';' : '');
     } catch (e) {}
-    // App-Icon: ?icon=N (aus „Auf dem Home-Bildschirm übernehmen") oder gespeicherte Wahl – vor „Zum Home-Bildschirm"
-    try {
-      var m = location.search.match(/[?&]icon=(\d+)/), ic = m && m[1];
-      if (ic) { localStorage.setItem(P + 'icon', ic); window.__iconFromUrl = ic; history.replaceState(null, '', location.pathname + location.hash); }
-      ic = ic || localStorage.getItem(P + 'icon');
-      if (ic && /^[2-6]$/.test(ic)) {   // gültige Icons wie APP_ICONS in js/core.js
-        var g = function (id) { return document.getElementById(id); }, p = 'icons/' + ic + '/';
-        g('lnkTouch').href = p + 'apple-touch-icon.png';
-        g('lnkPng').href = p + 'icon-192.png';
-        g('lnkSvg').type = 'image/png'; g('lnkSvg').href = p + 'icon-192.png';
-        g('lnkManifest').href = p + 'manifest.json';
-      }
-    } catch (e) {}
   })();
 </script>
 <style>
   #launchScreen { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: var(--launch-bg, var(--bg, #0b0b0c)); color: var(--launch-fg, var(--accent-text, #eee)); font: 16px system-ui, sans-serif; }
   [data-theme="light"] #launchScreen { background: var(--launch-bg, var(--bg, #fafafa)); color: var(--launch-fg, var(--accent-text, #242425)); }
-  #launchScreen svg { width: 110px; height: auto; }
+  #launchScreen img { width: 110px; height: auto; }
   #launchScreen ~ :not(script, noscript) { visibility: hidden !important; }
   #launchScreen p { text-align: center; padding: 16px; color: var(--text, currentColor); }
   #launchScreen button { display: block; margin: 12px auto 0; padding: 10px 16px; font: inherit; }
@@ -68,36 +55,16 @@
 </head>
 <body>
 <div id="launchScreen" role="status" aria-label="Trainio wird geöffnet">
-  <svg aria-hidden="true" viewBox="0 0 54 60" fill="none" stroke="currentColor" stroke-width="1.23" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M5 13h44"/>
-    <path class="launch-arms" d="M17 13L20 21L27 28L34 21L37 13"/>
-    <g class="launch-body"><circle cx="27" cy="22" r="3.6"/><path d="M27 26v12m0 0-4 13m4-13 4 13"/></g>
-  </svg>
+  <img src="icons/icon-192.png" width="110" height="110" alt="">
 </div>
 <noscript><style>#launchScreen { display: none }</style><p>Trainio benötigt JavaScript.</p></noscript>
 <script>
-  // Ohne externe Dateien zeichnen, damit die Figur schon während des Downloads läuft.
   const LaunchScreen = (() => {
     const screen = document.getElementById('launchScreen');
-    const arms = screen.querySelector('.launch-arms'), body = screen.querySelector('.launch-body');
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-    const start = performance.now();
-    let frame, failed = false;
-    function draw(time) {
-      const still = reduced.matches || document.documentElement.hasAttribute('data-motion');
-      const lift = still ? 10 : 7 * (1 - Math.cos((time - start) * 2 * Math.PI / 1600));
-      // Hände bleiben auf der Stange. Die beiden gleich langen Armsegmente treffen sich am Ellbogen.
-      const shoulder = 28 - lift, dy = shoulder - 13, distance = Math.hypot(10, dy);
-      const bend = Math.sqrt(9.5 ** 2 - distance ** 2 / 4);
-      const x = 22 - dy * bend / distance, y = (13 + shoulder) / 2 + 10 * bend / distance;
-      arms.setAttribute('d', `M17 13L${x} ${y}L27 ${shoulder}L${54 - x} ${y}L37 13`);
-      body.setAttribute('transform', `translate(0 ${-lift})`);
-      if (!still) frame = requestAnimationFrame(draw);
-    }
+    let failed = false;
     function fail() {
       if (failed || !screen.isConnected) return;
       failed = true;
-      cancelAnimationFrame(frame);
       screen.removeAttribute('aria-label');
       screen.innerHTML = '<p>Trainio konnte nicht vollständig geladen werden.<button type="button">Erneut versuchen</button></p>';
       screen.querySelector('button').onclick = () => location.reload();
@@ -107,7 +74,6 @@
       if (el.matches?.('link[href^="css/"], script[src^="js/"]')) fail();
     }
     document.addEventListener('error', assetError, true);
-    draw(start);
     return {
       async stylesReady() {
         const links = [...document.querySelectorAll('link[rel="stylesheet"][href^="css/"]')];
@@ -119,7 +85,6 @@
         links.forEach(link => { link.media = 'all'; });
       },
       finish() {
-        cancelAnimationFrame(frame);
         document.removeEventListener('error', assetError, true);
         screen.remove();
       },
@@ -128,13 +93,13 @@
   })();
 </script>
 <!-- Styles parallel laden. Vor dem ersten Rendern aktiviert boot.js sie in dieser Reihenfolge. -->
-<link media="print" rel="stylesheet" href="css/tokens.css?v=1.41.1">
-<link media="print" rel="stylesheet" href="css/base.css?v=1.41.1">
-<link media="print" rel="stylesheet" href="css/components.css?v=1.41.1">
-<link media="print" rel="stylesheet" href="css/screens.css?v=1.41.1">
-<link media="print" rel="stylesheet" href="css/designs.css?v=1.41.1">
-<link media="print" rel="stylesheet" href="css/motion.css?v=1.41.1">
-<link media="print" rel="stylesheet" href="css/heart-keypad.css?v=1.41.1">
+<link media="print" rel="stylesheet" href="css/tokens.css?v=1.41.2">
+<link media="print" rel="stylesheet" href="css/base.css?v=1.41.2">
+<link media="print" rel="stylesheet" href="css/components.css?v=1.41.2">
+<link media="print" rel="stylesheet" href="css/screens.css?v=1.41.2">
+<link media="print" rel="stylesheet" href="css/designs.css?v=1.41.2">
+<link media="print" rel="stylesheet" href="css/motion.css?v=1.41.2">
+<link media="print" rel="stylesheet" href="css/heart-keypad.css?v=1.41.2">
 <!-- Himmel für das Design „Tag & Nacht" (js/sky.js malt Farben, Sonne, Mond; sonst ausgeblendet). Berge wie Sky-HILLS -->
 <div id="sky" aria-hidden="true">
   <div class="sky-grad"></div>
@@ -168,33 +133,33 @@
 <div id="popover" class="popover" hidden></div>
 
 <!-- App-Code: Reihenfolge ist wichtig. Bei jedem Deploy ?v= anpassen (tools/release.py) -->
-<script src="js/config.js?v=1.41.1"></script>
-<script src="js/core.js?v=1.41.1"></script>
-<script src="js/seeds.js?v=1.41.1"></script>
-<script src="js/store.js?v=1.41.1"></script>
-<script src="js/ui.js?v=1.41.1"></script>
-<script src="js/sky.js?v=1.41.1"></script>
-<script src="js/motion.js?v=1.41.1"></script>
-<script src="js/analytics.js?v=1.41.1"></script>
-<script src="js/workout.js?v=1.41.1"></script>
-<script src="js/start.js?v=1.41.1"></script>
-<script src="js/training.js?v=1.41.1"></script>
-<script src="js/history.js?v=1.41.1"></script>
-<script src="js/workout-ui.js?v=1.41.1"></script>
-<script src="js/workout-actions.js?v=1.41.1"></script>
-<script src="js/workout-summary.js?v=1.41.1"></script>
-<script src="js/keypad.js?v=1.41.1"></script>
-<script src="js/exercises.js?v=1.41.1"></script>
-<script src="js/charts.js?v=1.41.1"></script>
-<script src="js/body-map.js?v=1.41.1"></script>
-<script src="js/progress.js?v=1.41.1"></script>
-<script src="js/progress-strength.js?v=1.41.1"></script>
-<script src="js/progress-muscles.js?v=1.41.1"></script>
-<script src="js/progress-cardio.js?v=1.41.1"></script>
-<script src="js/progress-body.js?v=1.41.1"></script>
-<script src="js/heart.js?v=1.41.1"></script>
-<script src="js/more.js?v=1.41.1"></script>
-<script src="js/import.js?v=1.41.1"></script>
-<script src="js/boot.js?v=1.41.1"></script>
+<script src="js/config.js?v=1.41.2"></script>
+<script src="js/core.js?v=1.41.2"></script>
+<script src="js/seeds.js?v=1.41.2"></script>
+<script src="js/store.js?v=1.41.2"></script>
+<script src="js/ui.js?v=1.41.2"></script>
+<script src="js/sky.js?v=1.41.2"></script>
+<script src="js/motion.js?v=1.41.2"></script>
+<script src="js/analytics.js?v=1.41.2"></script>
+<script src="js/workout.js?v=1.41.2"></script>
+<script src="js/start.js?v=1.41.2"></script>
+<script src="js/training.js?v=1.41.2"></script>
+<script src="js/history.js?v=1.41.2"></script>
+<script src="js/workout-ui.js?v=1.41.2"></script>
+<script src="js/workout-actions.js?v=1.41.2"></script>
+<script src="js/workout-summary.js?v=1.41.2"></script>
+<script src="js/keypad.js?v=1.41.2"></script>
+<script src="js/exercises.js?v=1.41.2"></script>
+<script src="js/charts.js?v=1.41.2"></script>
+<script src="js/body-map.js?v=1.41.2"></script>
+<script src="js/progress.js?v=1.41.2"></script>
+<script src="js/progress-strength.js?v=1.41.2"></script>
+<script src="js/progress-muscles.js?v=1.41.2"></script>
+<script src="js/progress-cardio.js?v=1.41.2"></script>
+<script src="js/progress-body.js?v=1.41.2"></script>
+<script src="js/heart.js?v=1.41.2"></script>
+<script src="js/more.js?v=1.41.2"></script>
+<script src="js/import.js?v=1.41.2"></script>
+<script src="js/boot.js?v=1.41.2"></script>
 </body>
 </html>

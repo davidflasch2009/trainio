@@ -1864,15 +1864,6 @@ const en = {
   "accent.Orange": "Orange",
   "accent.Yellow": "Yellow",
   "look.design": "Design",
-  "look.appIcon": "App icon",
-  "look.appIconSub": "Symbol on the home screen",
-  "look.appIconN": "App icon {n}",
-  "look.iconHintIosApp":
-    "On the iPhone the home screen sets the icon when the app is added – add it again from Safari to take a new one.",
-  "look.iconHintIos": "Now in Safari: Share → Add to Home Screen – the app then gets this icon.",
-  "look.iconHintAndroid":
-    "Chrome usually takes the new icon on the home screen within a day, sometimes with a prompt. It is immediate when you reinstall the app.",
-  "look.iconHint": "The icon in the browser tab and in the sidebar changes right away.",
   "look.colors": "Colours & mode",
   "look.mode": "Mode",
   "look.modeSub":
@@ -4184,16 +4175,6 @@ const de: Record<Key, Message> = {
   "accent.Orange": "Orange",
   "accent.Yellow": "Gelb",
   "look.design": "Design",
-  "look.appIcon": "App-Icon",
-  "look.appIconSub": "Symbol auf dem Home-Bildschirm",
-  "look.appIconN": "App-Icon {n}",
-  "look.iconHintIosApp":
-    "Auf dem iPhone legt der Home-Bildschirm das Icon beim Hinzufügen fest – füge die App aus Safari neu hinzu, um ein neues zu übernehmen.",
-  "look.iconHintIos":
-    "Jetzt in Safari: Teilen → Zum Home-Bildschirm – die App bekommt dann dieses Icon.",
-  "look.iconHintAndroid":
-    "Chrome übernimmt das neue Icon auf dem Home-Bildschirm meist innerhalb eines Tages, manchmal mit Rückfrage. Sofort geht es, wenn du die App neu installierst.",
-  "look.iconHint": "Das Icon im Browser-Tab und in der Seitenleiste ändert sich sofort.",
   "look.colors": "Farben & Modus",
   "look.mode": "Modus",
   "look.modeSub":
