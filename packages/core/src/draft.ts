@@ -1197,3 +1197,13 @@ export function finishHiit(draft: Draft, now: number, complete: boolean) {
   });
   return { draft: autoSelect(next), seconds, rounds, entry: logged ? entry : null };
 }
+
+/** The reps of a set as text: "8", "8/7" for left/right, "–" when empty. */
+export const draftRepsText = (s: DraftSet) =>
+  s.repsR !== null ? `${s.reps ?? 0}/${s.repsR}` : `${s.reps ?? "–"}`;
+
+/** The seconds of a set as a clock: "0:45", "0:45/0:40" for left/right. */
+export const draftSecText = (s: DraftSet) =>
+  s.durationSecR !== null
+    ? `${formatClock(s.durationSec ?? 0)}/${formatClock(s.durationSecR)}`
+    : formatClock(s.durationSec ?? 0);
