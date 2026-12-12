@@ -3,7 +3,16 @@ import { dayNumber } from "./dates.ts";
 import { keyOf, type Fields } from "./docs.ts";
 import { seedDocs } from "./legacy.ts";
 import { modelOf } from "./model.ts";
-import { exerciseReport, rangeStart, reportExercises, trainingLog } from "./pdf.ts";
+import { formatter } from "./format.ts";
+import { translator } from "./i18n.ts";
+import {
+  entryLine,
+  exerciseReport,
+  rangeStart,
+  reportExercises,
+  reportSpec,
+  trainingLog,
+} from "./pdf.ts";
 
 const doc = (collection: Parameters<typeof keyOf>[0], id: string, data: Fields) => ({
   id: keyOf(collection, id),
@@ -51,4 +60,19 @@ test("the exercise report keeps the period's sessions and offers exercises with 
   expect(report.kind).toBe("kg");
   expect(report.sessions).toHaveLength(2);
   expect(reportExercises(model)).toEqual(["ex_bankdruecken"]);
+  const t = translator("en");
+  const f = formatter("en", "kg");
+  const spec = reportSpec(
+    model,
+    f,
+    report.kind,
+    report.sessions,
+    report.record,
+    { mode: "time", level: null },
+    t,
+  );
+  expect(spec.boxes.at(-1)).toEqual([t("pdf.sessions"), "2"]);
+  expect(spec.row(report.sessions[0] ?? report.sessions[1]!)[0]).toBe("90×5");
+  const late = model.workouts.find((w) => w.id === "late");
+  expect(late && entryLine(model, f, late, 0, t)).toEqual(["Bankdrücken", "100×5"]);
 });
