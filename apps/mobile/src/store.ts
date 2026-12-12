@@ -1,4 +1,4 @@
-import { keyOf, type Fields } from "@trainio/core/docs";
+import { keyOf, type Collection, type Fields } from "@trainio/core/docs";
 import { seedDocs } from "@trainio/core/legacy";
 import { modelOf, settingsKey } from "@trainio/core/model";
 import { recomputeRecords } from "@trainio/core/records";
@@ -35,6 +35,10 @@ export const ready = store.ready.then(async () => {
 });
 
 export const useModel = () => modelOf(useSyncExternalStore(store.subscribe, store.docs));
+
+/** A doc's stored fields, to copy or change some of them. */
+export const rawDoc = (collection: Collection, id: string) =>
+  store.docs().find((doc) => doc.id === keyOf(collection, id))?.data;
 
 /** A change to the settings, merged into the settings doc the web app shares. */
 export const saveSettings = (patch: Fields) =>
