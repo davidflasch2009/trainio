@@ -9,11 +9,11 @@ import { feature } from "@trainio/core/settings";
 import { toUnit } from "@trainio/core/units";
 import {
   strengthReps,
-  volumeReps,
   type Workout,
   type WorkoutEntry,
   type WorkoutSet,
 } from "@trainio/core/workouts";
+import { workoutText } from "@trainio/core/summary";
 import { useEffect, useState } from "react";
 import { nf } from "./charts.tsx";
 import { Modal, openDialog, type Dialog } from "./dialogs.tsx";
@@ -43,43 +43,8 @@ const clockTime = (ms: number) =>
     time: new Date(ms).toLocaleTimeString(language, { hour: "2-digit", minute: "2-digit" }),
   });
 
-/** The workout as plain text, for sharing without the image. */
-export function workoutText(model: Model, workout: Workout, f: Format) {
-  const lines = [
-    `${title(workout)} – ${f.day(workout.date, { day: "2-digit", month: "2-digit", year: "2-digit" })}`,
-    t("share.duration", { value: f.duration(workout.durationSec) }),
-  ];
-  let volume = 0;
-  for (const en of workout.entries) {
-    const done = doneSets(en);
-    if (!done.length) continue;
-    volume += done.reduce((sum, s) => sum + volumeReps(s) * s.weightKg, 0);
-    const exercise = model.exerciseById.get(en.exerciseId);
-    const kind = kindOf(exercise);
-    if (kind === "cardio" && exercise) {
-      lines.push(
-        `• ${entryName(model, en)}: ${cardioText(f, cardioTotals(done), cardioOf(exercise))}`,
-      );
-      continue;
-    }
-    const text = done
-      .map((s) =>
-        kind === "sec"
-          ? secText(s)
-          : s.weightKg
-            ? `${f.number(toUnit(s.weightKg, model.settings.unit))}×${repsText(s)}`
-            : repsText(s),
-      )
-      .join(", ");
-    lines.push(`• ${entryName(model, en)}${en.uni ? " (L/R)" : ""}: ${text}`);
-  }
-  if (volume) lines.splice(2, 0, t("share.volume", { value: f.volume(volume) }));
-  lines.push("", t("share.tracked", { app: app.name }));
-  return lines.join("\n");
-}
-
 async function shareText(model: Model, workout: Workout) {
-  const text = workoutText(model, workout, formatter(language, model.settings.unit));
+  const text = workoutText(model, workout, formatter(language, model.settings.unit), t, app.name);
   try {
     if (typeof navigator.share === "function")
       return await navigator.share({ title: app.name, text });

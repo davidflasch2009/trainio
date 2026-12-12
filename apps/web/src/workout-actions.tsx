@@ -1,3 +1,4 @@
+import { cardioText as cardioLine, draftTemplate } from "@trainio/core/summary";
 import { dayNumber, formatClock, isoDate } from "@trainio/core/dates";
 import { keyOf } from "@trainio/core/docs";
 import {
@@ -21,7 +22,6 @@ import {
   minutesText,
   workSets,
 } from "@trainio/core/draft";
-import { kmhValid } from "@trainio/core/analytics";
 import {
   cardioOf,
   kindOf,
@@ -70,23 +70,11 @@ export const secText = (s: DraftSet) =>
 
 /** "2 × 4–8 per side · 82.5 kg ↑" – the arrow marks a suggested increase. */
 /** Short text of cardio: "30 min · 3,20 km · 6,4 km/h · Stufe 8". */
-export function cardioText(
+export const cardioText = (
   f: Format,
   x: { seconds: number; km: number; level: number | null },
   info: Cardio,
-) {
-  const parts: string[] = [];
-  if (x.seconds)
-    parts.push(x.seconds % 60 ? `${formatClock(x.seconds)} min` : f.duration(x.seconds));
-  if (x.km) parts.push(`${nf(x.km, x.km < 100 ? 2 : 1)} km`);
-  if (x.km && x.seconds && kmhValid(x.km, x.seconds))
-    parts.push(`${nf(x.km / (x.seconds / 3600), 1)} km/h`);
-  if (x.level !== null && info.level)
-    parts.push(
-      `${t(`level.${info.level}`)} ${nf(x.level, 1)}${info.level === "incline" ? " %" : info.level === "weight" ? " kg" : ""}`,
-    );
-  return parts.join(" · ") || "–";
-}
+) => cardioLine(f, x, info, t);
 
 export const cardioGoal = (en: DraftEntry) => {
   const minutes = parseNumber(en.target.reps);
@@ -458,8 +446,6 @@ export function Details({ dialog, settings }: { dialog: Dialog<null>; settings: 
   );
 }
 
-export const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
-
 export async function saveAsTemplate(model: Model, draft: Draft) {
   const value = await promptDialog({
     title: t("wo.saveTemplate"),
@@ -469,20 +455,8 @@ export async function saveAsTemplate(model: Model, draft: Draft) {
   });
   const name = value?.trim();
   if (!name) return;
-  const same = model.templates.find((x) => norm(x.name) === norm(name));
-  const now = Date.now();
-  const exercises = draft.entries.map((en) => ({
-    exerciseId: en.exerciseId,
-    sets: Math.max(1, workSets(en).length || 3),
-    reps: en.target.reps || String(en.sets.find((s) => s.reps)?.reps ?? "8-12"),
-    restSec: en.target.restSec || model.settings.defaultRestSec,
-    notes: "",
-    uni: en.uni,
-  }));
-  void store.put(
-    { name, exercises, createdAt: same ? same.createdAt : now, updatedAt: now },
-    keyOf("templates", same ? same.id : newId()),
-  );
+  const { id, fields } = draftTemplate(model, draft, name, Date.now());
+  void store.put(fields, keyOf("templates", id ?? newId()));
   toast(t("wo.templateSaved", { name }), "success");
 }
 
