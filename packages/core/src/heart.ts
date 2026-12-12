@@ -1,4 +1,5 @@
 import type { Json, JsonObject } from "./json.ts";
+import { parseNumber } from "./units.ts";
 
 /** Settings written by hand may hold numbers as text. */
 const whole = (value: Json | undefined) =>
@@ -218,6 +219,37 @@ export function heartPlanOf(settings: JsonObject): HeartPlan | null {
     z2: numberOr(p.z2, 90),
     rhrGoal: goalOf(p.rhrGoal),
     vo2Goal: goalOf(p.vo2Goal),
+  };
+}
+
+export const heartPlanLimits = { sessions: [1, 14], hard: [0, 7], z2: [0, 900] } as const;
+export const heartPlanStart: HeartPlan = {
+  sessions: 3,
+  hard: 1,
+  z2: 90,
+  rhrGoal: null,
+  vo2Goal: null,
+};
+
+/** − / + on the plan: within the limits, hard sessions never more than sessions. */
+export function stepHeartPlan(p: HeartPlan, k: keyof typeof heartPlanLimits, d: number) {
+  const [lo, hi] = heartPlanLimits[k];
+  const next = { ...p, [k]: Math.min(hi, Math.max(lo, p[k] + d)) };
+  if (k === "sessions" && next.hard > next.sessions) next.hard = next.sessions;
+  if (k === "hard" && next.hard > next.sessions) next.sessions = next.hard;
+  return next;
+}
+
+/** The plan as stored, with the typed goals kept only when plausible. */
+export function heartPlanFields(p: HeartPlan, rhrText: string, vo2Text: string) {
+  const rg = Number.parseInt(rhrText, 10);
+  const vg = parseNumber(vo2Text);
+  return {
+    sessions: p.sessions,
+    hard: p.hard,
+    z2: p.z2,
+    rhrGoal: rg >= 30 && rg <= 120 ? rg : null,
+    vo2Goal: vg !== null && vg >= 10 && vg <= 95 ? Math.round(vg * 10) / 10 : null,
   };
 }
 

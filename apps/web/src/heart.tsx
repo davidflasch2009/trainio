@@ -1,6 +1,16 @@
 import { dayNumber, isoDate, isoWeek, weekStartOf } from "@trainio/core/dates";
 import type { Format } from "@trainio/core/format";
-import { bpmOf, heartPlanOf, restingAt, restingNow, type HeartPlan } from "@trainio/core/heart";
+import {
+  bpmOf,
+  heartPlanFields,
+  heartPlanLimits,
+  heartPlanOf,
+  heartPlanStart,
+  restingAt,
+  restingNow,
+  stepHeartPlan,
+  type HeartPlan,
+} from "@trainio/core/heart";
 import { keyOf } from "@trainio/core/docs";
 import { heartOf } from "@trainio/core/heart-view";
 import { settingsKey, type Model } from "@trainio/core/model";
@@ -463,26 +473,18 @@ function HistoryLive({ dialog }: { dialog: Dialog<null> }) {
 }
 const heartHistory = () => openDialog<null>((dialog) => <HistoryLive dialog={dialog} />);
 
-const limits = { sessions: [1, 14], hard: [0, 7], z2: [0, 900] } as const;
-
 function PlanEdit({ dialog, model }: { dialog: Dialog<null>; model: Model }) {
   const cur = heartPlanOf(model.settingsFields);
-  const [p, setP] = useState<HeartPlan>(
-    cur ?? { sessions: 3, hard: 1, z2: 90, rhrGoal: null, vo2Goal: null },
-  );
+  const [p, setP] = useState<HeartPlan>(cur ?? heartPlanStart);
   const [rhr, setRhr] = useState(cur?.rhrGoal ? String(cur.rhrGoal) : "");
   const [vo2, setVo2] = useState(cur?.vo2Goal ? nf(cur.vo2Goal, 1) : "");
   const [home, setHome] = useState(feature(model.settingsFields, "homeHeart"));
   const unit = { sessions: "", hard: "×", z2: " min" } as const;
-  const step = (k: keyof typeof limits, d: number) => {
-    const [lo, hi] = limits[k];
-    const next = { ...p, [k]: Math.min(hi, Math.max(lo, p[k] + d)) };
-    if (k === "sessions" && next.hard > next.sessions) next.hard = next.sessions;
-    if (k === "hard" && next.hard > next.sessions) next.sessions = next.hard;
-    setP(next);
+  const step = (k: keyof typeof heartPlanLimits, d: number) => {
+    setP(stepHeartPlan(p, k, d));
     vibrate(model.settings, 8);
   };
-  const row = (k: keyof typeof limits, label: string, d: number) => (
+  const row = (k: keyof typeof heartPlanLimits, label: string, d: number) => (
     <div className="set-line" key={k}>
       <div className="sl-main">
         <div className="sl-title">{label}</div>
@@ -525,18 +527,7 @@ function PlanEdit({ dialog, model }: { dialog: Dialog<null>; model: Model }) {
             className="btn btn-primary"
             data-x="ok"
             onClick={() => {
-              const rg = Number.parseInt(rhr, 10);
-              const vg = parseNumber(vo2);
-              void saveSettings({
-                heartPlan: {
-                  sessions: p.sessions,
-                  hard: p.hard,
-                  z2: p.z2,
-                  rhrGoal: rg >= 30 && rg <= 120 ? rg : null,
-                  vo2Goal: vg !== null && vg >= 10 && vg <= 95 ? round(vg, 1) : null,
-                },
-                homeHeart: home,
-              });
+              void saveSettings({ heartPlan: heartPlanFields(p, rhr, vo2), homeHeart: home });
               toast(t(cur ? "hp.saved" : "hp.active"), "success", {
                 cat: cur ? "confirm" : "workout",
               });

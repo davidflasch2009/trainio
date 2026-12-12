@@ -11,6 +11,7 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useDraft, useMinute, workoutDraft } from "../../src/draft.ts";
 import { Goals } from "../../src/goals.tsx";
+import { HeartCard } from "../../src/heart-plan.tsx";
 import { language, t } from "../../src/i18n.ts";
 import { Icon } from "../../src/icon.tsx";
 import { useModel } from "../../src/store.ts";
@@ -175,6 +176,7 @@ export default function Start() {
           {draft ? t("start.continue") : t("start.workout")}
         </Text>
       </Pressable>
+      <HeartCard model={model} today={today} c={c} />
       <Goals model={model} f={f} c={c} />
       <Text style={{ color: c.text, fontSize: 20, fontWeight: "700", marginTop: 6 }}>
         {t("start.recent")}

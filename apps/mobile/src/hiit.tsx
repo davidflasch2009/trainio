@@ -441,3 +441,18 @@ export function HiitPill({ run, onPress, c }: { run: HiitRun; onPress: () => voi
     </Pressable>
   );
 }
+
+/* A request from outside the workout (heart section, Start) to set up intervals on an entry. */
+let asked: string | null = null;
+const askedListeners = new Set<() => void>();
+export const hiitRequest = {
+  get: () => asked,
+  set: (uid: string | null) => {
+    asked = uid;
+    for (const listener of askedListeners) listener();
+  },
+  subscribe: (listener: () => void) => {
+    askedListeners.add(listener);
+    return () => void askedListeners.delete(listener);
+  },
+};
