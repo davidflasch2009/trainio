@@ -227,6 +227,13 @@ export default function Data() {
       <Section head={t("data.export")}>
         <Item
           icon="file"
+          title={t("data.pdf")}
+          sub={t("data.pdfSub")}
+          onPress={() => router.push("/pdf-export")}
+          c={c}
+        />
+        <Item
+          icon="file"
           title={t("data.csv")}
           sub={t("data.csvSub")}
           onPress={run(exportCsv)}
