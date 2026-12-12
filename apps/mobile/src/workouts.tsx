@@ -19,6 +19,7 @@ import { workoutDraft } from "./draft.ts";
 import { t } from "./i18n.ts";
 import { Icon } from "./icon.tsx";
 import { ActionMenu, type MenuItem } from "./menu.tsx";
+import { openPlanAnalysis } from "./plan-analysis.tsx";
 import { rawDoc, saveSettings, store, useModel } from "./store.ts";
 import { usePalette, type Palette } from "./theme.ts";
 import { days, wd, weekday } from "./week.ts";
@@ -113,12 +114,14 @@ const planMenu = (model: Model, plan: Plan): Menu => ({
       label: t("plan.setActive"),
       icon: "flag",
     },
+    { key: "analyze", label: t("plan.analyzeFull"), icon: "chart" },
     { key: "edit", label: t("menu.edit"), icon: "edit" },
     { key: "dup", label: t("menu.duplicate"), icon: "copy" },
     { key: "del", label: t("menu.delete"), icon: "trash", danger: true },
   ],
   pick: (key) => {
     if (key === "active") void saveSettings({ activePlanId: plan.id });
+    else if (key === "analyze") openPlanAnalysis(plan.name, plan.schedule);
     else if (key === "edit") openPlan(plan.id);
     else if (key === "dup") duplicate("plans", plan.id, plan.name);
     else if (key === "del") deletePlan(model, plan);
@@ -238,7 +241,16 @@ export function Workouts({ today }: { today: number }) {
       <Head
         title={t("plan.title")}
         action={
-          plan ? <Link label={t("plan.edit")} onPress={() => openPlan(plan.id)} c={c} /> : null
+          plan ? (
+            <View style={{ flexDirection: "row", gap: 10 }}>
+              <Link
+                label={t("plan.analyze")}
+                onPress={() => openPlanAnalysis(plan.name, plan.schedule)}
+                c={c}
+              />
+              <Link label={t("plan.edit")} onPress={() => openPlan(plan.id)} c={c} />
+            </View>
+          ) : null
         }
         c={c}
       />

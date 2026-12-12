@@ -1,4 +1,5 @@
 import type { ExerciseMeta } from "./analytics.ts";
+import { muscleLabel, type Key, type Translate } from "./i18n.ts";
 import { muscles, type Muscle } from "./exercises.ts";
 import { templateMinutes, templateSets, type Template } from "./templates.ts";
 
@@ -144,3 +145,105 @@ export function analyzePlan(
     minutes: loads.reduce((sum, d) => sum + d.minutes, 0),
   };
 }
+
+export const planCheckKeys = ["pushPull", "legsUpper", "frequency", "recovery", "volume"] as const;
+export type PlanCheck = (typeof planCheckKeys)[number];
+
+/** Whether a check passes; null when the plan has nothing it could check. */
+export const planOk = (a: PlanAnalysis, k: PlanCheck) =>
+  k === "pushPull"
+    ? a.pushPull.ok
+    : k === "legsUpper"
+      ? a.legsUpper.ok
+      : k === "frequency"
+        ? a.frequencyOk
+        : k === "recovery"
+          ? a.recoveryOk
+          : a.volumeOk;
+
+/** The ratio a balance check shows, else null. */
+export const planValue = (a: PlanAnalysis, k: PlanCheck) =>
+  k === "pushPull" ? a.pushPull.value : k === "legsUpper" ? a.legsUpper.value : null;
+
+const shortDays = ["wd.1", "wd.2", "wd.3", "wd.4", "wd.5", "wd.6", "wd.0"] as const;
+/** A plan day's short weekday name, Monday first (the stored `wd.*` keys start on Sunday). */
+export const planDayName = (t: Translate, day: number) => t(shortDays[day] ?? "wd.1");
+
+const listOf = (t: Translate, items: readonly string[]) =>
+  items.length > 1
+    ? `${items.slice(0, -1).join(", ")}${t("pa.and")}${items.at(-1)}`
+    : items.join("");
+
+const setsLabel: Record<"pull" | "push" | "legs" | "upper", Key> = {
+  pull: "pa.pullSets",
+  push: "pa.pushSets",
+  legs: "pa.legSets",
+  upper: "pa.upperSets",
+};
+
+function balanceTip<Side extends "pull" | "push" | "legs" | "upper">(
+  t: Translate,
+  b: Balance<Side>,
+  keys: { none: Key; missing: Key; more: Record<Side, Key> },
+) {
+  if (b.missing === "both") return { text: t(keys.none), tip: false };
+  if (b.missing === "base") return { text: t(keys.missing), tip: true };
+  if (!b.more) return null;
+  return {
+    text: t(keys.more[b.more.side], { sets: t(setsLabel[b.more.side], { count: b.more.sets }) }),
+    tip: true,
+  };
+}
+
+/** What to change for a check, or null; `tip` marks advice rather than a plain remark. */
+export function planTip(a: PlanAnalysis, k: PlanCheck, t: Translate) {
+  if (k === "pushPull")
+    return balanceTip(t, a.pushPull, {
+      none: "pa.pushPullNone",
+      missing: "pa.pushMissing",
+      more: { pull: "pa.morePull", push: "pa.morePush" },
+    });
+  if (k === "legsUpper")
+    return balanceTip(t, a.legsUpper, {
+      none: "pa.legsUpperNone",
+      missing: "pa.upperMissing",
+      more: { legs: "pa.moreLegs", upper: "pa.moreUpper" },
+    });
+  const names = (list: readonly Muscle[]) =>
+    listOf(
+      t,
+      list.map((m) => muscleLabel(t, m)),
+    );
+  const parts =
+    k === "frequency"
+      ? [
+          a.once.length ? t("pa.once", { count: a.once.length, list: names(a.once) }) : "",
+          a.never.length ? t("pa.never", { count: a.never.length, list: names(a.never) }) : "",
+        ]
+      : k === "recovery"
+        ? [a.overlaps.length ? t("pa.recoveryTip") : ""]
+        : [
+            a.noRestDay ? t("pa.noRestDay") : "",
+            a.long.length
+              ? t("pa.long", {
+                  count: a.long.length,
+                  list: listOf(
+                    t,
+                    a.long.map((d) => `${d.template.name} (${planDayName(t, d.day)})`),
+                  ),
+                  sets: maxDaySets,
+                  minutes: maxDayMinutes,
+                })
+              : "",
+          ];
+  const text = parts.filter(Boolean).join(" ");
+  return text ? { text, tip: true } : null;
+}
+
+/** Muscles for the frequency chips: trained ones and the major ones, most days first. */
+export const frequencyMuscles = (a: PlanAnalysis) =>
+  muscles
+    .filter((m) => (a.frequency.get(m) ?? 0) > 0 || (majorMuscles as readonly string[]).includes(m))
+    .toSorted((x, y) => (a.frequency.get(y) ?? 0) - (a.frequency.get(x) ?? 0));
+
+export const isLongDay = (d: PlanDayLoad) => d.sets > maxDaySets || d.minutes > maxDayMinutes;

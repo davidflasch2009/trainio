@@ -2,15 +2,18 @@ import { formatClock } from "@trainio/core/dates";
 import type { Draft } from "@trainio/core/draft";
 import type { Format } from "@trainio/core/format";
 import { keyOf, type Fields } from "@trainio/core/docs";
-import { kindOf, muscles, type Muscle } from "@trainio/core/exercises";
+import { kindOf, muscles } from "@trainio/core/exercises";
 import { categoryLabel, muscleLabel, type Key } from "@trainio/core/i18n";
 import type { Model } from "@trainio/core/model";
 import {
   analyzePlan,
-  majorMuscles,
-  maxDayMinutes,
-  maxDaySets,
-  type Balance,
+  frequencyMuscles,
+  isLongDay,
+  planCheckKeys,
+  planOk,
+  planTip,
+  planValue,
+  type PlanCheck,
 } from "@trainio/core/plans";
 import { newId } from "@trainio/core/store";
 import {
@@ -834,83 +837,6 @@ export const openScheduleEditor = (plan: Plan | null) =>
 const analysisOf = (model: Model, schedule: readonly (string | null)[]) =>
   analyzePlan(schedule, model.templateById, model.meta, model.settings.defaultRestSec);
 type Analysis = ReturnType<typeof analysisOf>;
-type CheckKey = "pushPull" | "legsUpper" | "frequency" | "recovery" | "volume";
-const checkKeys: readonly CheckKey[] = ["pushPull", "legsUpper", "frequency", "recovery", "volume"];
-
-const okOf = (a: Analysis, k: CheckKey) =>
-  k === "pushPull"
-    ? a.pushPull.ok
-    : k === "legsUpper"
-      ? a.legsUpper.ok
-      : k === "frequency"
-        ? a.frequencyOk
-        : k === "recovery"
-          ? a.recoveryOk
-          : a.volumeOk;
-const valueOf = (a: Analysis, k: CheckKey) =>
-  k === "pushPull" ? a.pushPull.value : k === "legsUpper" ? a.legsUpper.value : null;
-
-const listOf = (items: readonly string[]) =>
-  items.length > 1
-    ? `${items.slice(0, -1).join(", ")}${t("pa.and")}${items.at(-1)}`
-    : items.join("");
-
-const setsLabel: Record<"pull" | "push" | "legs" | "upper", Key> = {
-  pull: "pa.pullSets",
-  push: "pa.pushSets",
-  legs: "pa.legSets",
-  upper: "pa.upperSets",
-};
-function balanceTip<Side extends "pull" | "push" | "legs" | "upper">(
-  b: Balance<Side>,
-  keys: { none: Key; missing: Key; more: Record<Side, Key> },
-) {
-  if (b.missing === "both") return { text: t(keys.none), tip: false };
-  if (b.missing === "base") return { text: t(keys.missing), tip: true };
-  if (!b.more) return null;
-  return {
-    text: t(keys.more[b.more.side], { sets: t(setsLabel[b.more.side], { count: b.more.sets }) }),
-    tip: true,
-  };
-}
-
-function tipOf(a: Analysis, k: CheckKey) {
-  if (k === "pushPull")
-    return balanceTip(a.pushPull, {
-      none: "pa.pushPullNone",
-      missing: "pa.pushMissing",
-      more: { pull: "pa.morePull", push: "pa.morePush" },
-    });
-  if (k === "legsUpper")
-    return balanceTip(a.legsUpper, {
-      none: "pa.legsUpperNone",
-      missing: "pa.upperMissing",
-      more: { legs: "pa.moreLegs", upper: "pa.moreUpper" },
-    });
-  const names = (list: readonly Muscle[]) => listOf(list.map((m) => muscleLabel(t, m)));
-  const parts =
-    k === "frequency"
-      ? [
-          a.once.length ? t("pa.once", { count: a.once.length, list: names(a.once) }) : "",
-          a.never.length ? t("pa.never", { count: a.never.length, list: names(a.never) }) : "",
-        ]
-      : k === "recovery"
-        ? [a.overlaps.length ? t("pa.recoveryTip") : ""]
-        : [
-            a.noRestDay ? t("pa.noRestDay") : "",
-            a.long.length
-              ? t("pa.long", {
-                  count: a.long.length,
-                  list: listOf(a.long.map((d) => `${d.template.name} (${wd(d.day)})`)),
-                  sets: maxDaySets,
-                  minutes: maxDayMinutes,
-                })
-              : "",
-          ];
-  const text = parts.filter(Boolean).join(" ");
-  return text ? { text, tip: true } : null;
-}
-
 function Mark({ ok }: { ok: boolean | null }) {
   if (ok === null) return <span className="pa-mark na">–</span>;
   return (
@@ -920,7 +846,7 @@ function Mark({ ok }: { ok: boolean | null }) {
   );
 }
 
-const checkLabel = (k: CheckKey) => t(`pa.${k}`);
+const checkLabel = (k: PlanCheck) => t(`pa.${k}`);
 const perWeek = (a: Analysis) => t("pa.perWeek", { sets: a.sets, hours: nf(a.minutes / 60, 1) });
 
 function PlanSummary({
@@ -946,9 +872,9 @@ function PlanSummary({
         <span className="small dim">{perWeek(a)}</span>
       </div>
       <div className="pa-pills mt-8">
-        {checkKeys.map((k) => {
-          const ok = okOf(a, k);
-          const value = valueOf(a, k);
+        {planCheckKeys.map((k) => {
+          const ok = planOk(a, k);
+          const value = planValue(a, k);
           return (
             <span key={k} className={`pa-pill ${ok === null ? "" : ok ? "ok" : "warn"}`}>
               <Mark ok={ok} />
@@ -1003,7 +929,6 @@ function Gauge({
 
 const paValue = (v: number | null) =>
   v === null ? null : <span className="pa-val">{nf(v, 2)}</span>;
-const isLong = (d: Analysis["loads"][number]) => d.sets > maxDaySets || d.minutes > maxDayMinutes;
 
 function PlanAnalysis({
   dialog,
@@ -1016,7 +941,7 @@ function PlanAnalysis({
 }) {
   const model = useModel();
   const a = analysisOf(model, schedule);
-  const head = (k: CheckKey, extra: ReactNode = null, info = "") => (
+  const head = (k: PlanCheck, extra: ReactNode = null, info = "") => (
     <div className="row between">
       <b>
         {checkLabel(k)}
@@ -1024,12 +949,12 @@ function PlanAnalysis({
       </b>
       <span className="row" style={{ gap: 8 }}>
         {extra}
-        <Mark ok={okOf(a, k)} />
+        <Mark ok={planOk(a, k)} />
       </span>
     </div>
   );
-  const tip = (k: CheckKey) => {
-    const x = tipOf(a, k);
+  const tip = (k: PlanCheck) => {
+    const x = planTip(a, k, t);
     if (!x) return null;
     return x.tip ? (
       <p className="small pa-tip mt-8">
@@ -1040,9 +965,7 @@ function PlanAnalysis({
       <p className="small dim mt-8">{x.text}</p>
     );
   };
-  const frequent = muscles
-    .filter((m) => (a.frequency.get(m) ?? 0) > 0 || (majorMuscles as readonly string[]).includes(m))
-    .sort((x, y) => (a.frequency.get(y) ?? 0) - (a.frequency.get(x) ?? 0));
+  const frequent = frequencyMuscles(a);
   const average = (pick: (d: Analysis["loads"][number]) => number) =>
     a.loads.reduce((sum, d) => sum + pick(d), 0) / a.loads.length;
 
@@ -1151,7 +1074,7 @@ function PlanAnalysis({
               </thead>
               <tbody>
                 {a.loads.map((d) => (
-                  <tr key={d.day} className={isLong(d) ? "pa-long" : ""}>
+                  <tr key={d.day} className={isLongDay(d) ? "pa-long" : ""}>
                     <td>{wd(d.day)}</td>
                     <td>{d.template.name}</td>
                     <td className="r">{d.exercises}</td>

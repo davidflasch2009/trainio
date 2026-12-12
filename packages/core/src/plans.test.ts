@@ -1,6 +1,7 @@
 import { expect, test } from "vite-plus/test";
 import type { ExerciseMeta } from "./analytics.ts";
-import { analyzePlan } from "./plans.ts";
+import { translator } from "./i18n.ts";
+import { analyzePlan, frequencyMuscles, planOk, planTip, planValue } from "./plans.ts";
 import { templateOf } from "./templates.ts";
 
 const meta = new Map<string, ExerciseMeta>([
@@ -30,6 +31,7 @@ const templates = new Map(
     template("huge", [["bench", 30]]),
   ].map((t) => [t.id, t]),
 );
+const t = translator("en");
 const analyze = (schedule: (string | null)[]) => analyzePlan(schedule, templates, meta, 120);
 
 test("an empty plan has nothing to judge", () => {
@@ -55,6 +57,19 @@ test("balance names the side and sets that are missing", () => {
   expect(analyze(["legs", "legs", "push", null, null, null, null]).legsUpper).toMatchObject({
     more: { side: "upper", sets: 4 },
   });
+  expect([planOk(a, "pushPull"), planValue(a, "pushPull"), planValue(a, "frequency")]).toEqual([
+    false,
+    0.5,
+    null,
+  ]);
+  expect(planTip(a, "pushPull", t)).toEqual({
+    text: t("pa.morePull", { sets: t("pa.pullSets", { count: 2 }) }),
+    tip: true,
+  });
+  expect(planTip(analyze([null, null, null, null, null, null, null]), "pushPull", t)).toEqual({
+    text: t("pa.pushPullNone"),
+    tip: false,
+  });
 });
 
 test("frequency and recovery count primary muscles only", () => {
@@ -75,6 +90,10 @@ test("volume flags long days and a week without rest", () => {
   const a = analyze(["huge", null, null, null, null, null, null]);
   expect(a.long.map((d) => d.template.id)).toEqual(["huge"]);
   expect(a.volumeOk).toBe(false);
+  expect(planTip(a, "volume", t)?.text).toBe(
+    t("pa.long", { count: 1, list: `huge (${t("wd.1")})`, sets: 25, minutes: 90 }),
+  );
+  expect(frequencyMuscles(a)[0]).toBe("Brust");
   const full = analyze(["push", "pull", "legs", "push", "pull", "legs", "legs"]);
   expect(full.noRestDay).toBe(true);
   expect(full.sets).toBe(9 + 6 + 4 + 9 + 6 + 4 + 4);

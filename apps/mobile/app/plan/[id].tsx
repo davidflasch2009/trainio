@@ -1,4 +1,5 @@
 import { keyOf } from "@trainio/core/docs";
+import { formatter } from "@trainio/core/format";
 import { newId } from "@trainio/core/store";
 import { planFields } from "@trainio/core/templates";
 import { router, useLocalSearchParams } from "expo-router";
@@ -6,7 +7,8 @@ import { useState } from "react";
 import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Picker } from "../../src/choices.tsx";
-import { t } from "../../src/i18n.ts";
+import { language, t } from "../../src/i18n.ts";
+import { PlanSummary } from "../../src/plan-analysis.tsx";
 import { saveSettings, store, useModel } from "../../src/store.ts";
 import { usePalette } from "../../src/theme.ts";
 import { days, weekday } from "../../src/week.ts";
@@ -22,6 +24,7 @@ export default function PlanEditor() {
   const [schedule, setSchedule] = useState<(string | null)[]>(() =>
     plan ? [...plan.schedule] : days.map(() => null),
   );
+  const f = formatter(language, model.settings.unit);
   const exists = (x: string | null) => x !== null && model.templateById.has(x);
   const options = [
     ["", t("plan.restDay")] as const,
@@ -101,6 +104,7 @@ export default function PlanEditor() {
             </View>
           ))}
         </View>
+        <PlanSummary model={model} schedule={schedule} name={name} number={f.number} c={c} />
       </ScrollView>
     </View>
   );
