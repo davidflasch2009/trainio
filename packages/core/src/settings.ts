@@ -255,3 +255,32 @@ export const repsInput = (value: string) => {
   const v = value.trim().replaceAll(/\s+/g, "").replaceAll(/[–—]/g, "-");
   return /^\d{1,3}(-\d{1,3})?$/.test(v) ? v : null;
 };
+
+/** Warm-up schemes to start from: percent of the work weight and reps per set. */
+export const warmupPresets = [
+  [
+    "short",
+    [
+      [50, 8],
+      [75, 3],
+    ],
+  ],
+  [
+    "standard",
+    [
+      [40, 5],
+      [60, 3],
+      [80, 2],
+    ],
+  ],
+  [
+    "strength",
+    [
+      [40, 5],
+      [55, 3],
+      [70, 2],
+      [85, 1],
+      [92, 1],
+    ],
+  ],
+] as const satisfies readonly (readonly [string, readonly (readonly [number, number])[]])[];

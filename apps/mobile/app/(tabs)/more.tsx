@@ -160,6 +160,29 @@ export default function More() {
             }
           />
         </Row>
+        {(
+          [
+            [
+              "/plates-config",
+              t("more.plates"),
+              `${(unit === "lb" ? s.platesLb : s.platesKg).join(" · ")} ${unit}`,
+            ],
+            [
+              "/warmup-config",
+              t("more.warmups"),
+              [
+                ...s.warmupSteps.map(([p, r]) => `${p} %×${r}`),
+                ...(s.warmupBar ? [t("more.emptyBar")] : []),
+              ].join(" · "),
+            ],
+          ] as const
+        ).map(([path, title, sub]) => (
+          <Pressable key={path} accessibilityRole="button" onPress={() => router.push(path)}>
+            <Row title={title} sub={sub}>
+              <Icon name="chevR" size={18} color={c.textFaint} />
+            </Row>
+          </Pressable>
+        ))}
       </Section>
       <Section head={t("more.analysis")}>
         <Row title={t("more.formula")} sub={t("more.formulaSub")}>
