@@ -3,12 +3,16 @@ import { keyOf } from "@trainio/core/docs";
 import { cardioOf, kindOf, type Exercise } from "@trainio/core/exercises";
 import { formatter, type Format } from "@trainio/core/format";
 import { modelOf } from "@trainio/core/model";
-import { recordsWithout } from "@trainio/core/save";
+import { draftFromWorkout } from "@trainio/core/draft";
+import { contextOf, recordsWithout } from "@trainio/core/save";
+import { newId } from "@trainio/core/store";
 import { repsText, secText, workNumbers, type WorkoutEntry } from "@trainio/core/workouts";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { workoutDraft } from "../../src/draft.ts";
 import { language, t } from "../../src/i18n.ts";
+import { Icon } from "../../src/icon.tsx";
 import { store, useModel } from "../../src/store.ts";
 import { usePalette } from "../../src/theme.ts";
 
@@ -115,6 +119,16 @@ export default function WorkoutDetail() {
     year: "numeric",
   });
   const notes = model.workoutFields.get(id)?.notes;
+  const load = (mode: "edit" | "repeat") => {
+    const fields = model.workoutFields.get(id);
+    if (!fields) return;
+    if (workoutDraft.get()) {
+      Alert.alert(t("wo.finishFirst"));
+      return;
+    }
+    workoutDraft.set(draftFromWorkout(id, fields, mode, contextOf(model, Date.now(), newId)));
+    router.navigate("/training");
+  };
   const confirmDelete = () =>
     Alert.alert(t("wd.delete"), `${name} · ${date}`, [
       { text: t("dialog.cancel"), style: "cancel" },
@@ -165,6 +179,41 @@ export default function WorkoutDetail() {
         // oxlint-disable-next-line react/no-array-index-key
         <Entry key={i} entry={entry} exercise={model.exerciseById.get(entry.exerciseId)} f={f} />
       ))}
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        {(
+          [
+            [
+              "calendar",
+              t("wd.editMeta"),
+              () => router.push({ pathname: "/workout-meta/[id]", params: { id } }),
+            ],
+            ["dumbbell", t("wd.editSets"), () => load("edit")],
+            ["repeat", t("wd.repeat"), () => load("repeat")],
+          ] as const
+        ).map(([icon, label, onPress]) => (
+          <Pressable
+            key={label}
+            accessibilityRole="button"
+            onPress={onPress}
+            style={{
+              flexGrow: 1,
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 8,
+              minHeight: 44,
+              paddingHorizontal: 12,
+              borderRadius: c.radius,
+              borderWidth: 1,
+              borderColor: c.border,
+              backgroundColor: c.surface,
+            }}
+          >
+            <Icon name={icon} size={18} color={c.text} />
+            <Text style={{ color: c.text, fontWeight: "600" }}>{label}</Text>
+          </Pressable>
+        ))}
+      </View>
       <Pressable
         accessibilityRole="button"
         onPress={confirmDelete}
