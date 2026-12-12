@@ -61,6 +61,22 @@ type Step = {
   settings?: Record<string, boolean>;
 };
 
+/** Clicks in an open sheet once its opening animations are done: a click on a target still
+ * moving in can land beside it, in either app (#186). */
+async function pick(page: Page, selector: string) {
+  const target = page.locator(selector).first();
+  await target.waitFor();
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getTiming().iterations !== Number.POSITIVE_INFINITY)
+        .map((a) => a.finished.catch(() => {})),
+    ),
+  );
+  await target.click();
+}
+
 const tab = (name: string) => async (page: Page) => {
   await page.locator(`[data-tab="${name}"]:visible`).first().click();
 };
@@ -70,7 +86,7 @@ async function startTemplate(page: Page) {
   await page.clock.setFixedTime(new Date(now.getTime() + 60_000));
   await tab("training")(page);
   await page.locator('.tpl-card [data-act="tplMenu"]').first().click();
-  await page.locator('.modal-wrap.open [data-k="start"]').click();
+  await pick(page, '.modal-wrap.open [data-k="start"]');
   await page.locator(".wo-head").waitFor();
   await page.waitForFunction(() => !document.querySelector("#toastRoot")?.children.length);
 }
@@ -79,9 +95,9 @@ async function startTemplate(page: Page) {
 async function startCardio(page: Page) {
   await page.clock.setFixedTime(new Date(now.getTime() + 60_000));
   await page.locator('[data-act="startSheet"]').click();
-  await page.locator('.modal-wrap.open [data-k="cardio"]').click();
-  await page.locator('.modal-wrap.open [data-k="__all"]').click();
-  await page.locator(".modal-wrap.open [data-pick]").first().click();
+  await pick(page, '.modal-wrap.open [data-k="cardio"]');
+  await pick(page, '.modal-wrap.open [data-k="__all"]');
+  await pick(page, ".modal-wrap.open [data-pick]");
   await page.locator(".cd-card").waitFor();
   await page.waitForFunction(() => !document.querySelector("#toastRoot")?.children.length);
 }
@@ -90,7 +106,7 @@ async function startCardio(page: Page) {
 async function startHiit(page: Page) {
   await startCardio(page);
   await page.locator('[data-act="hiitSetup"]').click();
-  await page.locator('.modal-wrap.open [data-x="go"]').click();
+  await pick(page, '.modal-wrap.open [data-x="go"]');
   await page.locator(".modal-wrap.open #hiRun").waitFor();
   await page.waitForFunction(() => document.querySelectorAll(".modal-wrap").length === 1);
 }
@@ -99,7 +115,7 @@ async function startHiit(page: Page) {
 async function startFocus(page: Page) {
   await startTemplate(page);
   await page.locator('[data-act="woMore"]').click();
-  await page.locator('.modal-wrap.open [data-k="view"]').click();
+  await pick(page, '.modal-wrap.open [data-k="view"]');
   await page.locator(".focus .fc-cur").waitFor();
   await page.waitForFunction(() => !document.querySelector(".modal-wrap"));
 }
@@ -196,10 +212,10 @@ const steps: Step[] = [
     name: `goal-${type}`,
     go: async (page: Page) => {
       await page.locator('[data-act="kgoalEdit"]').first().click();
-      await page.locator('.modal-wrap.open [data-pick="ex_bankdruecken"]').click();
+      await pick(page, '.modal-wrap.open [data-pick="ex_bankdruecken"]');
       await page.locator(".modal-wrap.open #gKg").waitFor();
       if (type === "e1rm") {
-        await page.locator('.modal-wrap.open #gType [data-t="e1rm"]').click();
+        await pick(page, '.modal-wrap.open #gType [data-t="e1rm"]');
         await page.locator(".modal-wrap.open #gRepsF.hidden").waitFor({ state: "attached" });
       }
     },
@@ -337,7 +353,7 @@ const steps: Step[] = [
       await page.locator(opener).first().click();
       await page.locator(`.modal-wrap.open ${then}`).first().waitFor();
       if (name === "heart-count" || name === "heart-manual")
-        await page.locator(`.modal-wrap.open ${then}`).first().click();
+        await pick(page, `.modal-wrap.open ${then}`);
     },
   })),
   {
@@ -345,7 +361,7 @@ const steps: Step[] = [
     go: async (page) => {
       await openCardio(page);
       await page.locator('[data-act="heartPlan"]').first().click();
-      await page.locator('.modal-wrap.open [data-x="ok"]').click();
+      await pick(page, '.modal-wrap.open [data-x="ok"]');
       await page.waitForFunction(() => !document.querySelector(".modal-wrap"));
       await page.waitForFunction(() => !document.querySelector("#toastRoot")?.children.length);
     },
@@ -355,7 +371,7 @@ const steps: Step[] = [
     go: async (page) => {
       await openCardio(page);
       await page.locator('[data-act="heartPlan"]').first().click();
-      await page.locator('.modal-wrap.open [data-x="ok"]').click();
+      await pick(page, '.modal-wrap.open [data-x="ok"]');
       await page.waitForFunction(() => !document.querySelector(".modal-wrap"));
       await page.waitForFunction(() => !document.querySelector("#toastRoot")?.children.length);
       await tab("start")(page);
@@ -495,7 +511,7 @@ const steps: Step[] = [
     go: async (page) => {
       await openMore("data")(page);
       await page.locator('[data-act="deleteAll"]').click();
-      await page.locator('.modal-wrap.open [data-x="ok"]').click();
+      await pick(page, '.modal-wrap.open [data-x="ok"]');
       await page.locator(".modal-wrap.open #cfmInput").waitFor();
       await page.waitForFunction(() => document.querySelectorAll(".modal-wrap").length === 1);
     },
@@ -506,7 +522,7 @@ const steps: Step[] = [
     go: async (page: Page) => {
       await openMore("data")(page);
       await page.locator('[data-act="exportPDF"]').click();
-      await page.locator(`.modal-wrap.open #pdfType [data-t="${kind}"]`).click();
+      await pick(page, `.modal-wrap.open #pdfType [data-t="${kind}"]`);
       await page.locator(`.modal-wrap.open #pdfType .active[data-t="${kind}"]`).waitFor();
       await settle(page);
     },
@@ -524,8 +540,8 @@ const steps: Step[] = [
     fresh: true,
     go: async (page) => {
       await openArrow(page);
-      await page.locator('.modal-wrap.open [data-x="example"]').click();
-      await page.locator('.modal-wrap.open [data-x="validate"]').click();
+      await pick(page, '.modal-wrap.open [data-x="example"]');
+      await pick(page, '.modal-wrap.open [data-x="validate"]');
       await page.locator(".modal-wrap.open .preview-box").waitFor();
       await settle(page);
     },
@@ -536,7 +552,7 @@ const steps: Step[] = [
     go: async (page) => {
       await openArrow(page);
       await page.locator("#impText").fill('{\n  "source": "arrow",\n  oops\n}');
-      await page.locator('.modal-wrap.open [data-x="validate"]').click();
+      await pick(page, '.modal-wrap.open [data-x="validate"]');
       await page.locator(".modal-wrap.open .import-err").waitFor();
       await settle(page);
     },
@@ -546,9 +562,9 @@ const steps: Step[] = [
     fresh: true,
     go: async (page) => {
       await openArrow(page);
-      await page.locator('.modal-wrap.open [data-x="example"]').click();
-      await page.locator('.modal-wrap.open [data-x="validate"]').click();
-      await page.locator('.modal-wrap.open [data-x="commit"]:not([disabled])').click();
+      await pick(page, '.modal-wrap.open [data-x="example"]');
+      await pick(page, '.modal-wrap.open [data-x="validate"]');
+      await pick(page, '.modal-wrap.open [data-x="commit"]:not([disabled])');
       await page.locator('[data-tab="progress"].active:visible').first().waitFor();
       await page.locator(".toast.success").waitFor();
       await page.waitForFunction(
@@ -583,7 +599,7 @@ const steps: Step[] = [
     go: async (page) => {
       await openWeight(page);
       await page.locator("#bwiText").fill(weightCsv);
-      await page.locator('.modal-wrap.open [data-x="go"]:not([disabled])').click();
+      await pick(page, '.modal-wrap.open [data-x="go"]:not([disabled])');
       await page.locator('.btn[data-act="undoImport"]').waitFor();
       await page.locator(".toast.success").waitFor();
       await page.waitForFunction(
@@ -667,7 +683,7 @@ const steps: Step[] = [
     go: async (page) => {
       await tab("progress")(page);
       await page.locator('[data-act="choosePeriod"]').click();
-      await page.locator('.modal-wrap.open [data-k="4w"]').click();
+      await pick(page, '.modal-wrap.open [data-k="4w"]');
       await page.waitForFunction(() => !document.querySelector(".modal-wrap"));
     },
   },
@@ -676,7 +692,7 @@ const steps: Step[] = [
     go: async (page) => {
       await tab("progress")(page);
       await page.locator('[data-act="choosePeriod"]').click();
-      await page.locator('.modal-wrap.open [data-k="custom"]').click();
+      await pick(page, '.modal-wrap.open [data-k="custom"]');
       await page.locator(".modal-wrap.open #cfFrom").waitFor();
     },
   },
@@ -685,9 +701,9 @@ const steps: Step[] = [
     go: async (page) => {
       await tab("progress")(page);
       await page.locator('[data-act="choosePeriod"]').click();
-      await page.locator('.modal-wrap.open [data-k="new"]').click();
+      await pick(page, '.modal-wrap.open [data-k="new"]');
       await page.locator(".modal-wrap.open #phName").waitFor();
-      await page.locator('.modal-wrap.open [data-t="cut"]').click();
+      await pick(page, '.modal-wrap.open [data-t="cut"]');
     },
   },
   { name: "training", go: tab("training") },
@@ -713,7 +729,7 @@ const steps: Step[] = [
     go: async (page) => {
       await tab("training")(page);
       await page.locator('.tpl-card [data-act="tplMenu"]').first().click();
-      await page.locator('.modal-wrap.open [data-k="edit"]').click();
+      await pick(page, '.modal-wrap.open [data-k="edit"]');
       await page.locator(".modal-wrap.open .pe-row").first().waitFor();
     },
   },
@@ -722,7 +738,7 @@ const steps: Step[] = [
     go: async (page) => {
       await tab("training")(page);
       await page.locator('.section-head [data-act="tplNew"]').click();
-      await page.locator('.modal-wrap.open [data-pa="exAdd"]').click();
+      await pick(page, '.modal-wrap.open [data-pa="exAdd"]');
       await page.locator(".modal-wrap.open #pkList").waitFor();
     },
   },
@@ -760,7 +776,7 @@ const steps: Step[] = [
     go: async (page) => {
       await startTemplate(page);
       await page.locator('.ex-cur [data-act="exMenu"]').click();
-      await page.locator(".modal-wrap.open details.am-group summary").first().click();
+      await pick(page, ".modal-wrap.open details.am-group summary");
       await page.locator(".modal-wrap.open details[open] .am-children").waitFor();
     },
   },
@@ -787,7 +803,7 @@ const steps: Step[] = [
     go: async (page) => {
       await startTemplate(page);
       await page.locator('[data-act="woMore"]').click();
-      await page.locator('.modal-wrap.open [data-k="ov"]').click();
+      await pick(page, '.modal-wrap.open [data-k="ov"]');
       await page.locator(".modal-wrap.open .ov-item").first().waitFor();
     },
   },
@@ -797,7 +813,7 @@ const steps: Step[] = [
     go: async (page) => {
       await startTemplate(page);
       await page.locator('.ex-cur [data-act="exMenu"]').click();
-      await page.locator('.modal-wrap.open [data-k="warm"]').click();
+      await pick(page, '.modal-wrap.open [data-k="warm"]');
       await page.locator(".ex-cur .set-num.warm").first().waitFor();
       await page.waitForFunction(() => !document.querySelector("#toastRoot")?.children.length);
     },
@@ -807,8 +823,8 @@ const steps: Step[] = [
     go: async (page) => {
       await startTemplate(page);
       await page.locator('.ex-cur [data-act="exMenu"]').click();
-      await page.locator(".modal-wrap.open details.am-group summary").first().click();
-      await page.locator('.modal-wrap.open [data-k="plates"]').click();
+      await pick(page, ".modal-wrap.open details.am-group summary");
+      await pick(page, '.modal-wrap.open [data-k="plates"]');
       await page.locator(".modal-wrap.open .plates-vis").waitFor();
     },
   },
@@ -817,9 +833,9 @@ const steps: Step[] = [
     go: async (page) => {
       await startTemplate(page);
       await page.locator('.ex-cur [data-act="exMenu"]').click();
-      await page.locator(".modal-wrap.open details.am-group summary").first().click();
-      await page.locator('.modal-wrap.open [data-k="plates"]').click();
-      await page.locator('.modal-wrap.open [data-act="openPlatesCfg"]').click();
+      await pick(page, ".modal-wrap.open details.am-group summary");
+      await pick(page, '.modal-wrap.open [data-k="plates"]');
+      await pick(page, '.modal-wrap.open [data-act="openPlatesCfg"]');
       await page.locator(".modal-wrap.open .plate-pick").waitFor();
     },
   },
@@ -835,7 +851,7 @@ const steps: Step[] = [
     fresh: true,
     go: async (page) => {
       await page.locator('[data-act="startSheet"]').click();
-      await page.locator('.modal-wrap.open [data-k="cardio"]').click();
+      await pick(page, '.modal-wrap.open [data-k="cardio"]');
       await page.locator('.modal-wrap.open [data-k="__all"]').waitFor();
     },
   },
@@ -846,7 +862,7 @@ const steps: Step[] = [
     go: async (page) => {
       await startCardio(page);
       await page.locator('[data-act="hiitSetup"]').click();
-      await page.locator('.modal-wrap.open [data-hp="8x1"]').click();
+      await pick(page, '.modal-wrap.open [data-hp="8x1"]');
     },
   },
   { name: "workout-hiit", fresh: true, go: startHiit },
@@ -855,8 +871,8 @@ const steps: Step[] = [
     fresh: true,
     go: async (page) => {
       await startHiit(page);
-      await page.locator('.modal-wrap.open [data-x="skip"]').click();
-      await page.locator('.modal-wrap.open [data-x="pause"]').click();
+      await pick(page, '.modal-wrap.open [data-x="skip"]');
+      await pick(page, '.modal-wrap.open [data-x="pause"]');
     },
   },
   {
@@ -864,7 +880,7 @@ const steps: Step[] = [
     fresh: true,
     go: async (page) => {
       await startHiit(page);
-      await page.locator(".modal-wrap.open [data-modal-close]").click();
+      await pick(page, ".modal-wrap.open [data-modal-close]");
       await page.locator(".hiit-pill").waitFor();
       await page.waitForFunction(() => !document.querySelector(".modal-wrap"));
     },
@@ -924,7 +940,7 @@ const steps: Step[] = [
       await check();
       await check();
       await page.locator('.wo-head [data-act="woFinish"]').click();
-      await page.locator('.modal-wrap.open [data-x="ok"]').click();
+      await pick(page, '.modal-wrap.open [data-x="ok"]');
       await page.locator(".modal-wrap.open .sum-tiles").waitFor();
       await page.waitForFunction(() => !document.querySelector("#toastRoot")?.children.length);
     },
@@ -962,7 +978,7 @@ const steps: Step[] = [
     fresh: true,
     go: async (page) => {
       await page.locator('[data-act="openWorkout"]').first().click();
-      await page.locator('.modal-wrap.open [data-x="share"]').click();
+      await pick(page, '.modal-wrap.open [data-x="share"]');
       await page.locator(".modal-wrap.open .share-prev img").waitFor();
       await page.locator('.modal-wrap.open [data-x="img"]:not([disabled])').waitFor();
     },
@@ -972,8 +988,8 @@ const steps: Step[] = [
     fresh: true,
     go: async (page) => {
       await page.locator('[data-act="openWorkout"]').first().click();
-      await page.locator('.modal-wrap.open [data-x="edit"]').click();
-      await page.locator('.modal-wrap.open [data-k="meta"]').click();
+      await pick(page, '.modal-wrap.open [data-x="edit"]');
+      await pick(page, '.modal-wrap.open [data-k="meta"]');
       await page.locator(".modal-wrap.open #wmName").waitFor();
     },
   },
