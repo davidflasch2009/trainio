@@ -192,6 +192,18 @@ const scrollTo = async (page: Page, selector: string) => {
 
 const steps: Step[] = [
   { name: "start", go: async () => {} },
+  ...(["wr", "e1rm"] as const).map((type) => ({
+    name: `goal-${type}`,
+    go: async (page: Page) => {
+      await page.locator('[data-act="kgoalEdit"]').first().click();
+      await page.locator('.modal-wrap.open [data-pick="ex_bankdruecken"]').click();
+      await page.locator(".modal-wrap.open #gKg").waitFor();
+      if (type === "e1rm") {
+        await page.locator('.modal-wrap.open #gType [data-t="e1rm"]').click();
+        await page.locator(".modal-wrap.open #gRepsF.hidden").waitFor({ state: "attached" });
+      }
+    },
+  })),
   { name: "exercises", go: tab("exercises") },
   {
     name: "exercise",

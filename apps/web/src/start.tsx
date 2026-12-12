@@ -6,6 +6,7 @@ import { goalState, goalsOf, type Goal } from "@trainio/core/goals";
 import type { Model } from "@trainio/core/model";
 import { kindOf } from "@trainio/core/exercises";
 import { feature } from "@trainio/core/settings";
+import { goalLabel } from "@trainio/core/summary";
 import { nextPlanDay, plannedDays, templateMinutes } from "@trainio/core/templates";
 import { toUnit } from "@trainio/core/units";
 import type { CSSProperties, ReactNode } from "react";
@@ -13,6 +14,7 @@ import { actionMenu } from "./dialogs.tsx";
 import { HeartCard, HeartTile } from "./heart.tsx";
 import { MiniWorkout, openWorkoutDetail } from "./history.tsx";
 import { Icon, type IconName } from "./icons.tsx";
+import { editGoal, goalMenu } from "./goals.tsx";
 import { pickExercises } from "./picker.tsx";
 import { uiState, workoutDraft } from "./store.ts";
 import {
@@ -193,7 +195,11 @@ function Goals({ model, f }: { model: Model; f: Format }) {
     <>
       <div className="section-head">
         <h2>{t("goals.title")}</h2>
-        <button className="link-btn" data-act="kgoalEdit">
+        <button
+          className="link-btn"
+          data-act="kgoalEdit"
+          onClick={() => void editGoal(model, null)}
+        >
           <Icon name="plus" size={15} style={smallIcon} />
           {` ${t("goals.add")}`}
         </button>
@@ -230,6 +236,7 @@ function Goals({ model, f }: { model: Model; f: Format }) {
                 className={`goal-item ${reached ? "reached" : ""}`}
                 data-act="kgoalMenu"
                 data-id={g.id}
+                onClick={() => void goalMenu(model, g, `${name(g)} · ${goalLabel(f, g)}`)}
               >
                 <div className="goal-top">
                   <b>
@@ -261,6 +268,7 @@ function Goals({ model, f }: { model: Model; f: Format }) {
           className="card clickable"
           data-act="kgoalEdit"
           style={{ width: "100%", textAlign: "left", color: "inherit", font: "inherit" }}
+          onClick={() => void editGoal(model, null)}
         >
           <div className="bold">
             <Icon name="target" size={18} style={{ verticalAlign: "-3px", marginRight: 6 }} />

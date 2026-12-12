@@ -1,6 +1,16 @@
 import { expect, test } from "vite-plus/test";
 import { buildIndex, type ExerciseMeta } from "./analytics.ts";
-import { bestForReps, goalState, goalsOf, goalsReached } from "./goals.ts";
+import {
+  best1rm,
+  bestForReps,
+  goalFromForm,
+  goalState,
+  goalSuggestion,
+  goalsOf,
+  goalsReached,
+  goalsWith,
+  goalsWithout,
+} from "./goals.ts";
 import { entry, set, workout } from "./testing.ts";
 
 const meta = new Map<string, ExerciseMeta>([
@@ -78,4 +88,42 @@ test("a workout reaches open goals by a heavy enough set or e1RM", () => {
     ["wr", 100, 100],
     ["e1rm", 120, 127],
   ]);
+});
+
+const reached = () => true;
+
+test("the goal editor suggests, checks and keeps the reached date", () => {
+  // since the form fix: 70 × 8 is the best set, Epley 1RM ≈ 88.7
+  expect(Math.round(best1rm(index, "bench"))).toBe(89);
+  expect(goalSuggestion("wr", 8, { weight: 100 }, 0, "kg")).toBe(102.5);
+  expect(goalSuggestion("wr", 8, null, 89, "kg")).toBe(72.5);
+  expect(goalSuggestion("e1rm", 0, null, 89, "kg")).toBe(100);
+  expect(goalSuggestion("wr", 8, null, 0, "kg")).toBeNull();
+  const ctx = { id: "g", exerciseId: "bench", old: null, unit: "kg" as const, now: 5 };
+  expect(goalFromForm({ type: "wr", weight: "", reps: "8" }, { ...ctx, reached })).toEqual({
+    error: "goals.needWeight",
+  });
+  expect(goalFromForm({ type: "wr", weight: "100", reps: "0" }, { ...ctx, reached })).toEqual({
+    error: "goals.needReps",
+  });
+  const saved = goalFromForm({ type: "wr", weight: "100", reps: "8" }, { ...ctx, reached });
+  expect(saved).toEqual({
+    reachedAt: 5,
+    fields: { id: "g", exId: "bench", type: "wr", kg: 100, reps: 8, createdAt: 5, reachedAt: 5 },
+  });
+  const old = { id: "g", exId: "bench", type: "wr", kg: 100, reps: 8, createdAt: 2, reachedAt: 3 };
+  expect(
+    goalFromForm({ type: "wr", weight: "100", reps: "8" }, { ...ctx, old, now: 9, reached }),
+  ).toMatchObject({ reachedAt: 3, fields: { createdAt: 2 } });
+  expect(
+    goalFromForm(
+      { type: "e1rm", weight: "120", reps: "" },
+      { ...ctx, old, now: 9, reached: () => false },
+    ),
+  ).toMatchObject({ reachedAt: null, fields: { type: "e1rm", kg: 120, reachedAt: null } });
+  expect(goalsWith([{ id: "a" }, { id: "g", kg: 1 }], { id: "g", kg: 2 })).toEqual([
+    { id: "a" },
+    { id: "g", kg: 2 },
+  ]);
+  expect(goalsWithout([{ id: "a" }, "x"], "a")).toEqual(["x"]);
 });

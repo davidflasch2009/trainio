@@ -32,7 +32,7 @@ export function cardioText(
   return parts.join(" · ") || "–";
 }
 
-export const goalLabel = (f: Format, goal: Goal) =>
+export const goalLabel = (f: Format, goal: Pick<Goal, "type" | "kg" | "reps">) =>
   goal.type === "wr" ? `${goal.reps} × ${f.weight(goal.kg)}` : `${f.weight(goal.kg)} 1RM`;
 
 /** A new record as one line: what it is and the set that made it. */
