@@ -37,6 +37,7 @@ import { Icon } from "./icon.tsx";
 import { saveSettings, store, useModel } from "./store.ts";
 import { finished } from "./summary.ts";
 import { type Palette, usePalette } from "./theme.ts";
+import { EntryGoalSheet } from "./entry-goal.tsx";
 import { ExercisePicker } from "./exercise-picker.tsx";
 import { ActionMenu } from "./menu.tsx";
 import { PlateSheet } from "./plates.tsx";
@@ -736,6 +737,9 @@ export function Workout({ draft }: { draft: Draft }) {
             sheet.done(ids);
           }}
         />
+      ) : null}
+      {sheet?.kind === "goal" ? (
+        <EntryGoalSheet model={model} ei={sheet.ei} onClose={close} />
       ) : null}
       {sheet?.kind === "plates" ? (
         <PlateSheet model={model} kg={sheet.kg} at={sheet.at} onClose={close} />
