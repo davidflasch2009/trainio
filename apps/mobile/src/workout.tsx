@@ -41,6 +41,7 @@ import { saveSettings, store, useModel } from "./store.ts";
 import { finished } from "./summary.ts";
 import { type Palette, usePalette } from "./theme.ts";
 import { EntryGoalSheet } from "./entry-goal.tsx";
+import { HiitPill, HiitRunning, HiitSetup } from "./hiit.tsx";
 import { ExercisePicker } from "./exercise-picker.tsx";
 import { ActionMenu } from "./menu.tsx";
 import { PlateSheet } from "./plates.tsx";
@@ -361,6 +362,9 @@ function CardioSets({
   } as const;
   return (
     <>
+      {draft.hiit?.uid === en.uid ? (
+        <HiitPill run={draft.hiit} onPress={() => open({ kind: "hiit" })} c={c} />
+      ) : null}
       <View style={{ flexDirection: "row", gap: 8, paddingRight: 52, paddingLeft: 36 }}>
         <Text style={head}>{t("cd.minutes").toUpperCase()}</Text>
         {dist ? <Text style={head}>KM</Text> : null}
@@ -796,6 +800,15 @@ export function Workout({ draft }: { draft: Draft }) {
           }}
         />
       ) : null}
+      {sheet?.kind === "hiitSetup" ? (
+        <HiitSetup
+          model={model}
+          uid={sheet.uid}
+          onStart={() => open({ kind: "hiit" })}
+          onClose={close}
+        />
+      ) : null}
+      {sheet?.kind === "hiit" ? <HiitRunning model={model} onClose={close} /> : null}
       {sheet?.kind === "goal" ? (
         <EntryGoalSheet model={model} ei={sheet.ei} onClose={close} />
       ) : null}
