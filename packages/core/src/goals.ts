@@ -1,7 +1,8 @@
 import { e1rm, strengthSessions, type E1rmFormula } from "./analytics.ts";
-import { isObject, text, type JsonObject } from "./json.ts";
+import { isObject, text, type Json, type JsonObject } from "./json.ts";
 import { sinceFix } from "./records.ts";
 import type { Index } from "./analytics.ts";
+import { fromUnit, parseNumber, toUnit, type Unit } from "./units.ts";
 import { strengthReps, type Workout } from "./workouts.ts";
 
 export type Goal = {
@@ -92,3 +93,89 @@ export function goalsReached(goals: readonly Goal[], workout: Workout, formula: 
     return best >= goal.kg - 1e-6 ? [{ goal, best }] : [];
   });
 }
+
+/** The best estimated 1RM of an exercise since its last Form-Fix. */
+export const best1rm = (index: Index, exerciseId: string) =>
+  Math.max(0, ...sinceFix(strengthSessions(index, exerciseId)).map((s) => s.best));
+
+/** The weight the goal editor suggests, in the user's unit: a little over the heaviest set with
+ * enough reps, else back from the 1RM (Epley); for an e1RM goal 10 % over the current one. */
+export function goalSuggestion(
+  type: Goal["type"],
+  reps: number,
+  best: { weight: number } | null,
+  oneRm: number,
+  unit: Unit,
+) {
+  if (type === "e1rm") return oneRm ? Math.ceil(toUnit(oneRm * 1.1, unit) / 5) * 5 : null;
+  const step = unit === "lb" ? 5 : 2.5;
+  const v = best
+    ? toUnit(best.weight, unit) + step / 2
+    : oneRm && reps
+      ? toUnit(oneRm, unit) / (1 + reps / 30)
+      : 0;
+  return v ? Math.ceil(v / step) * step : null;
+}
+
+/** The goal the editor saves, as stored, or the message key of what is wrong. A goal that is
+ * reached already gets a date, kept from before when nothing about it changed. */
+export function goalFromForm(
+  form: { type: Goal["type"]; weight: string; reps: string },
+  ctx: {
+    id: string;
+    exerciseId: string;
+    old: JsonObject | null;
+    unit: Unit;
+    now: number;
+    reached: (goal: Goal) => boolean;
+  },
+) {
+  const w = parseNumber(form.weight);
+  const reps = Math.round(parseNumber(form.reps) ?? 0);
+  if (!w || w <= 0) return { error: "goals.needWeight" } as const;
+  if (form.type === "wr" && !(reps >= 1 && reps <= 100))
+    return { error: "goals.needReps" } as const;
+  const kg = fromUnit(w, ctx.unit);
+  const goal: Goal = {
+    id: ctx.id,
+    exerciseId: ctx.exerciseId,
+    type: form.type,
+    kg,
+    reps: form.type === "wr" ? reps : 0,
+    reachedAt: null,
+  };
+  const old = ctx.old;
+  const same =
+    old !== null &&
+    typeof old.reachedAt === "number" &&
+    old.type === form.type &&
+    old.kg === kg &&
+    (form.type !== "wr" || old.reps === reps);
+  const reachedAt = ctx.reached(goal)
+    ? same && typeof old.reachedAt === "number"
+      ? old.reachedAt
+      : ctx.now
+    : null;
+  return {
+    reachedAt,
+    fields: {
+      id: ctx.id,
+      exId: ctx.exerciseId,
+      type: form.type,
+      kg,
+      ...(form.type === "wr" ? { reps } : {}),
+      createdAt: old && typeof old.createdAt === "number" ? old.createdAt : ctx.now,
+      reachedAt,
+    } satisfies JsonObject,
+  };
+}
+
+/** The stored goals with one put in place of the goal with its id. */
+export const goalsWith = (stored: Json | undefined, goal: JsonObject) => [
+  ...goalsWithout(stored, text(goal.id)),
+  goal,
+];
+
+/** The stored goals without the one with this id. */
+export const goalsWithout = (stored: Json | undefined, id: string) =>
+  (Array.isArray(stored) ? stored : []).filter((g) => !(isObject(g) && g.id === id));
