@@ -14,23 +14,6 @@ Workout-Tracker, Trainingsplan-Builder und Progress-Tracker als PWA ohne Build-S
 > oben privat genutzt werden. Fehler und Ideen gern als [Issue](https://github.com/davidflasch2009/trainio/issues).
 > Kopieren, Verändern, Weitergeben, selbst Hosten oder kommerzielle Nutzung nur mit Erlaubnis – siehe [LICENSE](LICENSE).
 
-## App-Icons
-
-Unter **Mehr → Darstellung → App-Icon** gibt es 6 Icons (ohne Namen, nur das Bild): das Original-Logo,
-ein silbernes T, ein T mit Wellenlinien, Känguru, Panther und Widder.
-**Weitere Icons einsetzen:** neuen Ordner `icons/<Nummer>/` mit denselben Dateien wie die anderen anlegen
-(`manifest.json` aus einem anderen Icon-Ordner kopieren): `icon-192.png`, `icon-512.png` (abgerundete Kachel,
-Rand transparent), `icon-maskable-192.png`, `icon-maskable-512.png` (vollflächig, Motiv in den inneren 80 %),
-`apple-touch-icon.png` (180 × 180, vollflächig). Dann die Nummer in `js/core.js` bei `APP_ICONS`, die Anzahl in
-`sw.js` und die erlaubten Nummern im Kopf-Skript von `index.html` ergänzen. Danach `python3 tools/release.py <version>`.
-
-- **Sofort:** Browser-Tab und Seitenleiste.
-- **iPhone:** Das Icon wird beim Hinzufügen zum Home-Bildschirm festgelegt. In der Home-Bildschirm-App führt
-  „Auf dem Home-Bildschirm übernehmen“ durch: Safari mit `?icon=N` öffnen → Teilen → Zum Home-Bildschirm → neue
-  App prüfen → alte löschen (vorher anmelden oder Backup, sonst gehen lokale Daten verloren).
-- **Android:** Jedes Icon hat ein eigenes Manifest mit derselben App-Identität; Chrome übernimmt das neue Icon
-  meist innerhalb eines Tages (evtl. mit Rückfrage), sofort bei Neuinstallation.
-
 ## Workout-Score
 
 Kraftworkouts erhalten einen Workout-Score. Cardio-Einheiten bleiben ohne Bewertung.
@@ -368,7 +351,7 @@ nur Vorschau und Namen, Menüs nur ihre Titel:
 | Training | aktiver Plan, Wochenziel, Wochenstart, **Herz-Plan**, Ruhepuls messen, Einheit, Gewichts-Inkrement, Stange, Scheiben, Aufwärmsätze, **1RM-Formel** (Epley/Brzycki/Mittelwert – wirkt auf Diagramme, PRs und Score), **Zeitraum im Fortschritt** (4W … Alles oder eine Phase – bei jedem Öffnen des Fortschritts ausgewählt; gelöschte Phase → Alles) |
 | Workout | Vorausfüllen, Letztes Mal, RPE-Spalte, **eigene Zahlentastatur**, **nächsten Satz vorbelegen**, **Standard-Sätze/-Wdh. für neue Übungen**, Ansicht, Zuklappen, Scrollen, Bildschirm an, **Nachfrage beim Beenden** (immer / bei offenen Sätzen / nie) |
 | Pause & Timer | Standard-Pause, **Pausen-Timer** an/aus (startet nach jedem Satz), Benachrichtigung, Ton, **Pausen-Ton** (Piep/Doppelton/Gong/Glocke, Probehören), **Vorwarnung** (5/10/15 s), **Pause nach Aufwärmsätzen**, **Pause vor einem Drop-Satz** |
-| Darstellung | Vorschau, Design, Modus, Akzentfarbe, Glas-Hintergrund, Ecken, Schrift, Textgröße, Dichte, Kontrast, Tab-Leiste, Animationen, Startseite, **App-Icon**, **Startseiten-Kacheln** (17 zur Auswahl, Reihenfolge), Karte „Herz diese Woche“ an/aus |
+| Darstellung | Vorschau, Design, Modus, Akzentfarbe, Glas-Hintergrund, Ecken, Schrift, Textgröße, Dichte, Kontrast, Tab-Leiste, Animationen, Startseite, **Startseiten-Kacheln** (17 zur Auswahl, Reihenfolge), Karte „Herz diese Woche“ an/aus |
 | Meldungen | Hinweise oben ein-/ausschalten: Bestätigungen (Standard aus), Workout-Ablauf, PRs & Ziele, Verbindung & Sync, App-Updates |
 | Tabs & Funktionen | Tabs, Körper-Tab, Auswertungen (inkl. **Workout-Score**) und Workout-Funktionen ein-/ausschalten |
 | Daten | Arrow-Import, Gewicht importieren, Rückgängig, Export CSV/PDF, Backup, Restore, Alle Daten löschen |
@@ -386,7 +369,7 @@ einem Tag fragt die App beim Antippen, welches geöffnet werden soll.
 
 Übungen-Tab und Übungs-Auswahl filtern nach **Muskelgruppe** (Brust, Rücken, Schultern, Arme, Beine, Core,
 Cardio) statt nach Push/Pull/Legs – das passt zu jedem Plan. Es zählt der Hauptmuskel (erster Eintrag),
-z. B. steht Enges Bankdrücken unter Arme. Design und App-Icon in **Darstellung** sind Reihen zum Seitwärts-Wischen.
+z. B. steht Enges Bankdrücken unter Arme. Die Designs in **Darstellung** bilden eine Reihe zum Seitwärts-Wischen.
 
 ## Tabs ein-/ausblenden
 
@@ -566,8 +549,8 @@ bzw. gestrichelt und zählt nicht in Durchschnittslinien – so sieht eine halbe
 | `tests/lib/harness.js` | Gemeinsame Test-Hilfen: Prüfen, lokaler Webserver, App öffnen, Touch |
 | `package.json` | Nur für den Test (Playwright) – die App selbst braucht keinen Build |
 | `manifest.json` | PWA-Manifest |
-| `icon.svg` | Logo „Progress-Kettlebell“ als Vektor (Favicon) |
-| `icons/1/` … `icons/6/` | App-Icons zur Auswahl (je 192/512, maskable 192/512, iPhone 180 + Manifest) |
+| `icon.svg` | Hantelscheiben-Logo (Favicon) |
+| `icons/` | Festes App-Icon für Browser und Startbildschirm |
 
 ## 1. Firebase einrichten (einmalig)
 

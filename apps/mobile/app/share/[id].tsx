@@ -6,7 +6,7 @@ import { shareBest, workoutRecordIds, workoutText } from "@trainio/core/summary"
 import { router, useLocalSearchParams } from "expo-router";
 import { shareAsync } from "expo-sharing";
 import { useRef, useState, type ComponentRef } from "react";
-import { Alert, Pressable, ScrollView, Share, Text, View } from "react-native";
+import { Alert, Image, Pressable, ScrollView, Share, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Defs, LinearGradient, Stop } from "react-native-svg";
 import { captureRef } from "react-native-view-shot";
@@ -27,6 +27,7 @@ export default function ShareWorkout() {
   const card = useRef<ComponentRef<typeof View>>(null);
   const [busy, setBusy] = useState(false);
   const workout = model.workouts.find((w) => w.id === id);
+  const [logoReady, setLogoReady] = useState(false);
   if (!workout) return null;
   const f = formatter(language, model.settings.unit);
   const row = model.index.rows.find((r) => r.id === workout.id);
@@ -144,7 +145,14 @@ export default function ShareWorkout() {
           <View
             style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}
           >
-            <Text style={{ color: c.text, fontWeight: "800", fontSize: 14 }}>{app.name}</Text>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <Image
+                source={require("../../assets/icon.png")}
+                style={{ width: 26, height: 26 }}
+                onLoad={() => setLogoReady(true)}
+              />
+              <Text style={{ color: c.text, fontWeight: "800", fontSize: 14 }}>{app.name}</Text>
+            </View>
             <Text style={{ color: c.textDim, fontSize: 11 }}>
               {f.day(workout.date, { day: "2-digit", month: "2-digit", year: "numeric" })}
             </Text>
@@ -311,7 +319,7 @@ export default function ShareWorkout() {
         <View style={{ flexDirection: "row", gap: 8, width: W }}>
           <Pressable
             accessibilityRole="button"
-            disabled={busy}
+            disabled={busy || !logoReady}
             onPress={() => void shareImage()}
             style={{
               flex: 1,

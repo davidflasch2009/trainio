@@ -4,11 +4,11 @@
 :root { --ease-out: cubic-bezier(.2, .8, .2, 1); --ease-spring: cubic-bezier(.34, 1.56, .64, 1); }
 :where(button, [data-act], .chip, .switch, a) { -webkit-tap-highlight-color: transparent; }
 /* Antippen (js/motion.js setzt .pressed): schnell eindrücken, weich zurückfedern – kleine Knöpfe stärker, große Flächen kaum */
-:root :is(.btn, .btn-icon, .chip, .seg button, .set-num, .link-btn, .hint-chip, .ws-item, .fc-pill, .reg-item, .sync-pill, .uni-chip, .rpe-chips button, .stepper button, .nav-btn, .side-btn, .exs-add, .exc-head, .set-fill, .ex-goal, .set-check, button.list-item, .list-item.clickable, .ex-item, .card.clickable, .stat.clickable, .mini-wo, .fab, .banner, .swatch, .design-tile, .icon-tile, .wall-tile, .tile-tog, .cal button) {
+:root :is(.btn, .btn-icon, .chip, .seg button, .set-num, .link-btn, .hint-chip, .ws-item, .fc-pill, .reg-item, .sync-pill, .uni-chip, .rpe-chips button, .stepper button, .nav-btn, .side-btn, .exs-add, .exc-head, .set-fill, .ex-goal, .set-check, button.list-item, .list-item.clickable, .ex-item, .card.clickable, .stat.clickable, .mini-wo, .fab, .banner, .swatch, .design-tile, .wall-tile, .tile-tog, .cal button) {
   transition: transform var(--press-t, .42s) var(--press-e, cubic-bezier(.3, 1.35, .55, 1)), background-color .2s, color .2s, border-color .2s, box-shadow .2s, opacity .2s, filter .15s;
 }
 .pressed { --press-t: .1s; --press-e: cubic-bezier(.2, .8, .2, 1); }
-:is(.btn-icon, .chip, .seg button, .set-num, .link-btn, .hint-chip, .ws-item, .fc-pill, .reg-item, .sync-pill, .uni-chip, .rpe-chips button, .stepper button, .swatch, .icon-tile, .wall-tile, .tile-tog, .cal button).pressed { transform: scale(.93); }
+:is(.btn-icon, .chip, .seg button, .set-num, .link-btn, .hint-chip, .ws-item, .fc-pill, .reg-item, .sync-pill, .uni-chip, .rpe-chips button, .stepper button, .swatch, .wall-tile, .tile-tog, .cal button).pressed { transform: scale(.93); }
 .btn.pressed, .fab.pressed { transform: scale(.96); }
 :is(.nav-btn, .side-btn).pressed { transform: scale(.92); }
 :is(button.list-item, .ex-item, .stat.clickable, .mini-wo, .card.clickable, .banner).pressed { transform: scale(.985); }

@@ -34,13 +34,7 @@ function staticChecks() {
     'sw.js: löscht alte eigene Caches und die der früheren Testversion');
   check(!/'gymlog\.(?!')/.test(read('js/ui.js') + read('js/store.js') + read('js/more.js')) && /localStorage\.getItem\(P \+ 'look'\)/.test(index),
     'Speicher-Schlüssel kommen aus LS bzw. P');
-  const icons = (read('js/core.js').match(/const APP_ICONS = \[([^\]]*)\]/) || [])[1] || '';
-  const n = (icons.match(/'\d+'/g) || []).length;
-  const dirs = fs.readdirSync(path.join(ROOT, 'icons')).filter(d => /^\d+$/.test(d));
-  const files = ['icon-192.png', 'icon-512.png', 'icon-maskable-192.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'manifest.json'];
-  check(dirs.length === n && dirs.every(d => files.every(f => fs.existsSync(path.join(ROOT, 'icons', d, f)))), `App-Icons: ${n} in core.js, ${dirs.length} Ordner, alle Dateien vorhanden`);
-  check(read('sw.js').includes(`length: ${n} }`), 'App-Icons: Anzahl in sw.js passt');
-  check(index.includes(`/^[2-${n}]$/`), 'App-Icons: erlaubte Nummern in index.html passen');
+  check(JSON.parse(read("manifest.json")).icons.every(({ src }) => fs.existsSync(path.join(ROOT, src))), "All manifest icons exist");
   // In Chromium nicht nachstellbar, darum nur statisch: ohne diese Regel endet die Tab-Leiste auf iOS 26 zu hoch
   check(/@media \(display-mode: standalone\) \{\s*html \{ min-height: min\(100lvh, calc\(100% \+ env\(safe-area-inset-top\)\)\); \}/.test(allCss()),
     'iOS-26-Fix: Seite als installierte App mindestens bildschirmhoch');

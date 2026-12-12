@@ -12,27 +12,22 @@ module.exports = async function appstart(page) {
     return launchColors();
   });
 
-  // Eine notwendige Datei hängt im Netz. Die Figur muss davor sichtbar sein.
   let release;
   const waiting = new Promise(resolve => { release = resolve; });
   await page.route(css, async route => { await waiting; await route.continue(); });
   try {
     await page.reload({ waitUntil: 'commit' });
     await splash.waitFor();
-    const arms = splash.locator('.launch-arms');
-    const initial = await arms.getAttribute('d');
-    await page.waitForFunction(d => document.querySelector('.launch-arms')?.getAttribute('d') !== d, initial);
     const seen = await splash.evaluate(el => [getComputedStyle(el).backgroundColor, getComputedStyle(el).color]);
     check(seen.join() === app.join(), 'Heller Startbildschirm in den Farben des Designs, schon vor den Design-Dateien', JSON.stringify({ seen, app }));
-    const box = await splash.locator('svg').boundingBox();
-    check(box.width === 110 && await splash.getByRole('button').count() === 0, 'Bei langsamem Netz bewegt sich die 110-px-Figur ohne Offline-Knopf');
+    const box = await splash.locator('img').boundingBox();
+    check(box.width === 110 && await splash.getByRole('button').count() === 0, 'Bei langsamem Netz erscheint das 110-px-Icon ohne Offline-Knopf');
   } finally { release(); }
   await splash.waitFor({ state: 'detached' });
   await page.unroute(css);
   check(await page.evaluate(() => !!Store.raw('templates', 'startprobe') && !!document.querySelector('.tab.active')?.innerText.trim()),
     'Sobald die Startdateien bereit sind, erscheint die App mit den gespeicherten Daten');
 
-  // Dunkles Trainio-Design: Ladebildschirm nachtblau mit Figur in der Akzentfarbe – kein Farbsprung beim Erscheinen
   const dark = await page.evaluate(() => { Store.saveSettings({ theme: 'dark', design: 'gymlog' }); applyTheme(); return launchColors(); });
   let free;
   const slow = new Promise(resolve => { free = resolve; });
@@ -64,11 +59,7 @@ module.exports = async function appstart(page) {
   await page.route(boot, async route => { await hold; await route.continue(); });
   try {
     await Promise.all([page.waitForNavigation({ waitUntil: 'commit' }), retry.click({ noWaitAfter: true })]);
-    const body = splash.locator('.launch-body');
-    await body.waitFor();
-    const pose = await body.getAttribute('transform');
-    await page.waitForTimeout(120);
-    check(pose === 'translate(0 -10)' && await body.getAttribute('transform') === pose, 'Erneuter Start und reduzierte Bewegung: Figur bleibt stehen');
+    await splash.locator('img').waitFor();
   } finally { resume(); }
   await splash.waitFor({ state: 'detached' });
   check(await page.evaluate(() => !!Store.raw('templates', 'startprobe')), 'Nach einem Ladefehler öffnet der neue Versuch denselben Datenbestand');

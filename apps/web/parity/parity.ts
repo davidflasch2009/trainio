@@ -467,16 +467,6 @@ const steps: Step[] = [
     },
   },
   {
-    name: "more-look-icon",
-    go: async (page) => {
-      await openMore("look")(page);
-      await scrollTo(page, ".icon-grid");
-      await page.locator('.icon-tile[data-v="3"]').click();
-      await page.locator('.icon-tile.active[data-v="3"]').waitFor();
-      await settle(page);
-    },
-  },
-  {
     name: "more-search-look",
     go: async (page) => {
       await tab("more")(page);

@@ -3,15 +3,13 @@
    WICHTIG: Bei JEDEM Deploy `python3 tools/release.py <version>` ausführen – zählt CACHE hoch und
    setzt ?v=<version> an CSS/JS in index.html. Sonst zeigt das iPhone ggf. noch alte Assets.
    ========================================================================== */
-const CACHE = 'gymlog-v134';
+const CACHE = 'gymlog-v135';
 const CACHE_NAME = CACHE;
 /* Früher gab es unter …/test/ eine Testversion mit eigenen Caches (trainio-test-…) – die räumt die App mit weg */
 const OLD = k => (k.startsWith('gymlog-') && k !== CACHE_NAME) || k.startsWith('trainio-test-');
 
 const APP_SHELL = ['./', './index.html', './manifest.json', './icon.svg',
-  ...['icon-512.png', 'icon-maskable-192.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'manifest.json'].map(f => './icons/1/' + f),
-  // Vorschaubilder aller App-Icons (Auswahl unter Darstellung)
-  ...Array.from({ length: 6 }, (_, i) => `./icons/${i + 1}/icon-192.png`)];   // Anzahl = APP_ICONS in js/core.js
+  ...['icon-512.png', 'icon-maskable-192.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'icon-192.png'].map(f => './icons/' + f)];
 const CDN_ASSETS = [
   'https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js',
   'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js',

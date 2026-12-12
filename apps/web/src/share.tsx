@@ -117,7 +117,7 @@ async function shareImage(model: Model, workout: Workout): Promise<Blob> {
     const image = new Image();
     image.addEventListener("load", () => resolve(image));
     image.addEventListener("error", () => resolve(null));
-    image.src = "icons/1/icon-192.png";
+    image.src = "icons/icon-192.png";
   });
   const f = formatter(language, model.settings.unit);
   const row = model.index.rows.find((r) => r.id === workout.id);

@@ -39,7 +39,6 @@ const floating = new Set<string>(["glass", "sky"]);
 /** Liquid Glass's wallpapers and how much its glass blurs. */
 export const walls = ["aurora", "ocean", "sunset", "forest", "graphite", "accent"] as const;
 export const glassBlurs = { off: "0px", light: "12px", normal: "22px", strong: "36px" } as const;
-export const appIcons = ["1", "2", "3", "4", "5", "6"] as const;
 
 export const settingsOf = (fields: JsonObject | undefined) => {
   const f = fields ?? {};
@@ -117,7 +116,6 @@ export const settingsOf = (fields: JsonObject | undefined) => {
     design: oneOf(designs, f.design, "gymlog"),
     wall: oneOf(walls, f.wall, "aurora"),
     glassBlur: oneOf(["off", "light", "normal", "strong"] as const, f.glassBlur, "normal"),
-    appIcon: oneOf(appIcons, typeof f.appIcon === "number" ? String(f.appIcon) : f.appIcon, "1"),
   };
 };
 
@@ -137,7 +135,6 @@ export const settingDefaults: JsonObject = {
   rhrMode: "tap",
   sound: true,
   wakeLock: true,
-  appIcon: "1",
   defSets: 3,
   defReps: "8-12",
   carryNext: true,
