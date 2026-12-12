@@ -1,4 +1,15 @@
 import { formatClock } from "@trainio/core/dates";
+import {
+  bumpEntryGoal,
+  entryGoalApplied,
+  entryGoalOf,
+  entryGoalSummary,
+  entryGoalText,
+  quickRanges,
+  typeEntryGoal,
+  type EntryGoal,
+  type EntryGoalField,
+} from "@trainio/core/entry-goal";
 import { keyOf } from "@trainio/core/docs";
 import {
   addDropSet,
@@ -19,7 +30,6 @@ import {
   setEntryRest,
   setFormFix,
   setKind,
-  stepOnGrid,
   toggleSetFix,
   toggleUnilateral,
   type Draft,
@@ -29,9 +39,8 @@ import {
 import { cardioOf, isUnilateral } from "@trainio/core/exercises";
 import type { Format } from "@trainio/core/format";
 import type { Model } from "@trainio/core/model";
-import { parseRange } from "@trainio/core/records";
 import { feature } from "@trainio/core/settings";
-import { fromUnit, parseNumber, toUnit } from "@trainio/core/units";
+import { parseNumber, toUnit } from "@trainio/core/units";
 import { useState, useSyncExternalStore } from "react";
 import { actionMenu, Modal, openDialog, promptDialog, type Dialog } from "./dialogs.tsx";
 import { openExerciseDetail } from "./exercise-detail.tsx";
@@ -288,24 +297,6 @@ export async function setMenu(model: Model, ei: number, si: number, f: Format) {
 
 /* ---------- Goal editor: what, how often, how heavy, how long a rest ---------- */
 
-type GoalState = {
-  sets: number;
-  low: number;
-  high: number | null;
-  weight: number | null;
-  rest: number;
-  note: string;
-  apply: boolean;
-};
-type GoalField = "sets" | "low" | "high" | "weight" | "rest";
-
-const quickRanges = {
-  sec: [[30], [45], [60], [90]],
-  reps: [[5], [8], [10], [12], [6, 8], [8, 12], [12, 15]],
-} as const;
-
-const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
-
 function GoalEditor({ dialog, model, ei }: { dialog: Dialog<boolean>; model: Model; ei: number }) {
   const { settings } = model;
   const [draft] = useState(() => workoutDraft.get());
@@ -314,62 +305,20 @@ function GoalEditor({ dialog, model, ei }: { dialog: Dialog<boolean>; model: Mod
   const sec = kind === "sec";
   const ws = en ? workSets(en) : [];
   const doneN = ws.filter((s) => s.done).length;
-  const [goal, setGoal] = useState<GoalState>(() => {
-    const [low0, high0] = parseRange(en?.target.reps ?? "") ?? [0, 0];
-    const first = ws.find((s) => (sec ? s.durationSec : s.reps) !== null);
-    const weight = en ? goalWeight(en) : null;
-    return {
-      sets: Math.max(1, ws.length || en?.target.sets || 3),
-      low: low0 || (first ? ((sec ? first.durationSec : first.reps) ?? 0) : sec ? 60 : 8),
-      high: high0 && high0 !== low0 ? high0 : null,
-      weight: weight === null ? null : Math.round(toUnit(weight, settings.unit) * 100) / 100,
-      rest: en?.target.restSec || settings.defaultRestSec,
-      note: en?.note ?? "",
-      apply: true,
-    };
-  });
-  const [typing, setTyping] = useState<{ field: GoalField; text: string } | null>(null);
-  if (!en) return null;
-  const step = sec ? 5 : 1;
-  const shownValue = (field: GoalField) =>
-    field === "rest"
-      ? formatClock(goal.rest)
-      : field === "weight"
-        ? goal.weight === null
-          ? ""
-          : String(goal.weight).replace(".", ",")
-        : String(goal[field] ?? "");
-  const summary = `${goal.sets} × ${goal.low}${goal.high ? `–${goal.high}` : ""}${sec ? " s" : ""}${goal.weight ? ` @ ${String(goal.weight).replace(".", ",")} ${settings.unit}` : ""} · ${t("goal.summaryRest", { clock: formatClock(goal.rest) })}`;
-  const bump = (field: GoalField, d: 1 | -1) => {
+  const [goal, setGoal] = useState<EntryGoal | null>(() =>
+    en ? entryGoalOf(en, sec, settings) : null,
+  );
+  const [typing, setTyping] = useState<{ field: EntryGoalField; text: string } | null>(null);
+  if (!en || !goal) return null;
+  const shownValue = (field: EntryGoalField) => entryGoalText(goal, field);
+  const summary = entryGoalSummary(goal, sec, settings.unit, t);
+  const bump = (field: EntryGoalField, d: 1 | -1) => {
     vibrate(settings, 6);
-    setGoal((g) => {
-      if (field === "sets") return { ...g, sets: clamp(g.sets + d, Math.max(1, doneN), 20) };
-      if (field === "low") return { ...g, low: Math.max(1, (g.low || 0) + d * step) };
-      if (field === "weight")
-        return { ...g, weight: stepOnGrid(g.weight ?? 0, d, settings.weightSteps) };
-      if (field === "rest") return { ...g, rest: clamp(g.rest + d * 15, 0, 900) };
-      const high = g.high === null ? (d > 0 ? g.low + step : null) : g.high + d * step;
-      return { ...g, high: high !== null && high <= g.low ? null : high };
-    });
+    setGoal(bumpEntryGoal(goal, field, d, { sec, done: doneN, weightSteps: settings.weightSteps }));
   };
-  const typed = (field: GoalField, text: string) =>
-    setGoal((g) => {
-      if (field === "rest") {
-        const parts = text.split(":");
-        const seconds =
-          parts.length > 1
-            ? (Number(parts[0]) || 0) * 60 + (Number(parts[1]) || 0)
-            : parseNumber(text);
-        return seconds === null ? g : { ...g, rest: clamp(Math.round(seconds), 0, 900) };
-      }
-      const v = parseNumber(text);
-      if (field === "weight") return { ...g, weight: v === null ? null : Math.max(0, v) };
-      if (field === "sets")
-        return { ...g, sets: clamp(Math.round(v || 1), Math.max(1, doneN), 20) };
-      if (field === "high") return { ...g, high: v && v > g.low ? Math.round(v) : null };
-      return v ? { ...g, low: Math.max(1, Math.round(v)) } : g;
-    });
-  const stepper = (field: GoalField, label: string) => (
+  const typed = (field: EntryGoalField, text: string) =>
+    setGoal(typeEntryGoal(goal, field, text, doneN));
+  const stepper = (field: EntryGoalField, label: string) => (
     <div className="stepper">
       <button
         data-g={field}
@@ -405,17 +354,7 @@ function GoalEditor({ dialog, model, ei }: { dialog: Dialog<boolean>; model: Mod
   const ok = () => {
     const live = workoutDraft.get();
     if (live?.entries[ei]) {
-      save(
-        applyGoal(live, contextOf(model), ei, {
-          sets: goal.sets,
-          low: goal.low,
-          high: goal.high,
-          weightKg: goal.weight === null ? null : fromUnit(goal.weight, settings.unit),
-          restSec: goal.rest,
-          note: goal.note.trim(),
-          apply: goal.apply,
-        }),
-      );
+      save(applyGoal(live, contextOf(model), ei, entryGoalApplied(goal, settings)));
       toast(t("goal.saved"), "success");
     }
     dialog.close(true);
@@ -462,7 +401,7 @@ function GoalEditor({ dialog, model, ei }: { dialog: Dialog<boolean>; model: Mod
               <button
                 key={`${a}-${b ?? ""}`}
                 data-q={`${a}-${b ?? ""}`}
-                onClick={() => setGoal((g) => ({ ...g, low: a, high: b ?? null }))}
+                onClick={() => setGoal({ ...goal, low: a, high: b ?? null })}
               >
                 {`${a}${b ? `–${b}` : ""}`}
               </button>
