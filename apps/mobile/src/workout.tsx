@@ -2,6 +2,8 @@ import { formatClock } from "@trainio/core/dates";
 import {
   addSet,
   cardioValue,
+  deleteSet,
+  restoreSet,
   completeSet,
   goalReps,
   goalWeight,
@@ -26,6 +28,7 @@ import { workoutOf } from "@trainio/core/workouts";
 import { router } from "expo-router";
 import { newId } from "@trainio/core/store";
 import { fromUnit, parseNumber, weightInput, type Unit } from "@trainio/core/units";
+import { useEffect, useState } from "react";
 import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNow, workoutDraft } from "./draft.ts";
@@ -34,6 +37,12 @@ import { Icon } from "./icon.tsx";
 import { saveSettings, store, useModel } from "./store.ts";
 import { finished } from "./summary.ts";
 import { type Palette, usePalette } from "./theme.ts";
+import { ExercisePicker } from "./exercise-picker.tsx";
+import { ActionMenu } from "./menu.tsx";
+import { PlateSheet } from "./plates.tsx";
+import { Prompt } from "./prompt.tsx";
+import { Swipe } from "./swipe.tsx";
+import { editPinNote, exerciseMenu, setMenu, workoutMenu, type Sheet } from "./workout-menus.tsx";
 
 const problemText = {
   duration: "wo.needDuration",
@@ -134,6 +143,37 @@ function Field({
   );
 }
 
+function SetNumber({
+  label,
+  fix,
+  onPress,
+  c,
+}: {
+  label: string;
+  fix: boolean;
+  onPress: () => void;
+  c: Palette;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t("wo.set")}
+      onPress={onPress}
+      style={{
+        width: 28,
+        height: 28,
+        borderRadius: 14,
+        alignItems: "center",
+        justifyContent: "center",
+        borderWidth: fix ? 1.5 : 0,
+        borderColor: c.gold,
+      }}
+    >
+      <Text style={{ color: c.textDim, fontWeight: "700" }}>{label}</Text>
+    </Pressable>
+  );
+}
+
 function SetRow({
   model,
   draft,
@@ -143,6 +183,8 @@ function SetRow({
   s,
   kind,
   unit,
+  open,
+  remove,
   c,
 }: {
   model: Model;
@@ -153,6 +195,8 @@ function SetRow({
   s: DraftSet;
   kind: ExerciseKind;
   unit: Unit;
+  open: (sheet: Sheet | null) => void;
+  remove: (ei: number, si: number) => void;
   c: Palette;
 }) {
   const hints = hintsFor(draft, ctxOf(model), ei, si);
@@ -162,47 +206,65 @@ function SetRow({
     if (live) workoutDraft.set(setValue(live, ei, si, field, value));
   };
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 8, opacity: s.done ? 0.6 : 1 }}>
-      <Text style={{ width: 28, textAlign: "center", color: c.textDim, fontWeight: "700" }}>
-        {s.warmup ? "W" : String(workSets(en).indexOf(s) + 1)}
-      </Text>
-      {kind === "kg" ? (
+    <Swipe
+      done={s.done}
+      onRight={() => complete(model, ei, si)}
+      onLeft={() => remove(ei, si)}
+      c={c}
+    >
+      <View
+        style={{ flexDirection: "row", alignItems: "center", gap: 8, opacity: s.done ? 0.6 : 1 }}
+      >
+        <SetNumber
+          label={
+            s.warmup
+              ? "W"
+              : `${workSets(en).indexOf(s) + 1}${s.kind === "drop" ? "D" : s.kind === "fail" ? "F" : ""}`
+          }
+          fix={s.fix}
+          onPress={() =>
+            open(setMenu(model, draft, ei, si, formatter(language, model.settings.unit)))
+          }
+          c={c}
+        />
+        {kind === "kg" ? (
+          <Field
+            c={c}
+            value={weightInput(s.weightKg, unit)}
+            hint={weightInput(hints.weightKg, unit)}
+            keyboard="decimal-pad"
+            commit={(text) => {
+              const v = parseNumber(text);
+              put("weightKg", v === null ? null : fromUnit(v, unit));
+            }}
+          />
+        ) : null}
         <Field
           c={c}
-          value={weightInput(s.weightKg, unit)}
-          hint={weightInput(hints.weightKg, unit)}
-          keyboard="decimal-pad"
+          value={count === null ? "" : String(count)}
+          hint={hints.count === null ? "" : String(hints.count)}
+          keyboard="number-pad"
           commit={(text) => {
             const v = parseNumber(text);
-            put("weightKg", v === null ? null : fromUnit(v, unit));
+            put(kind === "sec" ? "durationSec" : "reps", v === null ? null : Math.round(v));
           }}
         />
-      ) : null}
-      <Field
-        c={c}
-        value={count === null ? "" : String(count)}
-        hint={hints.count === null ? "" : String(hints.count)}
-        keyboard="number-pad"
-        commit={(text) => {
-          const v = parseNumber(text);
-          put(kind === "sec" ? "durationSec" : "reps", v === null ? null : Math.round(v));
-        }}
-      />
-      <Pressable
-        accessibilityLabel={t("wo.set")}
-        onPress={() => complete(model, ei, si)}
-        style={{
-          width: 44,
-          height: 44,
-          borderRadius: 22,
-          alignItems: "center",
-          justifyContent: "center",
-          backgroundColor: s.done ? c.accent : c.surface2,
-        }}
-      >
-        <Icon name="check" size={20} color={s.done ? c.accentInk : c.textDim} />
-      </Pressable>
-    </View>
+        <Pressable
+          accessibilityLabel={t("wo.set")}
+          onPress={() => complete(model, ei, si)}
+          style={{
+            width: 44,
+            height: 44,
+            borderRadius: 22,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: s.done ? c.accent : c.surface2,
+          }}
+        >
+          <Icon name="check" size={20} color={s.done ? c.accentInk : c.textDim} />
+        </Pressable>
+      </View>
+    </Swipe>
   );
 }
 
@@ -243,12 +305,16 @@ function CardioSets({
   draft,
   en,
   ei,
+  open,
+  remove,
   c,
 }: {
   model: Model;
   draft: Draft;
   en: DraftEntry;
   ei: number;
+  open: (sheet: Sheet | null) => void;
+  remove: (ei: number, si: number) => void;
   c: Palette;
 }) {
   const exercise = model.exerciseById.get(en.exerciseId);
@@ -277,58 +343,68 @@ function CardioSets({
       {en.sets.map((s, si) => {
         const hints = hintsFor(draft, ctxOf(model), ei, si);
         return (
-          <View
+          <Swipe
             key={s.uid}
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 8,
-              opacity: s.done ? 0.6 : 1,
-            }}
+            done={s.done}
+            onRight={() => complete(model, ei, si)}
+            onLeft={() => (en.sets.length > 1 ? remove(ei, si) : undefined)}
+            c={c}
           >
-            <Text style={{ width: 28, textAlign: "center", color: c.textDim, fontWeight: "700" }}>
-              {String(si + 1)}
-            </Text>
-            <Field
-              c={c}
-              value={minutesText(s.durationSec)}
-              hint={hints.durationSec ? minutesText(hints.durationSec) : "min"}
-              keyboard="numbers-and-punctuation"
-              commit={(text) => put(si, "durationSec", text)}
-            />
-            {dist ? (
-              <Field
-                c={c}
-                value={s.distKm === null ? "" : f.number(s.distKm, 3)}
-                hint={hints.distKm ? f.number(hints.distKm, 2) : "km"}
-                keyboard="decimal-pad"
-                commit={(text) => put(si, "distKm", text)}
-              />
-            ) : null}
-            {level ? (
-              <Field
-                c={c}
-                value={s.level === null ? "" : f.number(s.level, 1)}
-                hint={hints.level === null ? "–" : f.number(hints.level, 1)}
-                keyboard="decimal-pad"
-                commit={(text) => put(si, "level", text)}
-              />
-            ) : null}
-            <Pressable
-              accessibilityLabel={t(s.done ? "cd.sectionUndo" : "cd.sectionDone")}
-              onPress={() => complete(model, ei, si)}
+            <View
               style={{
-                width: 44,
-                height: 44,
-                borderRadius: 22,
+                flexDirection: "row",
                 alignItems: "center",
-                justifyContent: "center",
-                backgroundColor: s.done ? c.accent : c.surface2,
+                gap: 8,
+                opacity: s.done ? 0.6 : 1,
               }}
             >
-              <Icon name="check" size={20} color={s.done ? c.accentInk : c.textDim} />
-            </Pressable>
-          </View>
+              <SetNumber
+                label={String(si + 1)}
+                fix={false}
+                onPress={() => open(setMenu(model, draft, ei, si, f))}
+                c={c}
+              />
+              <Field
+                c={c}
+                value={minutesText(s.durationSec)}
+                hint={hints.durationSec ? minutesText(hints.durationSec) : "min"}
+                keyboard="numbers-and-punctuation"
+                commit={(text) => put(si, "durationSec", text)}
+              />
+              {dist ? (
+                <Field
+                  c={c}
+                  value={s.distKm === null ? "" : f.number(s.distKm, 3)}
+                  hint={hints.distKm ? f.number(hints.distKm, 2) : "km"}
+                  keyboard="decimal-pad"
+                  commit={(text) => put(si, "distKm", text)}
+                />
+              ) : null}
+              {level ? (
+                <Field
+                  c={c}
+                  value={s.level === null ? "" : f.number(s.level, 1)}
+                  hint={hints.level === null ? "–" : f.number(hints.level, 1)}
+                  keyboard="decimal-pad"
+                  commit={(text) => put(si, "level", text)}
+                />
+              ) : null}
+              <Pressable
+                accessibilityLabel={t(s.done ? "cd.sectionUndo" : "cd.sectionDone")}
+                onPress={() => complete(model, ei, si)}
+                style={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: 22,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  backgroundColor: s.done ? c.accent : c.surface2,
+                }}
+              >
+                <Icon name="check" size={20} color={s.done ? c.accentInk : c.textDim} />
+              </Pressable>
+            </View>
+          </Swipe>
         );
       })}
       <AddSet model={model} ei={ei} c={c} />
@@ -341,14 +417,19 @@ function Entry({
   draft,
   en,
   ei,
+  open,
+  remove,
   c,
 }: {
   model: Model;
   draft: Draft;
   en: DraftEntry;
   ei: number;
+  open: (sheet: Sheet | null) => void;
+  remove: (ei: number, si: number) => void;
   c: Palette;
 }) {
+  const pin = model.exerciseById.get(en.exerciseId)?.myNote;
   const kind = kindOf(model.exerciseById.get(en.exerciseId));
   const unit = model.settings.unit;
   const f = formatter(language, unit);
@@ -378,9 +459,31 @@ function Entry({
         >
           {`${done}/${en.sets.length}`}
         </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("tpl.options")}
+          onPress={() => open(exerciseMenu(model, draft, ei, open))}
+          style={{ minWidth: 36, minHeight: 32, alignItems: "flex-end", justifyContent: "center" }}
+        >
+          <Icon name="dots" size={20} color={c.textDim} />
+        </Pressable>
       </View>
+      {pin ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => editPinNote(model, en.exerciseId, open)}
+        >
+          <Text style={{ color: c.textDim, fontSize: 13 }}>{`📌 ${pin}`}</Text>
+        </Pressable>
+      ) : null}
+      {en.note ? <Text style={{ color: c.textDim, fontSize: 13 }}>{en.note}</Text> : null}
+      {en.formFix ? (
+        <Text style={{ color: c.gold, fontSize: 13 }}>
+          {[t("wd.formFix"), en.formFix.note].filter(Boolean).join(" · ")}
+        </Text>
+      ) : null}
       {kind === "cardio" ? (
-        <CardioSets model={model} draft={draft} en={en} ei={ei} c={c} />
+        <CardioSets model={model} draft={draft} en={en} ei={ei} open={open} remove={remove} c={c} />
       ) : (
         <>
           <View style={{ flexDirection: "row", gap: 8, paddingRight: 52, paddingLeft: 36 }}>
@@ -420,6 +523,8 @@ function Entry({
               s={s}
               kind={kind}
               unit={unit}
+              open={open}
+              remove={remove}
               c={c}
             />
           ))}
@@ -482,6 +587,22 @@ export function Workout({ draft }: { draft: Draft }) {
   const insets = useSafeAreaInsets();
   const model = useModel();
   const now = useNow();
+  const [sheet, open] = useState<Sheet | null>(null);
+  const [undo, setUndo] = useState<{ uid: string; si: number; set: DraftSet } | null>(null);
+  useEffect(() => {
+    if (!undo) return undefined;
+    const timer = setTimeout(() => setUndo(null), 6000);
+    return () => clearTimeout(timer);
+  }, [undo]);
+  const close = () => open(null);
+  const remove = (ei: number, si: number) => {
+    const live = workoutDraft.get();
+    const en = live?.entries[ei];
+    const set = en?.sets[si];
+    if (!live || !en || !set) return;
+    workoutDraft.set(deleteSet(live, ei, si));
+    setUndo({ uid: en.uid, si, set });
+  };
   const sets = draft.entries.flatMap((e) => e.sets);
   const done = sets.filter((s) => s.done).length;
   return (
@@ -508,6 +629,14 @@ export function Workout({ draft }: { draft: Draft }) {
           </Text>
         </View>
         <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("plan.options")}
+          onPress={() => open(workoutMenu(model, draft, open))}
+          style={{ minWidth: 40, minHeight: 40, alignItems: "center", justifyContent: "center" }}
+        >
+          <Icon name="dots" size={22} color={c.text} />
+        </Pressable>
+        <Pressable
           onPress={() => askFinish(model, draft)}
           style={{
             flexDirection: "row",
@@ -530,9 +659,78 @@ export function Workout({ draft }: { draft: Draft }) {
       >
         <Rest draft={draft} now={now} c={c} />
         {draft.entries.map((en, ei) => (
-          <Entry key={en.uid} model={model} draft={draft} en={en} ei={ei} c={c} />
+          <Entry
+            key={en.uid}
+            model={model}
+            draft={draft}
+            en={en}
+            ei={ei}
+            open={open}
+            remove={remove}
+            c={c}
+          />
         ))}
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => open(workoutMenu(model, draft, open))}
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 8,
+            borderRadius: c.radius,
+            borderWidth: 1,
+            borderColor: c.border,
+            paddingVertical: 14,
+          }}
+        >
+          <Icon name="dots" size={18} color={c.text} />
+          <Text style={{ color: c.text, fontWeight: "600" }}>{t("plan.options")}</Text>
+        </Pressable>
       </ScrollView>
+      {undo ? (
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 12,
+            margin: 12,
+            marginBottom: 12 + insets.bottom,
+            padding: 12,
+            borderRadius: c.radius,
+            backgroundColor: c.surface3,
+          }}
+        >
+          <Text style={{ color: c.text, flex: 1 }}>{t("wo.setDeleted", { n: undo.si + 1 })}</Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              const live = workoutDraft.get();
+              if (live) workoutDraft.set(restoreSet(live, undo.uid, undo.si, undo.set));
+              setUndo(null);
+            }}
+          >
+            <Text style={{ color: c.accentText, fontWeight: "700" }}>{t("undo")}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+      {sheet?.kind === "menu" ? (
+        <ActionMenu title={sheet.title} items={sheet.items} onPick={sheet.pick} onClose={close} />
+      ) : null}
+      {sheet?.kind === "prompt" ? <Prompt spec={sheet.spec} onClose={close} /> : null}
+      {sheet?.kind === "picker" ? (
+        <ExercisePicker
+          title={sheet.title}
+          onClose={close}
+          onDone={(ids) => {
+            close();
+            sheet.done(ids);
+          }}
+        />
+      ) : null}
+      {sheet?.kind === "plates" ? (
+        <PlateSheet model={model} kg={sheet.kg} at={sheet.at} onClose={close} />
+      ) : null}
     </View>
   );
 }
