@@ -1,7 +1,8 @@
 import { weekStartOf, type WeekStart } from "./dates.ts";
-import type { Json, JsonObject } from "./json.ts";
+import { isObject, type Json, type JsonObject } from "./json.ts";
 import type { Phase, PhaseType } from "./progress.ts";
 import { linearRegression } from "./strength.ts";
+import { fromUnit, parseNumber, toUnit, type Unit } from "./units.ts";
 
 /** Body measurements in cm, as legacy stores them. */
 export const measures = [
@@ -143,3 +144,58 @@ export function rateRuleAt(
   const g = generalRate(settings);
   return g ? { ...g, phase: null } : null;
 }
+
+/** A weekly rate (kg per week) as its field shows it: grams in kg, pounds in lb. */
+export const rateIn = (kg: number | null, unit: Unit) =>
+  kg === null
+    ? ""
+    : unit === "kg"
+      ? String(Math.round(kg * 1000))
+      : String(Math.round(toUnit(kg, unit) * 100) / 100).replace(".", ",");
+
+/** A typed weekly rate back in kg per week, or null. */
+export const rateOut = (text: string, unit: Unit) => {
+  const n = parseNumber(text.replaceAll(/[−–]/g, "-"));
+  if (n === null) return null;
+  return Math.round((unit === "kg" ? n / 1000 : fromUnit(n, unit)) * 1e4) / 1e4;
+};
+
+export type PhaseForm = {
+  type: PhaseType;
+  name: string;
+  from: string;
+  to: string;
+  min: string;
+  max: string;
+};
+
+const isIso = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s);
+
+/** The phase the editor saves, or the message key of what is wrong; an empty name takes
+ * `defaultName`, a rate needs both ends and is put in order. */
+export function phaseFromForm(id: string, form: PhaseForm, unit: Unit, defaultName: string) {
+  if (!isIso(form.from)) return { error: "phase.needStart" } as const;
+  if (form.to && form.to < form.from) return { error: "phase.endBeforeStart" } as const;
+  let rate: [number, number] | null = null;
+  if (form.min.trim() || form.max.trim()) {
+    const lo = rateOut(form.min, unit);
+    const hi = rateOut(form.max, unit);
+    if (lo === null || hi === null) return { error: "phase.needBoth" } as const;
+    rate = lo <= hi ? [lo, hi] : [hi, lo];
+  }
+  return {
+    phase: {
+      id,
+      name: form.name.trim() || defaultName,
+      type: form.type,
+      from: form.from,
+      to: form.to,
+      rateMin: rate ? rate[0] : null,
+      rateMax: rate ? rate[1] : null,
+    },
+  };
+}
+
+/** The stored phases without the one with this id. */
+export const phasesWithout = (stored: Json | undefined, id: string) =>
+  (Array.isArray(stored) ? stored : []).filter((p) => !(isObject(p) && p.id === id));
