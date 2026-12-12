@@ -57,13 +57,6 @@ test("stored settings are read leniently", () => {
   expect(s.warmupSteps).toEqual([[50, 5]]);
 });
 
-test("the app icon is one of the six, stored as text or number", () => {
-  expect(settingsOf({ appIcon: "4" }).appIcon).toBe("4");
-  expect(settingsOf({ appIcon: 3 }).appIcon).toBe("3");
-  expect(settingsOf({ appIcon: "9" }).appIcon).toBe("1");
-  expect(settingsOf({}).appIcon).toBe("1");
-});
-
 test("the colour scheme follows the setting, the system or the time of day", () => {
   expect(settingsOf({}).theme).toBe("dark");
   expect(schemeOf("light", true, 3)).toBe("light");

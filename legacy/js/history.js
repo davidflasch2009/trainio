@@ -305,7 +305,7 @@ async function shareImage(wo) {
   const fwx = v('--fw-x') || '700', upper = v('--title-transform') === 'uppercase', rsv = parseFloat(v('--rs')), rs = Number.isFinite(rsv) ? rsv : 1;
   // Web-Schriften des gewählten Designs vor dem Zeichnen laden
   await Promise.race([Promise.all(['400', '600', fwx].flatMap(w => [FN.body, FN.disp, FN.num].map(f => document.fonts.load(`${w} 60px ${f}`).catch(() => {})))), new Promise(r => setTimeout(r, 1500))]);
-  const logo = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = iconSrc('icon-192.png'); });
+  const logo = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = 'icons/icon-192.png'; });
   const id = wo.id, row = Analytics.cur().rows.find(r => r.id === id);
   const sc = id && F('f_score') ? Analytics.score(id) : null;
   const prIds = new Set(id ? Analytics.cur().prEvents.filter(p => p.wid === id).map(p => p.exId) : []);

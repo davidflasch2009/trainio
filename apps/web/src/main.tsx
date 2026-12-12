@@ -100,16 +100,6 @@ function applyLook(model: Model, systemLight: boolean, hour: number, phase: SkyP
       ? `--glass-blur:${glassBlurs[model.settings.glassBlur]};`
       : "");
   syncSky(model.settings.design);
-  const icon = model.settings.appIcon;
-  const links = [
-    ['link[rel="apple-touch-icon"]', `icons/${icon}/apple-touch-icon.png`],
-    ['link[rel="icon"][type="image/png"]', `icons/${icon}/icon-192.png`],
-  ] as const;
-  for (const [selector, href] of links)
-    document.querySelector(selector)?.setAttribute("href", href);
-  const svg = document.getElementById("lnkSvg");
-  svg?.setAttribute("type", icon === "1" ? "image/svg+xml" : "image/png");
-  svg?.setAttribute("href", icon === "1" ? "icon.svg" : `icons/${icon}/icon-192.png`);
   const bg = getComputedStyle(root).getPropertyValue("--bg").trim();
   document
     .querySelector('meta[name="theme-color"]')
@@ -203,7 +193,7 @@ function App() {
       <div id="app">
         <aside className="sidebar" id="sidebar" aria-label={t("nav.label")}>
           <div className="brand">
-            <img src={`icons/${model.settings.appIcon}/icon-192.png`} alt="" />
+            <img src="icons/icon-192.png" alt="" />
             {app.name}
           </div>
           {visible.map((k) => navButton(k, "side-btn"))}

@@ -1,7 +1,7 @@
 import { accents, accentVars, contrast, designSurfaces, validHex } from "@trainio/core/look";
 import type { JsonObject } from "@trainio/core/json";
 import type { Model } from "@trainio/core/model";
-import { appIcons, feature, settingDefaults, walls } from "@trainio/core/settings";
+import { feature, settingDefaults, walls } from "@trainio/core/settings";
 import type { ReactNode } from "react";
 import { Icon } from "./icons.tsx";
 import { pickExercises } from "./picker.tsx";
@@ -367,18 +367,6 @@ function resetLook(model: Model) {
   });
 }
 
-/** Which device decides the home screen icon, for the (i) next to "App-Icon". */
-function iconHint() {
-  const ios =
-    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  const standalone =
-    matchMedia("(display-mode: standalone)").matches ||
-    ("standalone" in navigator && navigator.standalone === true);
-  if (ios) return t(standalone ? "look.iconHintIosApp" : "look.iconHintIos");
-  return t(/Android/i.test(navigator.userAgent) ? "look.iconHintAndroid" : "look.iconHint");
-}
-
 const previewCard: ReactNode = (
   <div className="card look-preview">
     <div className="stat-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
@@ -440,7 +428,6 @@ export function lookPage(model: Model, openLook: () => void) {
   const fields = model.settingsFields;
   const raw = fields.design;
   const design = designIds.find((id) => id === raw) ?? "gymlog";
-  const icon = model.settings.appIcon;
   const toggle = (k: string, title: string, sub = "", kw = "") =>
     mi(title, sub, <LookToggle model={model} k={k} label={title} />, kw);
   const sections: Section[] = [
@@ -487,50 +474,6 @@ export function lookPage(model: Model, openLook: () => void) {
                 {t(`design.${id}`)}
                 {id === design ? <Icon name="checkCircle" /> : null}
               </span>
-            </button>
-          ))}
-        </div>
-      ),
-    },
-    {
-      head: t("look.appIcon"),
-      info: iconHint(),
-      items: [
-        mRow(
-          <button
-            key="icon"
-            className="list-item"
-            data-act="moreSub"
-            data-v="look"
-            onClick={openLook}
-          >
-            <span className="li-icon">
-              <img className="li-img" src={`icons/${icon}/icon-192.png`} alt="" />
-            </span>
-            <span className="li-main">
-              <span className="li-title">{t("look.appIcon")}</span>
-            </span>
-            <Icon name="chevR" className="li-chev" />
-          </button>,
-          t("look.appIcon"),
-          t("look.appIconSub"),
-          "icon logo symbol home bildschirm",
-          "search",
-        ),
-      ],
-      pre: (
-        <div className="icon-grid hscroll" data-row="icon" ref={centerActive}>
-          {appIcons.map((id) => (
-            <button
-              key={id}
-              className={`icon-tile ${id === icon ? "active" : ""}`}
-              data-act="iconSet"
-              data-v={id}
-              aria-pressed={id === icon}
-              aria-label={t("look.appIconN", { n: id })}
-              onClick={() => void saveSettings({ appIcon: id })}
-            >
-              <img src={`icons/${id}/icon-192.png`} alt="" decoding="async" />
             </button>
           ))}
         </div>
