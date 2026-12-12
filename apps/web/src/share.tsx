@@ -1,34 +1,18 @@
-import { e1rm, workoutScore } from "@trainio/core/analytics";
+import { workoutScore } from "@trainio/core/analytics";
 import { app } from "@trainio/core/app";
-import { formatClock } from "@trainio/core/dates";
-import { cardioOf, kindOf } from "@trainio/core/exercises";
-import { formatter, type Format } from "@trainio/core/format";
+import { formatter } from "@trainio/core/format";
 import type { Model } from "@trainio/core/model";
-import { cardioTotals } from "@trainio/core/records";
 import { feature } from "@trainio/core/settings";
-import { toUnit } from "@trainio/core/units";
-import {
-  strengthReps,
-  type Workout,
-  type WorkoutEntry,
-  type WorkoutSet,
-} from "@trainio/core/workouts";
-import { workoutText } from "@trainio/core/summary";
+import type { Workout, WorkoutEntry } from "@trainio/core/workouts";
+import { shareBest, workoutRecordIds, workoutText } from "@trainio/core/summary";
 import { useEffect, useState } from "react";
 import { nf } from "./charts.tsx";
 import { Modal, openDialog, type Dialog } from "./dialogs.tsx";
 import { Icon, iconPaths } from "./icons.tsx";
 import { toast } from "./toast.tsx";
 import { language, t } from "./ui.tsx";
-import { cardioText } from "./workout-actions.tsx";
 import { drawSky } from "./sky.tsx";
 
-const repsText = (s: WorkoutSet) => (s.repsR !== undefined ? `${s.reps}/${s.repsR}` : `${s.reps}`);
-const secText = (s: WorkoutSet) =>
-  s.durationSecR !== undefined
-    ? `${formatClock(s.durationSec ?? 0)}/${formatClock(s.durationSecR)}`
-    : formatClock(s.durationSec ?? 0);
-const doneSets = (en: WorkoutEntry) => en.sets.filter((s) => s.done && !s.warmup);
 const entryName = (model: Model, en: WorkoutEntry) =>
   model.exerciseById.get(en.exerciseId)?.name || en.exerciseName || t("exercise.unknown");
 const title = (workout: Workout) => workout.name || t("sum.untitled");
@@ -54,35 +38,6 @@ async function shareText(model: Model, workout: Workout) {
     if (!(error instanceof DOMException && error.name === "AbortError"))
       toast(t("share.impossible"), "error");
   }
-}
-
-/** The best effort of an entry for the image: "80 kg × 8", "1:30", "30:00 min · 5,2 km". */
-function shareBest(model: Model, en: WorkoutEntry, f: Format) {
-  const exercise = model.exerciseById.get(en.exerciseId);
-  const kind = kindOf(exercise);
-  const done = doneSets(en);
-  const [first] = done;
-  if (!first) return null;
-  const top = (score: (s: WorkoutSet) => number) =>
-    done.reduce((a, b) => (score(b) > score(a) ? b : a), first);
-  const sub = t("sets.count", { count: done.length });
-  if (kind === "cardio" && exercise)
-    return { best: cardioText(f, cardioTotals(done), cardioOf(exercise)), sub: t("sum.cardio") };
-  if (kind === "sec") return { best: secText(top((s) => s.durationSec ?? 0)), sub };
-  if (kind === "reps") {
-    const b = top(strengthReps);
-    return {
-      best: `${t("share.reps", { reps: repsText(b) })}${b.weightKg ? ` · +${f.weight(b.weightKg)}` : ""}`,
-      sub,
-    };
-  }
-  const b = top((s) => e1rm(s.weightKg, strengthReps(s), model.settings.e1rmFormula) || s.weightKg);
-  return {
-    best: b.weightKg
-      ? `${f.number(toUnit(b.weightKg, model.settings.unit))} ${model.settings.unit} × ${repsText(b)}`
-      : t("share.reps", { reps: repsText(b) }),
-    sub,
-  };
 }
 
 /** The colour with an alpha, from "#rrggbb", "#rgb" or "rgb(…)". */
@@ -169,9 +124,7 @@ async function shareImage(model: Model, workout: Workout): Promise<Blob> {
   const score = feature(model.settingsFields, "f_score")
     ? workoutScore(model.index, workout.id)
     : null;
-  const prIds = new Set(
-    model.index.prEvents.filter((p) => p.workoutId === workout.id).map((p) => p.exerciseId),
-  );
+  const prIds = workoutRecordIds(model, workout.id);
   const canvas = document.createElement("canvas");
   canvas.width = W;
   canvas.height = H;
@@ -291,7 +244,7 @@ async function shareImage(model: Model, workout: Workout): Promise<Blob> {
   y += 40;
 
   const items = workout.entries.flatMap((en) => {
-    const best = shareBest(model, en, f);
+    const best = shareBest(model, en, f, t);
     return best ? [{ en, best }] : [];
   });
   const dense = items.length > 5;

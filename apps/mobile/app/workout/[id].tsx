@@ -189,6 +189,11 @@ export default function WorkoutDetail() {
             ],
             ["dumbbell", t("wd.editSets"), () => load("edit")],
             ["repeat", t("wd.repeat"), () => load("repeat")],
+            [
+              "share",
+              t("sum.share"),
+              () => router.push({ pathname: "/share/[id]", params: { id } }),
+            ],
           ] as const
         ).map(([icon, label, onPress]) => (
           <Pressable

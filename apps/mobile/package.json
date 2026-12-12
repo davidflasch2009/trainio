@@ -26,7 +26,8 @@
     "react-native": "0.88.2",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.31.0",
-    "react-native-svg": "15.16.0"
+    "react-native-svg": "15.16.0",
+    "react-native-view-shot": "6.1.1"
   },
   "devDependencies": {
     "@react-native/metro-config": "0.88.2",

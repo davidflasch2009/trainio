@@ -1,5 +1,4 @@
 import { scoreWeights, type Score } from "@trainio/core/analytics";
-import { app } from "@trainio/core/app";
 import { keyOf } from "@trainio/core/docs";
 import type { Draft } from "@trainio/core/draft";
 import type { Model } from "@trainio/core/model";
@@ -11,11 +10,10 @@ import {
   improvements,
   prLabel,
   workoutSummary,
-  workoutText,
 } from "@trainio/core/summary";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Alert, Pressable, ScrollView, Share, Text, TextInput, View } from "react-native";
+import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Defs, LinearGradient, Stop } from "react-native-svg";
 import { language, t } from "../src/i18n.ts";
@@ -301,12 +299,7 @@ export default function Summary() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t("sum.share")}
-          onPress={() =>
-            void Share.share({
-              title: app.name,
-              message: workoutText(model, workout, f, t, app.name),
-            })
-          }
+          onPress={() => router.push({ pathname: "/share/[id]", params: { id: workout.id } })}
           style={{
             minWidth: 48,
             alignItems: "center",
