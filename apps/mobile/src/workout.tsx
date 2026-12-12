@@ -61,15 +61,24 @@ async function finish(model: Model) {
   workoutDraft.set(null);
 }
 
+/** Asks before finishing as the setting says; a workout with nothing done always asks. */
 function askFinish(model: Model, draft: Draft) {
   const open = draft.entries.reduce((n, e) => n + e.sets.filter((s) => !s.done).length, 0);
   const done = draft.entries.some((e) => e.sets.some((s) => s.done));
+  const ask = model.settings.finishConfirm;
+  if (done && !(ask === "always" || (ask === "open" && open))) {
+    void finish(model);
+    return;
+  }
   Alert.alert(
-    done ? t("fin.title") : t("fin.noneTitle"),
+    done ? t(draft.editing ? "fin.saveTitle" : "fin.title") : t("fin.noneTitle"),
     done ? (open ? t("fin.open", { count: open }) : t("fin.allDone")) : t("fin.noneText"),
     [
       { text: t("dialog.cancel"), style: "cancel" },
-      { text: t("fin.ok"), onPress: () => void finish(model) },
+      {
+        text: t(done && !draft.editing ? "fin.ok" : "wo.save"),
+        onPress: () => void finish(model),
+      },
     ],
   );
 }

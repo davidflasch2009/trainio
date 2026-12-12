@@ -136,3 +136,39 @@ export function NumberSetting({
     </View>
   );
 }
+
+/** Text typed in, handed on when the keyboard leaves it; the field shows the saved value again. */
+export function TextSetting({
+  value,
+  placeholder,
+  numeric = false,
+  width = 120,
+  commit,
+}: {
+  value: string;
+  placeholder?: string;
+  numeric?: boolean;
+  width?: number;
+  commit: (v: string) => void;
+}) {
+  const c = usePalette();
+  return (
+    <TextInput
+      key={value}
+      defaultValue={value}
+      placeholder={placeholder}
+      placeholderTextColor={c.textFaint}
+      keyboardType={numeric ? "number-pad" : "default"}
+      onEndEditing={(e) => commit(e.nativeEvent.text)}
+      style={{
+        width,
+        color: c.text,
+        fontWeight: "600",
+        backgroundColor: c.surface2,
+        borderRadius: c.radius,
+        paddingHorizontal: 10,
+        paddingVertical: 8,
+      }}
+    />
+  );
+}

@@ -212,3 +212,46 @@ export const lookAttributes = (s: Settings, phase: string | null = null) => ({
   "data-motion": s.motion === "full" ? null : s.motion,
   "data-wall": s.design === "glass" ? s.wall : null,
 });
+
+/** The feature switches by group, as Mehr → Tabs & Funktionen lists them. */
+export const featureList = [
+  ["nav", ["f_exercises", "f_progress"]],
+  [
+    "progress",
+    [
+      "f_score",
+      "f_strength",
+      "f_volume",
+      "f_muscles",
+      "f_cardio",
+      "f_heart",
+      "f_body",
+      "f_moreStats",
+      "f_badges",
+    ],
+  ],
+  ["body", ["f_bodyFat", "f_measures", "f_photos"]],
+  [
+    "workout",
+    ["f_warmup", "f_plates", "f_suggest", "f_prs", "f_setTypes", "f_focus", "f_woExtras"],
+  ],
+  ["tools", ["f_arrow", "f_tools"]],
+] as const;
+
+/** A birth year typed in, for someone at least 8 years old and born after 1920; else none. */
+export const birthYearInput = (value: string, year: number) => {
+  const y = Number.parseInt(value, 10);
+  return y > 1920 && y <= year - 8 ? y : null;
+};
+
+/** A maximum heart rate typed in, from 120 to 230; else none. */
+export const hrMaxInput = (value: string) => {
+  const n = Number.parseInt(value, 10);
+  return n >= 120 && n <= 230 ? n : null;
+};
+
+/** A rep goal typed in, "8" or "8-12", with spaces and long dashes tolerated; else null. */
+export const repsInput = (value: string) => {
+  const v = value.trim().replaceAll(/\s+/g, "").replaceAll(/[–—]/g, "-");
+  return /^\d{1,3}(-\d{1,3})?$/.test(v) ? v : null;
+};
