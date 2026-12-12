@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { dayOfNumber, isDay } from "@trainio/core/dates";
@@ -36,6 +37,17 @@ export function PeriodPicker({
         ] as const,
     ),
     ...phases.map((p) => [`ph:${p.id}`, p.name] as const),
+    ...(period.startsWith("ph:")
+      ? [
+          [
+            `edit:${period.slice(3)}`,
+            t("period.editPhase", {
+              name: phases.find((p) => `ph:${p.id}` === period)?.name ?? "",
+            }),
+          ] as const,
+        ]
+      : []),
+    ["new", `+ ${t("period.newPhase")}`] as const,
   ];
   return (
     <>
@@ -44,6 +56,13 @@ export function PeriodPicker({
         value={period}
         options={options}
         onChange={(v) => {
+          if (v === "new" || v.startsWith("edit:")) {
+            router.push({
+              pathname: "/phase/[id]",
+              params: { id: v === "new" ? "new" : v.slice(5) },
+            });
+            return;
+          }
           setInvalid(false);
           setDraft(v === "custom" ? custom : null);
           if (v !== "custom") onChange(v);

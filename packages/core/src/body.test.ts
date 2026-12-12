@@ -1,6 +1,10 @@
 import { expect, test } from "vite-plus/test";
 import {
   generalRate,
+  phaseFromForm,
+  phasesWithout,
+  rateIn,
+  rateOut,
   rateRuleAt,
   validBodyWeight,
   weeklyChanges,
@@ -72,4 +76,41 @@ test("today's weight joins today's entry, the one with a weight first, else star
     id: "n",
     fields: { date: "2026-12-12", bodyWeightKg: 79.5, createdAt: 5 },
   });
+});
+
+test("the phase form checks dates and rate and fills the default name", () => {
+  const form = {
+    type: "cut" as const,
+    name: " ",
+    from: "2026-11-01",
+    to: "",
+    min: "-250",
+    max: "-500",
+  };
+  expect(phaseFromForm("p", { ...form, from: "1.11." }, "kg", "Cut 2026")).toEqual({
+    error: "phase.needStart",
+  });
+  expect(phaseFromForm("p", { ...form, to: "2026-10-01" }, "kg", "Cut 2026")).toEqual({
+    error: "phase.endBeforeStart",
+  });
+  expect(phaseFromForm("p", { ...form, max: "" }, "kg", "Cut 2026")).toEqual({
+    error: "phase.needBoth",
+  });
+  expect(phaseFromForm("p", form, "kg", "Cut 2026")).toEqual({
+    phase: {
+      id: "p",
+      name: "Cut 2026",
+      type: "cut",
+      from: "2026-11-01",
+      to: "",
+      rateMin: -0.5,
+      rateMax: -0.25,
+    },
+  });
+  expect([rateIn(-0.25, "kg"), rateOut("−250", "kg"), rateIn(null, "lb")]).toEqual([
+    "-250",
+    -0.25,
+    "",
+  ]);
+  expect(phasesWithout([{ id: "a" }, { id: "b" }, 3], "a")).toEqual([{ id: "b" }, 3]);
 });

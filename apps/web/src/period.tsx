@@ -10,9 +10,14 @@ import {
   type PhaseType,
   type Range,
 } from "@trainio/core/progress";
-import { rateDefaults } from "@trainio/core/body";
+import {
+  phaseFromForm,
+  phasesWithout,
+  rateDefaults,
+  rateIn,
+  type PhaseForm,
+} from "@trainio/core/body";
 import { newId } from "@trainio/core/store";
-import { fromUnit, parseNumber, toUnit, type Unit } from "@trainio/core/units";
 import { useState } from "react";
 import { formatDay } from "./charts.tsx";
 import { Modal, openDialog, type Dialog } from "./dialogs.tsx";
@@ -190,27 +195,6 @@ function CustomRange({
 /* ---------- Phases: a weekly weight goal, per phase or in general ---------- */
 
 /** A weekly change in the input's unit: grams for kg, else lb. */
-export const rateIn = (kg: number | null, unit: Unit) =>
-  kg === null
-    ? ""
-    : unit === "kg"
-      ? String(Math.round(kg * 1000))
-      : String(Math.round(toUnit(kg, unit) * 100) / 100).replace(".", ",");
-export const rateOut = (text: string, unit: Unit) => {
-  const n = parseNumber(text.replaceAll(/[−–]/g, "-"));
-  if (n === null) return null;
-  return Math.round((unit === "kg" ? n / 1000 : fromUnit(n, unit)) * 1e4) / 1e4;
-};
-
-type PhaseForm = {
-  type: PhaseType;
-  name: string;
-  from: string;
-  to: string;
-  min: string;
-  max: string;
-};
-
 function PhaseEditor({
   dialog,
   model,
@@ -247,10 +231,7 @@ function PhaseEditor({
   });
   const suggested = rateDefaults[start.type];
   const year = new Date(today * 864e5).getUTCFullYear();
-  const others = () =>
-    (Array.isArray(model.settingsFields.phases) ? model.settingsFields.phases : []).filter(
-      (p) => !(typeof p === "object" && p !== null && !Array.isArray(p) && p.id === start.id),
-    );
+  const others = () => phasesWithout(model.settingsFields.phases, start.id);
   const pickType = (type: PhaseType) => {
     const prev = rateDefaults[form.type];
     const next = rateDefaults[type];
@@ -269,25 +250,10 @@ function PhaseEditor({
     });
   };
   const save = () => {
-    const name = form.name.trim() || `${typeName(form.type)} ${year}`;
-    if (!isIso(form.from)) return toast(t("phase.needStart"), "warn");
-    if (form.to && form.to < form.from) return toast(t("phase.endBeforeStart"), "warn");
-    let rate: [number, number] | null = null;
-    if (form.min.trim() || form.max.trim()) {
-      const lo = rateOut(form.min, unit);
-      const hi = rateOut(form.max, unit);
-      if (lo === null || hi === null) return toast(t("phase.needBoth"), "warn");
-      rate = lo <= hi ? [lo, hi] : [hi, lo];
-    }
-    const phase = {
-      id: start.id,
-      name,
-      type: form.type,
-      from: form.from,
-      to: form.to,
-      rateMin: rate ? rate[0] : null,
-      rateMax: rate ? rate[1] : null,
-    };
+    const result = phaseFromForm(start.id, form, unit, `${typeName(form.type)} ${year}`);
+    if ("error" in result) return toast(t(result.error), "warn");
+    const { phase } = result;
+    const { name } = phase;
     void saveSettings({ phases: [...others(), phase] });
     if (!keepPeriod) setPeriod(`ph:${start.id}`);
     toast(old ? t("phase.saved") : t("phase.created", { name }), "success");

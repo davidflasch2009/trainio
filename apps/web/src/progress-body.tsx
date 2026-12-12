@@ -3,6 +3,8 @@ import {
   measures,
   rateDefaults,
   rateGoals,
+  rateIn,
+  rateOut,
   rateRuleAt,
   validBodyWeight,
   weeklyChanges,
@@ -34,7 +36,7 @@ import {
 import { Modal, openDialog, promptDialog, type Dialog } from "./dialogs.tsx";
 import { MonthPages } from "./history.tsx";
 import { Icon } from "./icons.tsx";
-import { editPhase, rateIn, rateOut } from "./period.tsx";
+import { editPhase } from "./period.tsx";
 import { rawDoc, saveSettings, store } from "./store.ts";
 import { toast, withUndo } from "./toast.tsx";
 import { Delta, Dropdown, EmptyState, InfoBtn, t } from "./ui.tsx";
