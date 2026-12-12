@@ -4,7 +4,10 @@ import {
   bpmOf,
   cardioItems,
   effortOfPulse,
+  heartPlanFields,
   heartPlanOf,
+  heartPlanStart,
+  stepHeartPlan,
   planWeek,
   restingNow,
   vo2Class,
@@ -148,4 +151,14 @@ test("the heart plan week counts sessions, hard ones and easy minutes; taps give
   expect(planWeek(items)).toEqual({ sessions: 2, hard: 1, z2: 20 });
   expect(bpmOf([0, 1000, 2000, 3000, 4000, 4500, 5000])?.bpm).toBe(60);
   expect(bpmOf([0, 1000, 2000])).toBeNull();
+});
+
+test("the heart plan steps within its limits and keeps only plausible goals", () => {
+  const p = heartPlanStart;
+  expect(stepHeartPlan(p, "sessions", -5).sessions).toBe(1);
+  expect(stepHeartPlan({ ...p, sessions: 1 }, "hard", 1)).toMatchObject({ hard: 2, sessions: 2 });
+  expect(stepHeartPlan({ ...p, hard: 3 }, "sessions", -1)).toMatchObject({ sessions: 2, hard: 2 });
+  expect(stepHeartPlan(p, "z2", 1000).z2).toBe(900);
+  expect(heartPlanFields(p, "52", "47,25")).toMatchObject({ rhrGoal: 52, vo2Goal: 47.3 });
+  expect(heartPlanFields(p, "20", "120")).toMatchObject({ rhrGoal: null, vo2Goal: null });
 });

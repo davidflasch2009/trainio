@@ -163,7 +163,7 @@ function Button({
   c,
   primary = false,
 }: {
-  icon: "plus" | "calendar" | "play";
+  icon: "plus" | "calendar" | "play" | "heart";
   label: string;
   onPress: () => void;
   c: Palette;
@@ -355,6 +355,12 @@ export function Workouts({ today }: { today: number }) {
             <Link label={`+ ${t("tpl.new")}`} onPress={() => openTemplate("new")} c={c} />
           ) : null
         }
+        c={c}
+      />
+      <Button
+        icon="heart"
+        label={t("cd.start")}
+        onPress={() => router.push("/cardio-start")}
         c={c}
       />
       {model.templates.length ? (

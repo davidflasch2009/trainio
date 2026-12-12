@@ -31,7 +31,7 @@ import { workoutOf } from "@trainio/core/workouts";
 import { router } from "expo-router";
 import { newId } from "@trainio/core/store";
 import { fromUnit, parseNumber, weightInput, type Unit } from "@trainio/core/units";
-import { useEffect, useRef, useState, type ComponentRef } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ComponentRef } from "react";
 import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNow, workoutDraft } from "./draft.ts";
@@ -41,7 +41,7 @@ import { saveSettings, store, useModel } from "./store.ts";
 import { finished } from "./summary.ts";
 import { type Palette, usePalette } from "./theme.ts";
 import { EntryGoalSheet } from "./entry-goal.tsx";
-import { HiitPill, HiitRunning, HiitSetup } from "./hiit.tsx";
+import { HiitPill, HiitRunning, HiitSetup, hiitRequest } from "./hiit.tsx";
 import { ExercisePicker } from "./exercise-picker.tsx";
 import { ActionMenu } from "./menu.tsx";
 import { PlateSheet } from "./plates.tsx";
@@ -645,14 +645,19 @@ export function Workout({ draft }: { draft: Draft }) {
     const y = openUid ? tops.current.get(openUid) : undefined;
     if (autoScroll && y !== undefined) scroller.current?.scrollTo({ y: Math.max(0, y - 8) });
   }, [openUid, autoScroll]);
-  const [sheet, open] = useState<Sheet | null>(null);
+  const [chosen, open] = useState<Sheet | null>(null);
+  const asked = useSyncExternalStore(hiitRequest.subscribe, hiitRequest.get);
+  const sheet: Sheet | null = asked ? { kind: "hiitSetup", uid: asked } : chosen;
   const [undo, setUndo] = useState<{ uid: string; si: number; set: DraftSet } | null>(null);
   useEffect(() => {
     if (!undo) return undefined;
     const timer = setTimeout(() => setUndo(null), 6000);
     return () => clearTimeout(timer);
   }, [undo]);
-  const close = () => open(null);
+  const close = () => {
+    hiitRequest.set(null);
+    open(null);
+  };
   const remove = (ei: number, si: number) => {
     const live = workoutDraft.get();
     const en = live?.entries[ei];
@@ -759,6 +764,23 @@ export function Workout({ draft }: { draft: Draft }) {
           <Icon name="dots" size={18} color={c.text} />
           <Text style={{ color: c.text, fontWeight: "600" }}>{t("plan.options")}</Text>
         </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push("/cardio-start")}
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 8,
+            borderRadius: c.radius,
+            borderWidth: 1,
+            borderColor: c.border,
+            paddingVertical: 14,
+          }}
+        >
+          <Icon name="heart" size={18} color={c.text} />
+          <Text style={{ color: c.text, fontWeight: "600" }}>{t("wo.addCardio")}</Text>
+        </Pressable>
       </ScrollView>
       {undo ? (
         <View
@@ -804,7 +826,10 @@ export function Workout({ draft }: { draft: Draft }) {
         <HiitSetup
           model={model}
           uid={sheet.uid}
-          onStart={() => open({ kind: "hiit" })}
+          onStart={() => {
+            hiitRequest.set(null);
+            open({ kind: "hiit" });
+          }}
           onClose={close}
         />
       ) : null}

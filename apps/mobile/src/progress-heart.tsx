@@ -8,6 +8,7 @@ import { BarChart, dateLabel, LineChart } from "./charts.tsx";
 import { useDraft } from "./draft.ts";
 import { t } from "./i18n.ts";
 import { Icon } from "./icon.tsx";
+import { PlanCard, quickHiit } from "./heart-plan.tsx";
 import { Big, Card, type ProgressProps } from "./progress-ui.tsx";
 import type { Palette } from "./theme.ts";
 import { Delta } from "./ui.tsx";
@@ -24,7 +25,7 @@ function Small({
   c,
   primary = false,
 }: {
-  icon: "heart" | "list" | "plus" | "user";
+  icon: "heart" | "list" | "plus" | "user" | "timer";
   label: string;
   onPress: () => void;
   c: Palette;
@@ -89,13 +90,27 @@ export function HeartSection({ model, f, today, range, c }: ProgressProps) {
   );
   return (
     <>
-      <Small
-        icon="heart"
-        label={t("hr.measure")}
-        onPress={() => router.push("/heart-measure")}
-        c={c}
-        primary
-      />
+      <View style={{ flexDirection: "row", gap: 8 }}>
+        <View style={{ flex: 1 }}>
+          <Small
+            icon="heart"
+            label={t("hr.measure")}
+            onPress={() => router.push("/heart-measure")}
+            c={c}
+            primary
+          />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Small
+            icon="timer"
+            label={t("hiit.title")}
+            onPress={() => quickHiit(model)}
+            c={c}
+            primary
+          />
+        </View>
+      </View>
+      <PlanCard week={h.planWeek} title={t("hp.thisWeekTitle")} c={c} />
       <Card title={t("hr.rhr")} info={t("hr.rhrInfo")} c={c}>
         <View style={{ flexDirection: "row", alignItems: "baseline", gap: 8 }}>
           <Big
