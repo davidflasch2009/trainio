@@ -21,9 +21,9 @@ import { Body } from "../../src/progress-body.tsx";
 import { Milestones } from "../../src/milestones.tsx";
 import { Muscles } from "../../src/progress-muscles.tsx";
 import { Cardio } from "../../src/progress-cardio.tsx";
+import { HeartSection } from "../../src/progress-heart.tsx";
 
 const tabs = ["overview", "strength", "volume", "muscles", "cardio", "body"] as const;
-const tabName = (tab: (typeof tabs)[number]) => t(`pg.${tab}`);
 
 const mean = (list: readonly number[]) =>
   list.length ? list.reduce((a, b) => a + b, 0) / list.length : 0;
@@ -67,9 +67,14 @@ export default function Progress() {
   const f = formatter(language, settings.unit);
   const now = new Date(minute);
   const today = dayNumber(isoDate(now));
+  const on = (k: string) => feature(model.settingsFields, k);
   const available = tabs.filter(
-    (tab) => tab === "overview" || feature(model.settingsFields, `f_${tab}`),
+    (tab) => tab === "overview" || on(`f_${tab}`) || (tab === "cardio" && on("f_heart")),
   );
+  const tabName = (tab: (typeof tabs)[number]) =>
+    tab === "cardio" && on("f_heart")
+      ? t(on("f_cardio") ? "pg.heartCardio" : "pg.heart")
+      : t(`pg.${tab}`);
   const [picked, pick] = useState<(typeof tabs)[number]>("overview");
   const tab = available.includes(picked) ? picked : "overview";
   const phases = phasesOf(model.settingsFields);
@@ -105,7 +110,15 @@ export default function Progress() {
           {tab === "body" ? (
             <Body {...props} />
           ) : tab === "cardio" ? (
-            <Cardio {...props} />
+            <>
+              {on("f_heart") ? <HeartSection {...props} /> : null}
+              {on("f_heart") && on("f_cardio") ? (
+                <Text style={{ color: c.text, fontSize: 20, fontWeight: "700", marginTop: 8 }}>
+                  {t("pg.cardio")}
+                </Text>
+              ) : null}
+              {on("f_cardio") ? <Cardio {...props} /> : null}
+            </>
           ) : !model.index.rows.length ? (
             <Card title={t("pg.emptyTitle")} c={c}>
               <Text style={{ color: c.textDim }}>{t("pg.emptyText")}</Text>

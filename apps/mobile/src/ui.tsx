@@ -2,7 +2,8 @@ import type { Format } from "@trainio/core/format";
 import { Text } from "react-native";
 import type { Palette } from "./theme.ts";
 
-/** The change against before: a percentage, or the given text; green up, red down. */
+/** The change against before: a percentage, or the given text; green up, red down (or the
+ * other way round with `invert`). */
 export function Delta({
   current,
   previous,
@@ -10,6 +11,7 @@ export function Delta({
   c,
   text,
   neutral = false,
+  invert = false,
 }: {
   current: number;
   previous: number;
@@ -17,6 +19,8 @@ export function Delta({
   c: Palette;
   text?: (diff: number) => string;
   neutral?: boolean;
+  /** Lower is better, as for the resting pulse. */
+  invert?: boolean;
 }) {
   if (!Number.isFinite(previous) || !Number.isFinite(current) || previous === 0) return null;
   const d = (current - previous) / Math.abs(previous);
@@ -24,7 +28,7 @@ export function Delta({
   return (
     <Text
       style={{
-        color: flat || neutral ? c.textDim : d > 0 ? c.success : c.danger,
+        color: flat || neutral ? c.textDim : d > 0 !== invert ? c.success : c.danger,
         fontSize: 12,
         fontWeight: "600",
       }}
