@@ -212,7 +212,7 @@ export default function More() {
         </Row>
       </Section>
       <Section head={t("more.input")}>
-        {(["prefillText", "woPrev", "carryNext"] as const).map((k) => (
+        {(["prefillText", "woPrev", "carryNext", "wakeLock"] as const).map((k) => (
           <Row key={k} title={t(`more.t.${k}`)} sub={t(`more.t.${k}.sub`)}>
             <Toggle k={k} />
           </Row>
@@ -276,6 +276,20 @@ export default function More() {
         </Row>
         <Row title={t("more.t.autoRest")} sub={t("more.t.autoRest.sub")}>
           <Toggle k="autoRest" />
+        </Row>
+        {(["notifyRestDone", "sound"] as const).map((k) => (
+          <Row key={k} title={t(`more.t.${k}`)} sub={t(`more.t.${k}.sub`)}>
+            <Toggle k={k} />
+          </Row>
+        ))}
+        <Row title={t("more.warn")} sub={t("more.warnSub")}>
+          <Choice
+            k="restWarnSec"
+            opts={[
+              [0, t("more.off")],
+              ...[5, 10, 15].map((n) => [n, t("more.secBefore", { n })] as const),
+            ]}
+          />
         </Row>
       </Section>
       <Section head={t("more.special")}>

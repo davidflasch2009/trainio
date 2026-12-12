@@ -45,6 +45,7 @@ import { ExercisePicker } from "./exercise-picker.tsx";
 import { ActionMenu } from "./menu.tsx";
 import { PlateSheet } from "./plates.tsx";
 import { Prompt } from "./prompt.tsx";
+import { useRestAlarm } from "./rest-alarm.ts";
 import { Swipe } from "./swipe.tsx";
 import { Collapsed, FocusBar } from "./workout-view.tsx";
 import { editPinNote, exerciseMenu, setMenu, workoutMenu, type Sheet } from "./workout-menus.tsx";
@@ -626,6 +627,7 @@ export function Workout({ draft }: { draft: Draft }) {
   const insets = useSafeAreaInsets();
   const model = useModel();
   const now = useNow();
+  useRestAlarm(draft, model);
   const f = formatter(language, model.settings.unit);
   const focus =
     model.settings.focusView &&
