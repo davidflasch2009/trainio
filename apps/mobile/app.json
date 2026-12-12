@@ -19,7 +19,7 @@
         "backgroundColor": "#0c111c"
       }
     },
-    "plugins": ["expo-router", "expo-sqlite", "expo-web-browser"],
+    "plugins": ["expo-router", "expo-sqlite", "expo-web-browser", "expo-sharing"],
     "experiments": {
       "typedRoutes": false
     },
