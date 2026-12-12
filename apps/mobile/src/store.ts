@@ -60,6 +60,19 @@ export async function refreshRecords() {
     ...puts.map((r) => store.put(r.fields, keyOf("prs", r.id))),
     ...removes.map((id) => store.remove({ id: keyOf("prs", id) })),
   ]);
+  return puts.length;
+}
+
+/** Writes puts and removes, then lets the records follow; resolves with the records written. */
+export async function applyChanges(
+  puts: readonly { key: string; fields: Fields }[],
+  removes: readonly string[],
+) {
+  await Promise.all([
+    ...removes.map((id) => store.remove({ id })),
+    ...puts.map((p) => store.put(p.fields, p.key)),
+  ]);
+  return refreshRecords();
 }
 
 const syncKey = "trainio.sync";

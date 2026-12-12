@@ -9,8 +9,9 @@ import {
 } from "@trainio/core/backup";
 import { isoDate } from "@trainio/core/dates";
 import type { IconName } from "@trainio/core/icons";
-import { lastImport, undoImportOf, type Put } from "@trainio/core/imports";
+import { lastImport, undoImportOf } from "@trainio/core/imports";
 import { seedDocs } from "@trainio/core/legacy";
+import { feature } from "@trainio/core/settings";
 import { File, Paths } from "expo-file-system";
 import { router } from "expo-router";
 import { shareAsync } from "expo-sharing";
@@ -21,17 +22,8 @@ import { workoutDraft } from "../src/draft.ts";
 import { language, t } from "../src/i18n.ts";
 import { Icon } from "../src/icon.tsx";
 import { Section } from "../src/settings.tsx";
-import { refreshRecords, saveSettings, store, useModel } from "../src/store.ts";
+import { applyChanges, saveSettings, store, useModel } from "../src/store.ts";
 import { usePalette, type Palette } from "../src/theme.ts";
-
-/** Writes puts and removes, then lets the records follow the workouts that are there now. */
-async function apply(puts: readonly Put[], removes: readonly string[]) {
-  await Promise.all([
-    ...removes.map((id) => store.remove({ id })),
-    ...puts.map((p) => store.put(p.fields, p.key)),
-  ]);
-  await refreshRecords();
-}
 
 /** A file in the cache, handed to the system share sheet (save to files, send, …). */
 async function share(name: string, text: string, mimeType: string) {
@@ -65,7 +57,7 @@ function confirmRestore(parsed: Backup, replace: boolean) {
       style: replace ? "destructive" : "default",
       onPress: async () => {
         const { puts, removes } = restoreOf(store.docs(), parsed, replace);
-        await apply(puts, removes);
+        await applyChanges(puts, removes);
         Alert.alert(t("data.restored"));
       },
     },
@@ -112,7 +104,7 @@ function undoImport() {
         style: "destructive",
         onPress: async () => {
           const { puts, removes } = undoImportOf(last, Date.now());
-          await apply(puts, removes);
+          await applyChanges(puts, removes);
           Alert.alert(t("imp.undone"));
         },
       },
@@ -179,7 +171,7 @@ function Item({
 export default function Data() {
   const c = usePalette();
   const insets = useSafeAreaInsets();
-  useModel();
+  const model = useModel();
   const [wiping, setWiping] = useState(false);
   const [word, setWord] = useState("");
   const last = lastImport(store.docs());
@@ -201,8 +193,17 @@ export default function Data() {
         </Pressable>
         <Text style={{ color: c.text, fontSize: 28, fontWeight: "700" }}>{t("more.g.data")}</Text>
       </View>
-      {last ? (
-        <Section head={t("data.import")}>
+      <Section head={t("data.import")}>
+        {feature(model.settingsFields, "f_arrow") ? (
+          <Item
+            icon="upload"
+            title={t("data.arrow")}
+            sub={t("data.arrowSub")}
+            onPress={() => router.push("/arrow-import")}
+            c={c}
+          />
+        ) : null}
+        {last ? (
           <Item
             icon="undo"
             title={t("imp.undo")}
@@ -214,8 +215,15 @@ export default function Data() {
             onPress={undoImport}
             c={c}
           />
-        </Section>
-      ) : null}
+        ) : null}
+        <Item
+          icon="scale"
+          title={t("data.weight")}
+          sub={t("data.weightSub")}
+          onPress={() => router.push("/weight-import")}
+          c={c}
+        />
+      </Section>
       <Section head={t("data.export")}>
         <Item
           icon="file"

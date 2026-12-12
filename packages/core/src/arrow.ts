@@ -14,6 +14,8 @@ import type { Put } from "./imports.ts";
 import { isObject, type Json, type JsonObject } from "./json.ts";
 import type { Doc } from "./store.ts";
 import { measures } from "./body.ts";
+import type { Format } from "./format.ts";
+import { categoryLabel, muscleLabel, type Translate } from "./i18n.ts";
 
 type Docs = readonly Doc<Fields>[];
 
@@ -667,4 +669,82 @@ export function arrowCommitOf(
     replaced: replace?.workouts.length ?? 0,
     fallback: a.newExercises.filter((e) => !e.fromBlock).length,
   };
+}
+
+const shortDay = { day: "2-digit", month: "2-digit" } as const;
+
+function datesOf(f: Format, dates: readonly string[]) {
+  const unique = [...new Set(dates)];
+  return `${unique
+    .slice(0, 6)
+    .map((d) => `${f.day(d, shortDay)}.`)
+    .join(", ")}${dates.length > 6 ? " …" : ""}`;
+}
+
+/** Why a workout of the import was skipped. */
+export function brokenText(reason: BrokenReason, t: Translate) {
+  switch (reason.kind) {
+    case "object":
+      return t("arrow.brokenObject");
+    case "date":
+      return t("arrow.brokenDate");
+    case "entries":
+      return t("arrow.brokenEntries");
+    case "name":
+      return t("arrow.brokenName", { n: reason.entry });
+    case "sets":
+      return t("arrow.brokenSets", { name: reason.exercise });
+    case "setObject":
+      return t("arrow.brokenSetObject", { name: reason.exercise, n: reason.set });
+    case "setMissing":
+      return t("arrow.brokenSetMissing", { name: reason.exercise, n: reason.set });
+    default:
+      return t("arrow.brokenSetNumber", { name: reason.exercise, n: reason.set });
+  }
+}
+
+/** Why the import cannot be read at all. */
+export function arrowErrorText(error: ArrowError, t: Translate) {
+  switch (error.kind) {
+    case "empty":
+      return t("arrow.empty");
+    case "object":
+      return t("arrow.notObject");
+    case "head":
+      return error.problems.map((p) => t(`arrow.head.${p}`)).join("\n");
+    default:
+      return error.line
+        ? t("arrow.jsonAt", {
+            line: error.line,
+            column: error.column,
+            source: error.source,
+            message: error.message,
+          })
+        : t("arrow.json", { message: error.message });
+  }
+}
+
+/** What the preview warns about. */
+export function arrowWarnings(a: ArrowAnalysis, f: Format, t: Translate) {
+  const guessed = a.newExercises.filter((e) => e.guessed);
+  return [
+    ...(a.lb ? [t("arrow.warnLb")] : []),
+    ...(a.dupes.length
+      ? [t("arrow.warnDupes", { count: a.dupes.length, dates: datesOf(f, a.dupes) })]
+      : []),
+    ...(a.maybe.length
+      ? [t("arrow.warnMaybe", { count: a.maybe.length, dates: datesOf(f, a.maybe) })]
+      : []),
+    ...guessed.map((e) =>
+      e.muscleGroups.length
+        ? t("arrow.warnGuessedMuscles", {
+            name: e.name,
+            category: categoryLabel(t, e.category),
+            muscles: e.muscleGroups.map((m) => muscleLabel(t, m)).join(", "),
+          })
+        : t("arrow.warnGuessed", { name: e.name, category: categoryLabel(t, e.category) }),
+    ),
+    ...(a.estimated ? [t("arrow.warnDuration", { count: a.estimated })] : []),
+    ...(a.progressDupes ? [t("arrow.warnBodyDupes", { count: a.progressDupes })] : []),
+  ];
 }
