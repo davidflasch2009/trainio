@@ -46,7 +46,9 @@ export type Sheet =
   | { kind: "prompt"; spec: PromptSpec }
   | { kind: "picker"; title: string; done: (ids: string[]) => void }
   | { kind: "plates"; kg: number | null; at: PlateAt | null }
-  | { kind: "goal"; ei: number };
+  | { kind: "goal"; ei: number }
+  | { kind: "hiitSetup"; uid: string }
+  | { kind: "hiit" };
 type Open = (sheet: Sheet) => void;
 
 const ctxOf = (model: Model) => contextOf(model, Date.now(), newId);
@@ -90,6 +92,8 @@ export function exerciseMenu(model: Model, draft: Draft, ei: number, open: Open)
     const now = live?.entries[ei];
     if (!live || !now || now.uid !== en.uid) return;
     if (key === "goal") open({ kind: "goal", ei });
+    else if (key === "hiit")
+      open(live.hiit ? { kind: "hiit" } : { kind: "hiitSetup", uid: en.uid });
     else if (key === "info")
       router.push({ pathname: "/exercise/[id]", params: { id: en.exerciseId } });
     else if (key === "pin") editPinNote(model, en.exerciseId, open);
@@ -181,6 +185,7 @@ export function exerciseMenu(model: Model, draft: Draft, ei: number, open: Open)
     items: [
       on("f_warmup") && kind === "kg" && { key: "warm", label: t("wx.warmups"), icon: "flame" },
       !cardio && { key: "goal", label: t("wx.goal"), icon: "target" },
+      cardio && { key: "hiit", label: t("cd.intervals"), icon: "timer" },
       fillable(draft, ctxOf(model), ei).some(Boolean) && {
         key: "fill",
         label: t("wx.fill"),
