@@ -3,6 +3,7 @@ import {
   addSet,
   cardioValue,
   deleteSet,
+  elapsedSeconds,
   focusIndex,
   openIndex,
   restoreSet,
@@ -690,7 +691,7 @@ export function Workout({ draft }: { draft: Draft }) {
             {draft.name}
           </Text>
           <Text style={{ color: c.textDim, fontSize: 13, marginTop: 2 }}>
-            {`${formatClock(Math.max(0, Math.floor((now - draft.startedAt) / 1000)))}  ·  ${done}/${sets.length} ${t("wo.sets")}`}
+            {`${formatClock(elapsedSeconds(draft, now))}  ·  ${done}/${sets.length} ${t("wo.sets")}`}
           </Text>
         </View>
         <Pressable
