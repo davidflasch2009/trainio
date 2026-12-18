@@ -219,7 +219,7 @@ export function createSync({
     await push();
   }
 
-  store.subscribe(() => queueMicrotask(() => void push()));
+  store.subscribe(() => void Promise.resolve().then(() => push()));
 
   return {
     /** Signed in as `user`. */
