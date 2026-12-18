@@ -5,7 +5,11 @@ on:
     tags: ["v*"]
   # A change to the build itself builds the APK, so a release does not find it broken.
   pull_request:
-    paths: [.github/workflows/release.yml, apps/mobile/app.json, apps/mobile/package.json]
+    paths:
+      - .github/workflows/release.yml
+      - apps/mobile/app.json
+      - apps/mobile/app.config.js
+      - apps/mobile/package.json
   workflow_dispatch:
 
 permissions:
