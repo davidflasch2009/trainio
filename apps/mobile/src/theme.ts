@@ -66,50 +66,9 @@ const greysLight = [
   "#b3b3b3",
 ];
 
-/** The mobile app's designs, with their tokens from `css/tokens.css`; Liquid Glass, Plakat and
- *  Tag & Nacht stay web-only and show as the default here. */
+/** The mobile app's designs, with their tokens from `css/tokens.css`; `archive/designs` keeps the
+ *  former ones. */
 const designs = {
-  gymlog: {
-    rs: 0.62,
-    dark: {
-      bg: "#0c111c",
-      surface: "#151b2a",
-      surface2: "#1d2436",
-      surface3: "#283044",
-      border: "#222a3d",
-      borderStrong: "#343d55",
-      text: "#f2eee3",
-      textDim: "#b3b1ac",
-      textFaint: "#9b9a97",
-      accent: "#ece6d3",
-      accentText: "#e8e1cb",
-      accentInk: "#111726",
-      accentSoft: "rgba(236, 230, 211, 0.11)",
-      danger: "#f2555a",
-      success: "#e8e1cb",
-      gold: "#d6b25e",
-      series: seriesDark,
-    },
-    light: {
-      bg: "#f2f4f8",
-      surface: "#ffffff",
-      surface2: "#ebeef4",
-      surface3: "#dde1ea",
-      border: "#dfe3eb",
-      borderStrong: "#c5cbd8",
-      text: "#111726",
-      textDim: "#4d5567",
-      textFaint: "#5c6478",
-      accent: "#1b2848",
-      accentText: "#1b2848",
-      accentInk: "#ffffff",
-      accentSoft: "rgba(27, 40, 72, 0.07)",
-      danger: "#c8383e",
-      success: "#1b2848",
-      gold: "#8a6614",
-      series: seriesLight,
-    },
-  },
   pure: {
     rs: 1.15,
     dark: {
@@ -295,6 +254,6 @@ export function usePalette(): Palette {
   const system = useColorScheme();
   const { settings } = useModel();
   const now = useSyncExternalStore(hour.subscribe, hour.get);
-  const design = mobileDesigns.find((d) => d === settings.design) ?? "gymlog";
+  const design = mobileDesigns.find((d) => d === settings.design) ?? "pure";
   return paletteOf(design, schemeOf(settings.theme, system !== "light", now));
 }

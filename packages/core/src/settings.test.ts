@@ -85,8 +85,7 @@ test("flags are on unless switched off, except those legacy starts with off", ()
 
 test("look attributes leave defaults out", () => {
   expect(lookAttributes(settingsOf({}))).toEqual({
-    "data-design": "gymlog",
-    "data-phase": null,
+    "data-design": "pure",
     "data-radius": null,
     "data-font": null,
     "data-text": null,
@@ -95,7 +94,6 @@ test("look attributes leave defaults out", () => {
     "data-nav": "classic",
     "data-navlabels": null,
     "data-motion": null,
-    "data-wall": null,
   });
   expect(
     lookAttributes(
@@ -109,27 +107,12 @@ test("look attributes leave defaults out", () => {
   });
 });
 
-test("Tag & Nacht shows the sky's phase and floats its tab bar", () => {
-  expect(lookAttributes(settingsOf({ design: "sky" }), "dusk")).toMatchObject({
-    "data-phase": "dusk",
-    "data-nav": "floating",
-  });
-  expect(lookAttributes(settingsOf({}), "dusk")["data-phase"]).toBeNull();
-});
-
-test("Liquid Glass floats its tab bar and shows its wallpaper unless told otherwise", () => {
-  expect(lookAttributes(settingsOf({ design: "glass", wall: "ocean" }))).toMatchObject({
-    "data-nav": "floating",
-    "data-wall": "ocean",
-  });
-  expect(lookAttributes(settingsOf({ design: "glass", navStyle: "classic" }))).toMatchObject({
-    "data-nav": "classic",
-    "data-wall": "aurora",
-  });
-  expect(lookAttributes(settingsOf({ design: "plakat", wall: "ocean" }))).toMatchObject({
-    "data-nav": "classic",
-    "data-wall": null,
-  });
+test("a design no longer offered shows Pure; only a chosen floating tab bar floats", () => {
+  for (const design of ["gymlog", "glass", "plakat", "sky"])
+    expect(lookAttributes(settingsOf({ design }))["data-design"]).toBe("pure");
+  expect(lookAttributes(settingsOf({ design: "fokus" }))["data-design"]).toBe("fokus");
+  expect(lookAttributes(settingsOf({ navStyle: "floating" }))["data-nav"]).toBe("floating");
+  expect(lookAttributes(settingsOf({ navStyle: "auto" }))["data-nav"]).toBe("classic");
 });
 
 test("typed profile and rep settings keep only plausible values", () => {

@@ -11,10 +11,10 @@ Trainio looks exactly like the PWA in `legacy/`, pixel for pixel. That look is n
 
 ## Mobile
 
-- `apps/mobile` is React Native (Expo Router): its own components, no web markup. It takes the PWA's look from the same tokens (`src/theme.ts` copies the default design's colours and corner factor from `css/tokens.css`), the same icons (`@trainio/core/icons`) and the same strings.
+- `apps/mobile` is React Native (Expo Router): its own components, no web markup. It takes the PWA's look from the same tokens (`src/theme.ts` copies each design's colours and corner factor from `css/tokens.css`), the same icons (`@trainio/core/icons`) and the same strings.
 - Layout follows the PWA's sizes (row heights, paddings, radii, font sizes) where React Native can express them; the tab bar is the native one.
 - `vp run -r build` bundles the Android app (`expo export`); a native walk-through on the emulator happens from time to time, not per pull request.
 
 ## Scope
 
-Only the default design (`gymlog`) for now; the other designs follow as their own issues.
+Three designs: Pure (the default), Fokus and Schlicht, on web and mobile. Any other stored design shows Pure. `legacy/` still offers its 7, so parity leaves out the design row of Mehr → Darstellung. The former designs (Trainio, Liquid Glass, Plakat, Tag & Nacht) are kept in `archive/designs/` for a later return.

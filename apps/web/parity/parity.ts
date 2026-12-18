@@ -429,13 +429,13 @@ const steps: Step[] = [
       await page.locator(`.modal-wrap.open ${then}`).first().waitFor();
     },
   })),
+  // No "look": its design row offers 3 designs, legacy all 7 (#214).
   ...(
     [
       "account",
       "training",
       "workout",
       "rest",
-      "look",
       "toasts",
       "features",
       "data",
@@ -991,7 +991,7 @@ const settle = (page: Page) =>
     const calm = async (last: string, quiet: number): Promise<void> => {
       if (quiet >= 4) return;
       await Promise.all([
-        // Tag & Nacht's twinkling stars and drifting clouds never end; the shot stills them.
+        // Endless animations never finish; the shot stills them.
         ...document
           .getAnimations()
           .filter((a) => a.effect?.getTiming().iterations !== Number.POSITIVE_INFINITY)
@@ -1035,10 +1035,6 @@ async function open(
   }, storage);
   const page = await context.newPage();
   await page.clock.install({ time: now });
-  // Tag & Nacht paints the sky from the time of day, at moments the two apps choose differently:
-  // the clock stands still, so both paint the same sky (charts then stay on their first frame).
-  if (Object.values(storage).some((v) => v.includes('"design":"sky"')))
-    await page.clock.setFixedTime(now);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(base);
@@ -1170,21 +1166,13 @@ mkdirSync(out, { recursive: true });
 const keep = Boolean(process.env.KEEP);
 const only = process.env.ONLY?.split(",");
 const chosen = steps.filter((step) => !only || only.includes(step.name));
-// DESIGNS=pure,fokus limits the designs; the default one keeps the plain theme labels.
-const designs = process.env.DESIGNS?.split(",") ?? [
-  "gymlog",
-  "glass",
-  "pure",
-  "plakat",
-  "fokus",
-  "schlicht",
-  "sky",
-];
+// DESIGNS=pure,fokus limits the designs.
+const designs = process.env.DESIGNS?.split(",") ?? ["pure", "fokus", "schlicht"];
 const looks = designs.flatMap((design) =>
   (["dark", "light"] as const).map((theme) => ({
     design,
     theme,
-    label: design === "gymlog" ? theme : `${design}-${theme}`,
+    label: `${design}-${theme}`,
   })),
 );
 const seeds = new Map<string, Promise<Record<string, string>>>();

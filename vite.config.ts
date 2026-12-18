@@ -4,6 +4,7 @@ const ignorePatterns = [
   "**/dist/**",
   "**/.expo/**",
   "legacy/**",
+  "archive/**",
   "apps/web/public/css/**",
   "apps/mobile/android/**",
   "apps/mobile/ios/**",
@@ -27,5 +28,5 @@ export default defineConfig({
     },
     options: { typeAware: true, typeCheck: true },
   },
-  test: { exclude: ["legacy/**", "**/node_modules/**"] },
+  test: { exclude: ["legacy/**", "archive/**", "**/node_modules/**"] },
 });

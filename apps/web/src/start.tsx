@@ -30,7 +30,6 @@ import {
 } from "./ui.tsx";
 import { loadWorkout, startCardio, startWorkout } from "./workout-actions.tsx";
 import { openArrowImport } from "./imports.tsx";
-import { SkyStartLine } from "./sky.tsx";
 
 const weekdays = [
   "weekday.0",
@@ -687,7 +686,6 @@ export function Start({
           month: "long",
         })}
       </div>
-      {model.settings.design === "sky" ? <SkyStartLine /> : null}
       {running ? (
         <button
           className="card clickable mt-16"

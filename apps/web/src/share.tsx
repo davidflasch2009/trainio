@@ -11,7 +11,6 @@ import { Modal, openDialog, type Dialog } from "./dialogs.tsx";
 import { Icon, iconPaths } from "./icons.tsx";
 import { toast } from "./toast.tsx";
 import { language, t } from "./ui.tsx";
-import { drawSky } from "./sky.tsx";
 
 const entryName = (model: Model, en: WorkoutEntry) =>
   model.exerciseById.get(en.exerciseId)?.name || en.exerciseName || t("exercise.unknown");
@@ -57,20 +56,6 @@ function withAlpha(color: string, alpha: number) {
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 /** Draws the 1080×1920 story image in the current theme's colours and fonts. */
-/** Liquid Glass's lights in the share image: x, y, radius, colour, alpha. */
-const glassDark = [
-  [80, 120, 900, "#3a60ff", 0.38],
-  [1040, 260, 760, "#a840c8", 0.26],
-  [960, 1780, 900, "#10a0aa", 0.26],
-  [40, 1860, 900, "#6440f0", 0.28],
-] as const;
-const glassLight = [
-  [80, 120, 900, "#76b0ff", 0.55],
-  [1040, 260, 760, "#ffa0cd", 0.5],
-  [960, 1780, 900, "#96e8d0", 0.5],
-  [40, 1860, 900, "#c4acff", 0.55],
-] as const;
-
 async function shareImage(model: Model, workout: Workout): Promise<Blob> {
   const W = 1080;
   const H = 1920;
@@ -98,9 +83,8 @@ async function shareImage(model: Model, workout: Workout): Promise<Blob> {
   const upper = v("--title-transform") === "uppercase";
   const design = root.dataset.design;
   const plainBlack = design === "fokus" || design === "schlicht";
-  const plakat = design === "plakat";
-  /** Plakat and Schlicht draw rules instead of cards: Plakat in bold black, Schlicht in the border colour. */
-  const ruled = plakat || design === "schlicht";
+  /** Schlicht draws rules in the border colour instead of cards. */
+  const ruled = design === "schlicht";
   const radiusScale = Number.parseFloat(v("--rs"));
   const rs = Number.isFinite(radiusScale) ? radiusScale : 1;
   await Promise.race([
@@ -167,17 +151,17 @@ async function shareImage(model: Model, workout: Workout): Promise<Blob> {
     x.restore();
   };
 
-  /** A card; Plakat and Schlicht draw a rule on top instead, Pure and Glass leave the border out. */
+  /** A card; Schlicht draws a rule on top instead, Pure leaves the border out. */
   const card = (X: number, Y: number, w: number, h: number, r: number) => {
     if (ruled) {
-      x.fillStyle = plakat ? C.text : C.border;
+      x.fillStyle = C.border;
       x.fillRect(X, Y, w, 5);
       return;
     }
     rounded(X, Y, w, h, r);
     x.fillStyle = C.surf;
     x.fill();
-    if (design === "pure" || design === "glass") return;
+    if (design === "pure") return;
     x.lineWidth = 2;
     x.strokeStyle = C.border;
     x.stroke();
@@ -185,14 +169,7 @@ async function shareImage(model: Model, workout: Workout): Promise<Blob> {
 
   x.fillStyle = C.bg;
   x.fillRect(0, 0, W, H);
-  if (design === "sky") drawSky(x, W, H);
-  else if (design === "glass")
-    for (const [cx, cy, r, color, a] of dark ? glassDark : glassLight) glow(cx, cy, r, color, a);
-  else if (plakat) {
-    // a red band on top, like a sports poster
-    x.fillStyle = C.accent;
-    x.fillRect(0, 0, W, 28);
-  } else if (!plainBlack) {
+  if (!plainBlack) {
     glow(W * 0.12, H * 0.06, 980, C.accent, dark ? 0.2 : 0.1);
     glow(W * 0.95, H * 0.92, 1100, C.accent, dark ? 0.13 : 0.07);
   }
@@ -275,7 +252,7 @@ async function shareImage(model: Model, workout: Workout): Promise<Blob> {
     const cy = y + rTop + R;
     const perfect = score.score >= 100;
     const k = R / 170;
-    x.lineCap = plakat ? "butt" : "round";
+    x.lineCap = "round";
     x.lineWidth = Math.round(32 * Math.max(0.8, k));
     x.strokeStyle = C.surf3;
     x.beginPath();
@@ -290,7 +267,7 @@ async function shareImage(model: Model, workout: Workout): Promise<Blob> {
       arc = g;
     }
     x.save();
-    if (!plainBlack && !plakat) {
+    if (!plainBlack) {
       x.shadowColor = withAlpha(perfect ? "#f6bb2a" : C.accent, 0.55);
       x.shadowBlur = 34;
     }
@@ -341,11 +318,11 @@ async function shareImage(model: Model, workout: Workout): Promise<Blob> {
     const tpad = ruled ? 0 : 24;
     card(tx, y, tw, th, tr);
     x.textAlign = "left";
-    font(plakat ? "700" : "600", 27, body);
+    font("600", 27, body);
     x.fillStyle = C.dim;
-    x.fillText(upper || plakat ? label.toUpperCase() : label, tx + tpad, y + th * 0.32);
+    x.fillText(upper ? label.toUpperCase() : label, tx + tpad, y + th * 0.32);
     x.fillStyle = label === t("share.prs") && Number(value) > 0 ? C.acc : C.text;
-    shrink(value, bold, plakat ? 58 : 50, numbers, tw - 2 * tpad - (tpad ? 0 : 8));
+    shrink(value, bold, 50, numbers, tw - 2 * tpad - (tpad ? 0 : 8));
     x.fillText(value, tx + tpad, y + th * 0.76);
   }
   y += th + 40 + extra;
@@ -401,8 +378,7 @@ async function shareImage(model: Model, workout: Workout): Promise<Blob> {
 
   x.textAlign = "center";
   font("600", 30, body);
-  // Tag & Nacht: over the hills
-  x.fillStyle = design === "sky" ? C.dim : C.faint;
+  x.fillStyle = C.faint;
   x.fillText(t("share.trackedImage", { app: app.name }), W / 2, H - 82);
   return new Promise((resolve, reject) =>
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("toBlob"))), "image/png"),

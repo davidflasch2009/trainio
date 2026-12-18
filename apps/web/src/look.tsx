@@ -1,38 +1,22 @@
 import { accents, accentVars, contrast, designSurfaces, validHex } from "@trainio/core/look";
 import type { JsonObject } from "@trainio/core/json";
 import type { Model } from "@trainio/core/model";
-import { feature, settingDefaults, walls } from "@trainio/core/settings";
+import { designs, feature, settingDefaults } from "@trainio/core/settings";
 import type { ReactNode } from "react";
 import { Icon } from "./icons.tsx";
 import { pickExercises } from "./picker.tsx";
 import { Dropdown, t } from "./ui.tsx";
 import { saveSettings } from "./store.ts";
 import { homeTiles, tileAvailable } from "./start.tsx";
-import { SkySettings, skySettingsSub } from "./sky.tsx";
 import { toast } from "./toast.tsx";
 import { mi, mRow, settingText, st, type Section } from "./settings-rows.tsx";
 
-/** Every design legacy offers, in its order; the web app renders the unported ones as the default. */
-const designIds = ["gymlog", "glass", "pure", "plakat", "fokus", "schlicht", "sky"] as const;
-type DesignId = (typeof designIds)[number];
-const skyPhases = [
-  ["dawn", "light"],
-  ["day", "light"],
-  ["dusk", "dark"],
-  ["night", "dark"],
-] as const;
-const designFonts = [
-  "Saira+Semi+Condensed:wght@500;600;700",
-  "Archivo:wght@400;500;600;700",
-  "Fraunces:opsz,wght,SOFT@9..144,400..700,100",
-].map((family) => `https://fonts.googleapis.com/css2?display=swap&family=${family}`);
+type DesignId = (typeof designs)[number];
 /** The settings "Darstellung zurücksetzen" puts back. */
 const lookKeys = [
   "design",
   "theme",
   "accent",
-  "wall",
-  "glassBlur",
   "radius",
   "font",
   "textSize",
@@ -63,27 +47,14 @@ function centerActive(row: HTMLDivElement | null) {
   if (row && a) row.scrollLeft = a.offsetLeft - (row.clientWidth - a.offsetWidth) / 2;
 }
 
-/** The design tiles preview every design in its own font. */
-function designRow(row: HTMLDivElement | null) {
-  for (const href of designFonts) {
-    if (document.querySelector(`link[href="${href}"]`)) continue;
-    const link = document.createElement("link");
-    link.rel = "stylesheet";
-    link.href = href;
-    link.crossOrigin = "anonymous";
-    document.head.append(link);
-  }
-  centerActive(row);
-}
-
 /** Live preview while the colour picker is open; saving waits for the picker's change. */
 function colorInput(input: HTMLInputElement | null) {
   if (!input) return undefined;
   const root = document.documentElement;
   const preview = () => {
-    const design = root.getAttribute("data-design") ?? "gymlog";
+    const design = root.getAttribute("data-design") ?? "pure";
     const mode = root.dataset.theme === "light" ? "light" : "dark";
-    const surface = (designSurfaces[design] ?? designSurfaces.gymlog)?.[mode] ?? "#151b2a";
+    const surface = (designSurfaces[design] ?? designSurfaces.pure)?.[mode] ?? "#161618";
     root.style.cssText = Object.entries(accentVars(input.value.toLowerCase(), mode, surface))
       .map(([k, v]) => `${k}:${v};`)
       .join("");
@@ -116,29 +87,6 @@ function DesignPreview({ id, mode }: { id: DesignId; mode: "light" | "dark" }) {
 }
 
 function DesignPair({ id }: { id: DesignId }) {
-  if (id === "sky")
-    return (
-      <div className="dt-pair four">
-        {skyPhases.map(([phase, mode]) => (
-          <div
-            key={phase}
-            className="tp"
-            data-design="sky"
-            data-phase={phase}
-            data-theme={mode}
-            aria-hidden="true"
-          >
-            <i className="tp-orb" />
-            <div className="tp-card">
-              <div className="tp-line" />
-              <div className="tp-row">
-                <span className="tp-btn" />
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-    );
   return (
     <div className="dt-pair">
       <DesignPreview id={id} mode="light" />
@@ -427,7 +375,7 @@ const previewCard: ReactNode = (
 export function lookPage(model: Model, openLook: () => void) {
   const fields = model.settingsFields;
   const raw = fields.design;
-  const design = designIds.find((id) => id === raw) ?? "gymlog";
+  const design = designs.find((id) => id === raw) ?? "pure";
   const toggle = (k: string, title: string, sub = "", kw = "") =>
     mi(title, sub, <LookToggle model={model} k={k} label={title} />, kw);
   const sections: Section[] = [
@@ -453,13 +401,13 @@ export function lookPage(model: Model, openLook: () => void) {
           </button>,
           t("look.design"),
           t(`design.${design}`),
-          `theme ${designIds.map((id) => `${t(`design.${id}`)} ${t(`design.${id}.desc`)}`).join(" ")}`,
+          `theme ${designs.map((id) => `${t(`design.${id}`)} ${t(`design.${id}.desc`)}`).join(" ")}`,
           "search",
         ),
       ],
       pre: (
-        <div className="design-grid hscroll" data-row="design" ref={designRow}>
-          {designIds.map((id) => (
+        <div className="design-grid hscroll" data-row="design" ref={centerActive}>
+          {designs.map((id) => (
             <button
               key={id}
               className={`design-tile ${id === design ? "active" : ""}`}
@@ -482,70 +430,22 @@ export function lookPage(model: Model, openLook: () => void) {
     {
       head: t("look.colors"),
       items: [
-        model.settings.design === "sky"
-          ? st(
-              t("sky.daytime"),
-              skySettingsSub(),
-              <SkySettings />,
-              "hell dunkel dark light nachtmodus tag nacht sonne mond dämmerung sonnenuntergang zeitraffer",
-            )
-          : st(
-              t("look.mode"),
-              t("look.modeSub"),
-              <LookSeg
-                model={model}
-                k="theme"
-                opts={[
-                  ["light", t("look.light")],
-                  ["dark", t("look.dark")],
-                  ["system", t("look.system")],
-                  ["time", t("look.time")],
-                ]}
-              />,
-              "hell dunkel dark light nachtmodus",
-            ),
+        st(
+          t("look.mode"),
+          t("look.modeSub"),
+          <LookSeg
+            model={model}
+            k="theme"
+            opts={[
+              ["light", t("look.light")],
+              ["dark", t("look.dark")],
+              ["system", t("look.system")],
+              ["time", t("look.time")],
+            ]}
+          />,
+          "hell dunkel dark light nachtmodus",
+        ),
         st(t("look.accent"), t("look.accentSub"), <Swatches model={model} />, "farbe eigene farbe"),
-        ...(model.settings.design === "glass"
-          ? [
-              st(
-                t("look.wall"),
-                "",
-                <div className="wall-row">
-                  {walls.map((k) => (
-                    <button
-                      key={k}
-                      className={`wall-tile ${model.settings.wall === k ? "active" : ""}`}
-                      data-theme={document.documentElement.dataset.theme}
-                      data-wall={k}
-                      data-act="lookSet"
-                      data-k="wall"
-                      data-v={k}
-                      aria-label={t(`look.wall.${k}`)}
-                      onClick={() => setLook({ wall: k })}
-                    >
-                      <span>{t(`look.wall.${k}`)}</span>
-                    </button>
-                  ))}
-                </div>,
-                "wallpaper liquid glass",
-              ),
-              st(
-                t("look.blur"),
-                t("look.blurSub"),
-                <LookSeg
-                  model={model}
-                  k="glassBlur"
-                  opts={[
-                    ["off", t("look.blur.off")],
-                    ["light", t("look.blur.light")],
-                    ["normal", t("look.blur.normal")],
-                    ["strong", t("look.blur.strong")],
-                  ]}
-                />,
-                "blur liquid glass",
-              ),
-            ]
-          : []),
       ],
     },
     {
