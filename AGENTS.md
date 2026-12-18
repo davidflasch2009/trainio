@@ -5,12 +5,12 @@ If a rule here fights the task, say so and get sign-off before breaking it.
 
 ## Layout
 
-One pnpm workspace, 2 surfaces, shared logic, and the old app while the port runs (#44).
+One pnpm workspace, 2 surfaces, shared logic, and the old app as the reference (#44). GitHub Pages serves `apps/web`.
 
 - `apps/web`: React + Vite + Tailwind. The browser app.
 - `apps/mobile`: Expo / React Native for iOS and Android. Its own UI; it does not reuse web components.
 - `packages/core`: pure logic both UIs import as `@trainio/core/<file>`. Anything that decides lives here, with its test.
-- `legacy/`: the build-less PWA, published to GitHub Pages until `apps/web` covers it. Only fixes go there; `legacy/AGENTS.md` says how. Its `README.md` is the feature spec for the port.
+- `legacy/`: the build-less PWA that GitHub Pages served before `apps/web`, kept as the reference `parity` compares with. Only fixes go there; `legacy/AGENTS.md` says how. Its `README.md` is the feature spec for the port.
 
 There is no desktop app; the web app covers the desktop.
 

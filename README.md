@@ -6,7 +6,7 @@ Live: https://davidflasch2009.github.io/trainio/
 
 > **License: all rights reserved.** The code is public to read, and the app may be used privately at the link above. Bugs and ideas are welcome as [issues](https://github.com/davidflasch2009/trainio/issues). Copying, changing, redistributing, self-hosting or commercial use only with permission, see [LICENSE](LICENSE).
 
-The app is moving from the PWA in [`legacy/`](legacy/) (what the link serves today) to a web app and native iOS and Android apps on one shared core, see #44. [`legacy/README.md`](legacy/README.md) describes every feature.
+The link serves the web app in [`apps/web`](apps/web/); the Android app comes from [`apps/mobile`](apps/mobile/), both on one shared core. The former PWA in [`legacy/`](legacy/) stays as the reference, and [`legacy/README.md`](legacy/README.md) describes every feature.
 
 ## Develop
 
