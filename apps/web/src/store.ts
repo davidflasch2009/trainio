@@ -1,8 +1,15 @@
 import { keyOf, type Collection, type Fields } from "@trainio/core/docs";
 import { isDraft, type Draft } from "@trainio/core/draft";
-import { fromLegacy, legacyKey, seedDocs } from "@trainio/core/legacy";
+import {
+  draftFromLegacy,
+  fromLegacy,
+  legacyActiveKey,
+  legacyKey,
+  seedDocs,
+} from "@trainio/core/legacy";
+import type { JsonObject } from "@trainio/core/json";
 import { modelOf, settingsKey } from "@trainio/core/model";
-import { createStore } from "@trainio/core/store";
+import { createStore, newId } from "@trainio/core/store";
 import { guestState, legacySync, syncStateOf } from "@trainio/core/sync";
 import { useSyncExternalStore } from "react";
 
@@ -73,12 +80,34 @@ const external = <T>(key: string, parse: (raw: unknown) => T, fallback: T) => {
 /** Whose data this device holds (see `@trainio/core/sync`). */
 export const syncState = external("trainio.sync", syncStateOf, guestState);
 
-/** The first start takes over what `legacy/` left on this device, its account's docs as synced. */
+/** The progress photos `legacy/` kept in IndexedDB, by id; empty where it kept none. */
+const legacyPhotos = () =>
+  new Promise<JsonObject>((resolve) => {
+    const open = indexedDB.open("gymlog-photos", 1);
+    open.addEventListener("upgradeneeded", () => open.result.createObjectStore("photos"));
+    open.addEventListener("error", () => resolve({}));
+    open.addEventListener("success", () => {
+      const out: JsonObject = {};
+      const tx = open.result.transaction("photos", "readonly");
+      const cursor = tx.objectStore("photos").openCursor();
+      cursor.addEventListener("success", () => {
+        const at = cursor.result;
+        if (!at) return;
+        if (typeof at.key === "string") out[at.key] = at.value;
+        at.continue();
+      });
+      tx.addEventListener("complete", () => resolve(out));
+      tx.addEventListener("error", () => resolve({}));
+    });
+  });
+
+/** The first start takes over what `legacy/` left on this device, its account's docs as synced,
+ *  and goes on with the workout it was running. */
 export const ready = store.ready.then(async () => {
   if (store.all().length) return;
   const now = Date.now();
   const raw = read(legacyKey);
-  const taken = fromLegacy(raw, now);
+  const taken = fromLegacy(raw, now, await legacyPhotos());
   const { state, queued } = legacySync(raw);
   const account = state.owner !== "local" && state.cloudInit;
   const hasExercises = taken.some((doc) => doc.id.startsWith("exercises/"));
@@ -87,6 +116,8 @@ export const ready = store.ready.then(async () => {
     ...(hasExercises ? [] : seedDocs(now)),
   ]);
   if (taken.length) syncState.set(state);
+  const running = draftFromLegacy(read(legacyActiveKey), newId);
+  if (running && !workoutDraft.get()) workoutDraft.set(running);
 });
 
 export const workoutDraft = external<Draft | null>(
