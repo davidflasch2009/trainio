@@ -12,7 +12,7 @@ export const regions = [
   ["delt_h", "Hintere Schulter"],
   ["rotatoren", "Hintere Schulter"],
   ["bizeps", "Bizeps"],
-  ["brachialis", "Bizeps"],
+  ["brachioradialis", "Unterarme"],
   ["trizeps_l", "Trizeps"],
   ["trizeps_s", "Trizeps"],
   ["unterarm_f", "Unterarme"],
@@ -97,16 +97,13 @@ export function exerciseRegions(ex: Exercise | undefined) {
         break;
       case "Bizeps":
         if (has(/hammer|neutral|seil|rope|cross.?body|zottman/)) {
-          add(["brachialis"], w);
+          add(["brachioradialis"], w);
           add(["bizeps"], w * 0.6);
         } else if (has(/reverse|obergriff|overhand|pronated/)) {
-          add(["brachialis"], w);
+          add(["brachioradialis"], w);
           add(["unterarm_e"], w * 0.5);
           add(["bizeps"], w * 0.4);
-        } else {
-          add(["bizeps"], w);
-          add(["brachialis"], w * 0.4);
-        }
+        } else add(["bizeps"], w);
         break;
       case "Trizeps":
         if (has(/über.?kopf|overhead|french|skull|stirn|liegend|lying|katana|jm press|tate/)) {
