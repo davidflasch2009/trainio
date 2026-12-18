@@ -5,7 +5,7 @@ import type { Format } from "@trainio/core/format";
 import type { Model } from "@trainio/core/model";
 import { groupOf, regionKeys, volumeBand, type Region } from "@trainio/core/muscles";
 import type { Range } from "@trainio/core/progress";
-import { bodyMap } from "@trainio/core/body-map";
+import { figureOf, type Figure } from "@trainio/core/body-map";
 import { muscleProgress, regionDetail, trainedMuscles } from "@trainio/core/muscle-progress";
 import { useRef, useState, type ReactNode } from "react";
 import {
@@ -45,26 +45,6 @@ const bandLines = (c: ReturnType<typeof chartColors>, axis: "x" | "y"): Threshol
   ],
 });
 
-/** Sub-regions inside the atlas outlines (left half). */
-const sections: Record<
-  "front" | "back",
-  Partial<Record<Region, Partial<Record<Region, string>>>>
-> = {
-  front: {
-    brust_m: {
-      brust_o: "M230 290H380V348Q310 334 248 371Z",
-      brust_u: "M240 412Q299 426 371 398V451H240Z",
-    },
-    delt_v: { delt_s: "M180 294H242Q213 335 211 403H180Z" },
-  },
-  back: {
-    trap_m: {
-      trap_o: "M980 275H1090V348Q1040 324 980 324Z",
-      trap_u: "M975 357Q1020 375 1090 400V487H975Z",
-    },
-    rotatoren: { rhomboiden: "M1004 304H1050V416H1032Q1021 362 1004 343Z" },
-  },
-};
 const isRegion = (k: string): k is Region => regionKeys.some((r) => r === k);
 
 const badge = (v: number | null, lo: number, hi: number) =>
@@ -81,19 +61,21 @@ const badge = (v: number | null, lo: number, hi: number) =>
   );
 
 function BodySvg({
+  figure,
   view,
   value,
   selected,
   onTap,
 }: {
+  figure: Figure;
   view: "front" | "back";
   value: (k: Region) => number;
   selected: Region | null;
   onTap: (k: Region) => void;
 }) {
-  const v = bodyMap[view];
+  const v = figure[view];
   const front = view === "front";
-  const axis = front ? 364 : 1084;
+  const { axis, box } = v;
   const id = `body-${view}`;
   const defs: ReactNode[] = [];
   const muscle = (k: Region, d: string, key: string, clip?: string) => {
@@ -120,7 +102,7 @@ function BodySvg({
       paths.map((d, i) => {
         const key = `${side}-${k}-${i}`;
         if (k === "neutral" || !isRegion(k)) return <path key={key} d={d} fill="var(--fig)" />;
-        const parts = Object.entries(sections[view][k] ?? {}).flatMap(([part, mask]) => {
+        const parts = Object.entries(v.sections[k] ?? {}).flatMap(([part, mask]) => {
           if (!isRegion(part) || !mask) return [];
           if (side === "l")
             defs.push(
@@ -136,11 +118,7 @@ function BodySvg({
   const left = half("l");
   const right = half("r");
   return (
-    <svg
-      viewBox={`${axis - 340} 75 680 1340`}
-      role="img"
-      aria-label={t(front ? "mu.mapFront" : "mu.mapBack")}
-    >
+    <svg viewBox={box.join(" ")} role="img" aria-label={t(front ? "mu.mapFront" : "mu.mapBack")}>
       <defs>{defs}</defs>
       <path className="base" d={v.outline} />
       {v.common.map((d) => (
@@ -148,7 +126,7 @@ function BodySvg({
       ))}
       {left}
       <g transform={`translate(${2 * axis} 0) scale(-1 1)`}>{right}</g>
-      <text x={axis} y="1400">
+      <text x={axis} y={box[1] + box[3] - 15}>
         {t(front ? "mu.front" : "mu.back")}
       </text>
     </svg>
@@ -238,6 +216,7 @@ export function Muscles({ model, ui, f, today, range, full }: Props) {
   const { rows, running, pwD, pwH, perWeek, push, pull, legs, pushPull, legsUpper } = mp;
   const { neglected, suggest, topMuscles, variety, top7, rest, weekRows, regionList } = mp;
   const rpw = mp.regionSets;
+  const figure = figureOf(model.settingsFields.sex);
   const colorOf = (m: Muscle) => (perWeek(m) < 4 ? c.faint : c.accent);
   const labels = mp.weeks.map((w) => t("pg.cw", { n: isoWeek(w).week }));
   const version = [range.from, range.to, index, ui.muscleSel];
@@ -286,8 +265,20 @@ export function Muscles({ model, ui, f, today, range, full }: Props) {
           <InfoBtn text={t("mu.heatmapInfo")} />
         </div>
         <div className="body-map mt-8">
-          <BodySvg view="front" value={rpw} selected={selected} onTap={(k) => void tap(k)} />
-          <BodySvg view="back" value={rpw} selected={selected} onTap={(k) => void tap(k)} />
+          <BodySvg
+            figure={figure}
+            view="front"
+            value={rpw}
+            selected={selected}
+            onTap={(k) => void tap(k)}
+          />
+          <BodySvg
+            figure={figure}
+            view="back"
+            value={rpw}
+            selected={selected}
+            onTap={(k) => void tap(k)}
+          />
         </div>
         <div className="row mt-8 tiny dim">
           <span>0</span>
