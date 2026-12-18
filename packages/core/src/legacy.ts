@@ -81,23 +81,23 @@ export function draftFromLegacy(raw: string | null, newId: () => string): Draft 
         ? { type: "up" as const, weightKg: num(up.weightKg) ?? 0, reps: num(up.reps) ?? 0 }
         : null,
       extra: {},
-      sets: (Array.isArray(en.sets) ? en.sets.filter(isObject) : []).map((s) => ({
-        ...newSet({
-          reps: num(s.reps),
-          repsR: num(s.repsR),
-          weightKg: num(s.weightKg),
-          durationSec: num(s.durationSec),
-          durationSecR: num(s.durationSecR),
-          distKm: num(s.distKm),
-          level: num(s.level),
-          rpe: num(s.rpe),
-          warmup: s.warmup === true,
-          kind: s.kind === "drop" || s.kind === "fail" ? s.kind : null,
-        }),
-        done: s.done === true,
-        doneAt: num(s.doneAt),
-        fix: s.fix === true,
-      })),
+      sets: (Array.isArray(en.sets) ? en.sets.filter(isObject) : []).map((s) =>
+        Object.assign(
+          newSet({
+            reps: num(s.reps),
+            repsR: num(s.repsR),
+            weightKg: num(s.weightKg),
+            durationSec: num(s.durationSec),
+            durationSecR: num(s.durationSecR),
+            distKm: num(s.distKm),
+            level: num(s.level),
+            rpe: num(s.rpe),
+            warmup: s.warmup === true,
+            kind: s.kind === "drop" || s.kind === "fail" ? s.kind : null,
+          }),
+          { done: s.done === true, doneAt: num(s.doneAt), fix: s.fix === true },
+        ),
+      ),
     };
   });
   const sel = obj(w.sel);

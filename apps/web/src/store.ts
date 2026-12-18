@@ -93,7 +93,7 @@ const legacyPhotos = () =>
       cursor.addEventListener("success", () => {
         const at = cursor.result;
         if (!at) return;
-        out[String(at.key)] = at.value;
+        if (typeof at.key === "string") out[at.key] = at.value;
         at.continue();
       });
       tx.addEventListener("complete", () => resolve(out));
