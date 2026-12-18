@@ -3,7 +3,7 @@
     "name": "Trainio",
     "slug": "trainio",
     "scheme": "trainio",
-    "version": "1.41.2",
+    "version": "1.41.3",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "splash": {
