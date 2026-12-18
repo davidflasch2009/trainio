@@ -1,4 +1,4 @@
-import { bodyMap } from "@trainio/core/body-map";
+import { figureOf, type Figure } from "@trainio/core/body-map";
 import { isoWeek } from "@trainio/core/dates";
 import { muscles, type Muscle } from "@trainio/core/exercises";
 import { mix } from "@trainio/core/look";
@@ -54,28 +54,8 @@ const regionColor = (pw: number, k: Colors) => {
   return mix(k.accent, k.hi, Math.round(Math.min(1, Math.max(0, (pw - 10) / 10)) * 65) / 100);
 };
 
-/** Sub-regions inside the atlas outlines (left half), as on the web. */
-const sections: Record<
-  "front" | "back",
-  Partial<Record<Region, Partial<Record<Region, string>>>>
-> = {
-  front: {
-    brust_m: {
-      brust_o: "M230 290H380V348Q310 334 248 371Z",
-      brust_u: "M240 412Q299 426 371 398V451H240Z",
-    },
-    delt_v: { delt_s: "M180 294H242Q213 335 211 403H180Z" },
-  },
-  back: {
-    trap_m: {
-      trap_o: "M980 275H1090V348Q1040 324 980 324Z",
-      trap_u: "M975 357Q1020 375 1090 400V487H975Z",
-    },
-    rotatoren: { rhomboiden: "M1004 304H1050V416H1032Q1021 362 1004 343Z" },
-  },
-};
-
 function BodySvg({
+  figure,
   view,
   value,
   selected,
@@ -83,6 +63,7 @@ function BodySvg({
   k,
   c,
 }: {
+  figure: Figure;
   view: "front" | "back";
   value: (r: Region) => number;
   selected: Region | null;
@@ -90,9 +71,9 @@ function BodySvg({
   k: Colors;
   c: Palette;
 }) {
-  const v = bodyMap[view];
+  const v = figure[view];
   const front = view === "front";
-  const axis = front ? 364 : 1084;
+  const { axis, box } = v;
   const muscle = (r: Region, d: string, key: string, clip?: string) => (
     <Path
       key={key}
@@ -110,13 +91,13 @@ function BodySvg({
       paths.map((d, i) => {
         const key = `${side}-${r}-${i}`;
         if (r === "neutral" || !isRegion(r)) return <Path key={key} d={d} fill={k.fig} />;
-        const parts = Object.keys(sections[view][r] ?? {}).flatMap((part) =>
+        const parts = Object.keys(v.sections[r] ?? {}).flatMap((part) =>
           isRegion(part) ? [muscle(part, d, `${key}-${part}`, `url(#${view}-cut-${part})`)] : [],
         );
         return [muscle(r, d, key), ...parts];
       }),
     );
-  const cuts = Object.values(sections[view]).flatMap((parts) =>
+  const cuts = Object.values(v.sections).flatMap((parts) =>
     Object.entries(parts).map(([part, mask]) => (
       <ClipPath key={part} id={`${view}-cut-${part}`}>
         <Path d={mask} />
@@ -125,8 +106,8 @@ function BodySvg({
   );
   return (
     <Svg
-      viewBox={`${axis - 340} 75 680 1340`}
-      style={{ flex: 1, aspectRatio: 680 / 1340, maxWidth: 260 }}
+      viewBox={box.join(" ")}
+      style={{ flex: 1, aspectRatio: box[2] / box[3], maxWidth: 260 }}
       accessibilityLabel={t(front ? "mu.mapFront" : "mu.mapBack")}
     >
       <Defs>{cuts}</Defs>
@@ -138,7 +119,7 @@ function BodySvg({
       <G transform={`translate(${2 * axis} 0) scale(-1 1)`}>{half("r")}</G>
       <Label
         x={axis}
-        y={1400}
+        y={box[1] + box[3] - 15}
         fill={c.textFaint}
         fontSize={36}
         fontWeight="700"
@@ -355,6 +336,7 @@ export function Muscles({ model, f, today, range, c }: ProgressProps & { model: 
   const [sel, setSel] = useState<Muscle>("Brust");
   const p = muscleProgress(model, range, today);
   const k = colorsOf(c);
+  const figure = figureOf(model.settingsFields.sex);
   const labels = p.weeks.map((w) => t("pg.cw", { n: isoWeek(w).week }));
   const total = p.top7.reduce((s, x) => s + x[1], 0) + p.rest;
   const share = (n: number) => (total ? (n / total) * 100 : 0);
@@ -371,6 +353,7 @@ export function Muscles({ model, f, today, range, c }: ProgressProps & { model: 
           {(["front", "back"] as const).map((view) => (
             <BodySvg
               key={view}
+              figure={figure}
               view={view}
               value={p.regionSets}
               selected={selected}
