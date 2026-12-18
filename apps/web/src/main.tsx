@@ -31,6 +31,7 @@ import { DialogHost } from "./dialogs.tsx";
 import { openExerciseForm } from "./exercise-detail.tsx";
 import { exerciseQuery } from "./exercises.tsx";
 import { ToastHost } from "./toast.tsx";
+import { registerWorker } from "./worker.ts";
 import {
   Clock,
   countUp,
@@ -322,4 +323,5 @@ void ready.then(() => {
       </StrictMode>,
     );
   void sync().then((m) => m.startSync());
+  registerWorker();
 });
