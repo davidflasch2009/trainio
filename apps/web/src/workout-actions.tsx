@@ -316,16 +316,15 @@ export function completeAt(model: Model, ei: number, si: number) {
   });
 }
 
-export function fillAt(model: Model, ei: number, si?: number) {
+export function fillAt(model: Model, ei: number) {
   const draft = workoutDraft.get();
   if (!draft) return;
-  const { draft: next, filled } = fillFromLast(draft, contextOf(model), ei, si);
+  const { draft: next, filled } = fillFromLast(draft, contextOf(model), ei);
   if (!filled) return;
   vibrate(model.settings, 8);
   save(next);
-  const at = si === undefined ? `[data-ei="${ei}"]` : `[data-ei="${ei}"][data-si="${si}"]`;
-  replay(document.querySelectorAll(`.set-in${at}, .fc-in${at}`), "fx-fill");
-  if (si === undefined) toast(t("wo.filled", { count: filled }), "success", { cat: "workout" });
+  replay(document.querySelectorAll(`.set-in[data-ei="${ei}"], .fc-in[data-ei="${ei}"]`), "fx-fill");
+  toast(t("wo.filled", { count: filled }), "success", { cat: "workout" });
 }
 
 export function addSetAt(model: Model, ei: number) {

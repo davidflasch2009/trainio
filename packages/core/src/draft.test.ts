@@ -329,8 +329,7 @@ test("filling from last time touches only open, empty sets; added sets copy the 
   let d = startDraft({ template, planId: null }, ctx, null);
   d = setValue(d, 0, 1, "reps", 10);
   const done = completeSet(d, ctx, 0, 0).draft;
-  expect(fillable(done, ctx, 0)).toEqual([false, true, true]);
-  expect(fillFromLast(done, ctx, 0, 2).draft.entries[0]?.sets[1]?.weightKg).toBeNull();
+  expect(fillable(done, ctx, 0)).toBe(true);
   const { draft: filled, filled: count } = fillFromLast(done, ctx, 0);
   expect(count).toBe(2);
   expect(filled.entries[0]?.sets.map((s) => [s.weightKg, s.reps])).toEqual([

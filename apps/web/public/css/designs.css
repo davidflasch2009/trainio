@@ -174,7 +174,7 @@ h1, .topbar-title { text-transform: var(--title-transform); letter-spacing: var(
 [data-design="schlicht"] .set-row.done :is(.set-in, .set-rpe) { border-bottom-color: transparent; }
 [data-design="schlicht"] .set-check { border: 1px solid var(--border-strong); border-radius: 0; }
 [data-design="schlicht"] .set-row.done .set-check { background: transparent; border-color: var(--text); color: var(--text); }
-[data-design="schlicht"] :is(.set-fill, .exc-idx) { background: transparent; }
+[data-design="schlicht"] .exc-idx { background: transparent; }
 
 /* Fenster, Meldungen, schwebender Knopf: Seitenfarbe mit Linie statt Fläche und Schatten */
 [data-design="schlicht"] .modal { background: var(--bg); border: 0; border-top: 1px solid var(--border-strong); box-shadow: none; }

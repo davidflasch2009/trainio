@@ -186,7 +186,7 @@ export function exerciseMenu(model: Model, draft: Draft, ei: number, open: Open)
       on("f_warmup") && kind === "kg" && { key: "warm", label: t("wx.warmups"), icon: "flame" },
       !cardio && { key: "goal", label: t("wx.goal"), icon: "target" },
       cardio && { key: "hiit", label: t("cd.intervals"), icon: "timer" },
-      fillable(draft, ctxOf(model), ei).some(Boolean) && {
+      fillable(draft, ctxOf(model), ei) && {
         key: "fill",
         label: t("wx.fill"),
         icon: "fillIn",

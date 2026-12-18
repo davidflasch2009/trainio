@@ -675,34 +675,27 @@ function fillIn(en: DraftEntry, index: number, last: Session | undefined, kind: 
   return true;
 }
 
-/** Fills the open sets of an entry (or only `setIndex`) from last time. */
-export function fillFromLast(
-  draft: Draft,
-  ctx: DraftContext,
-  entryIndex: number,
-  setIndex?: number,
-) {
+/** Fills the open sets of an entry from last time. */
+export function fillFromLast(draft: Draft, ctx: DraftContext, entryIndex: number) {
   let filled = 0;
   const next = edit(draft, (d) => {
     const en = d.entries[entryIndex];
     if (!en) return;
     const last = lastSession(d, ctx, en.exerciseId);
     const kind = kindIn(ctx, en.exerciseId);
-    for (const i of en.sets.keys())
-      if ((setIndex === undefined || i === setIndex) && fillIn(en, i, last, kind)) filled++;
-    if (setIndex !== undefined && filled) d.selected = { entry: entryIndex, set: setIndex };
+    for (const i of en.sets.keys()) if (fillIn(en, i, last, kind)) filled++;
   });
   return { draft: next, filled };
 }
 
-/** Which sets of an entry last time could fill, for the fill buttons. */
+/** Whether last time could fill a set of an entry. */
 export function fillable(draft: Draft, ctx: DraftContext, entryIndex: number) {
   const en = draft.entries[entryIndex];
-  if (!en) return [];
+  if (!en) return false;
   const copy: DraftEntry = JSON.parse(JSON.stringify(en));
   const last = lastSession(draft, ctx, en.exerciseId);
   const kind = kindIn(ctx, en.exerciseId);
-  return en.sets.map((_, i) => fillIn(copy, i, last, kind));
+  return en.sets.some((_, i) => fillIn(copy, i, last, kind));
 }
 
 const entryEdit = (draft: Draft, entryIndex: number, change: (e: DraftEntry, d: Draft) => void) =>

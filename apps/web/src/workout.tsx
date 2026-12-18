@@ -371,7 +371,6 @@ function SimpleCard({
   if (!en) return null;
   const ctx = contextOf(model);
   const kind = kindIn(model, en.exerciseId);
-  const last = settings.showLast ? lastSession(draft, ctx, en.exerciseId) : undefined;
   const ws = workSets(en);
   const doneN = ws.filter((s) => s.done).length;
   const complete = en.sets.length > 0 && en.sets.every((s) => s.done);
@@ -379,8 +378,6 @@ function SimpleCard({
   const uni = en.uni;
   const generic = t(kind === "sec" ? "wo.secShort" : "wo.repsShort");
   const unitHead = kind === "kg" ? settings.unit : `+${settings.unit}`;
-  const fill = Boolean(last);
-  const canFill = fill ? fillable(draft, ctx, ei) : [];
   const nextSet = current ? en.sets.findIndex((s) => !s.done) : -1;
   const fixed = en.sets.flatMap((s, i) =>
     s.fix && !s.warmup ? [en.sets.slice(0, i + 1).filter((x) => !x.warmup).length] : [],
@@ -457,7 +454,7 @@ function SimpleCard({
       ) : null}
       <PinNote model={model} exerciseId={en.exerciseId} className="exs-last" />
       <EntryNotes entry={en} className="exs-last" />
-      <div className={`exs-sets ${rpe ? "rpe" : ""} ${uni ? "uni" : ""} ${fill ? "fill" : ""}`}>
+      <div className={`exs-sets ${rpe ? "rpe" : ""} ${uni ? "uni" : ""}`}>
         <div className="set-head">
           <span />
           <span>{unitHead}</span>
@@ -470,7 +467,6 @@ function SimpleCard({
             <span>{generic}</span>
           )}
           {rpe ? <span>RPE</span> : null}
-          {fill ? <span /> : null}
           <span />
         </div>
         {en.sets.map((s, si) => {
@@ -571,22 +567,6 @@ function SimpleCard({
                   }}
                 />
               ) : null}
-              {fill ? (
-                canFill[si] ? (
-                  <button
-                    className="set-fill"
-                    data-act="setFill"
-                    {...d}
-                    aria-label={t("wo.fill")}
-                    title={t("wo.fillTitle")}
-                    onClick={() => fillAt(model, ei, si)}
-                  >
-                    <Icon name="fillIn" />
-                  </button>
-                ) : (
-                  <span />
-                )
-              ) : null}
               <button
                 className="set-check"
                 data-act="setDone"
@@ -660,9 +640,7 @@ export function CardioCard({
   const doneN = en.sets.filter((s) => s.done).length;
   const dist = info.mode === "dist";
   const level = info.level;
-  const fill = Boolean(last);
-  const canFill = fillable(draft, ctx, ei);
-  const columns = `30px repeat(${1 + (dist ? 1 : 0) + (level ? 1 : 0)}, minmax(0, 1fr))${fill ? " 36px" : ""} 48px`;
+  const columns = `30px repeat(${1 + (dist ? 1 : 0) + (level ? 1 : 0)}, minmax(0, 1fr)) 48px`;
   const nextSet = current ? en.sets.findIndex((s) => !s.done) : -1;
   const sum = cardioSum(f, en, info);
   const goal = cardioGoal(en);
@@ -733,7 +711,7 @@ export function CardioCard({
               ),
             })}
           </span>
-          {canFill.some(Boolean) ? (
+          {fillable(draft, ctx, ei) ? (
             <button
               className="link-btn"
               data-act="exFill"
@@ -754,7 +732,6 @@ export function CardioCard({
           <span>{t("cd.minutes")}</span>
           {dist ? <span>km</span> : null}
           {level ? <span>{levelHead(level)}</span> : null}
-          {fill ? <span /> : null}
           <span />
         </div>
         {en.sets.map((s, si) => {
@@ -824,22 +801,6 @@ export function CardioCard({
                   canonical={(text) => cardioCanonical("level", text)}
                   onText={(text) => change(si, "level", text)}
                 />
-              ) : null}
-              {fill ? (
-                canFill[si] ? (
-                  <button
-                    className="set-fill"
-                    data-act="setFill"
-                    {...d}
-                    aria-label={t("wo.fill")}
-                    title={t("wo.fillTitle")}
-                    onClick={() => fillAt(model, ei, si)}
-                  >
-                    <Icon name="fillIn" />
-                  </button>
-                ) : (
-                  <span />
-                )
               ) : null}
               <button
                 className="set-check"
