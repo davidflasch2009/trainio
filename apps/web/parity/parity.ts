@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
-import { tmpdir } from "node:os";
+import { availableParallelism, tmpdir } from "node:os";
 import { extname, join, normalize, resolve } from "node:path";
 import pixelmatch from "pixelmatch";
 import { chromium, type Browser, type Page } from "playwright";
@@ -1199,7 +1199,9 @@ const worker = async (): Promise<void> => {
   results.push(await job());
   return worker();
 };
-await Promise.all(Array.from({ length: Number(process.env.PARALLEL) || 8 }, worker));
+await Promise.all(
+  Array.from({ length: Number(process.env.PARALLEL) || availableParallelism() }, worker),
+);
 await browser.close();
 for (const server of servers) server.close();
 rmSync(baseDir, { recursive: true, force: true });
