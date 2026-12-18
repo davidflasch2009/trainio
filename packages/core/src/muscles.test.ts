@@ -25,6 +25,12 @@ test("an exercise trains regions by its muscles, refined by its name", () => {
   expect(exerciseRegions(undefined).size).toBe(0);
 });
 
+test("the front forearm path lights up for hammer curls, not for plain curls", () => {
+  expect(groupOf.get("brachioradialis")).toBe("Unterarme");
+  expect(exerciseRegions(library.get("ex_curl_lh")).has("brachioradialis")).toBe(false);
+  expect(exerciseRegions(library.get("ex_hammer_curl")).get("brachioradialis")).toBe(1);
+});
+
 test("weighted sets add up per region; the bands follow the research", () => {
   const sets = regionSets([{ exerciseWeightedSets: { ex_bankdruecken: 3, gone: 2 } }], (id) =>
     library.get(id),

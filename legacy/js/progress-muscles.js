@@ -10,7 +10,7 @@ const REGIONS = {
   serratus: ['Sägemuskel (Serratus)', 'Brust'],
   delt_v: ['Vordere Schulter', 'Schulter'], delt_s: ['Seitliche Schulter', 'Schulter'], delt_h: ['Hintere Schulter', 'Hintere Schulter'],
   rotatoren: ['Rotatorenmanschette (Infraspinatus)', 'Hintere Schulter'],
-  bizeps: ['Bizeps', 'Bizeps'], brachialis: ['Brachialis & Oberarmspeichenmuskel', 'Bizeps'],
+  bizeps: ['Bizeps', 'Bizeps'], brachioradialis: ['Oberarmspeichenmuskel', 'Unterarme'],
   trizeps_l: ['Trizeps – langer Kopf', 'Trizeps'], trizeps_s: ['Trizeps – seitlicher Kopf', 'Trizeps'],
   unterarm_f: ['Unterarm-Beuger', 'Unterarme'], unterarm_e: ['Unterarm-Strecker', 'Unterarme'],
   trap_o: ['Oberer Trapez (Nacken)', 'Trapez'], trap_m: ['Mittlerer Trapez', 'Trapez'], trap_u: ['Unterer Trapez', 'Trapez'],
@@ -58,9 +58,9 @@ function exRegions(ex) {
         if (has(/face|reverse|butterfly|fly|flie|pull.?apart/)) add(['trap_m', 'rhomboiden'], w * .4);
         break;
       case 'Bizeps':
-        if (has(/hammer|neutral|seil|rope|cross.?body|zottman/)) { add(['brachialis'], w); add(['bizeps'], w * .6); }
-        else if (has(/reverse|obergriff|overhand|pronated/)) { add(['brachialis'], w); add(['unterarm_e'], w * .5); add(['bizeps'], w * .4); }
-        else { add(['bizeps'], w); add(['brachialis'], w * .4); }
+        if (has(/hammer|neutral|seil|rope|cross.?body|zottman/)) { add(['brachioradialis'], w); add(['bizeps'], w * .6); }
+        else if (has(/reverse|obergriff|overhand|pronated/)) { add(['brachioradialis'], w); add(['unterarm_e'], w * .5); add(['bizeps'], w * .4); }
+        else add(['bizeps'], w);
         break;
       case 'Trizeps':
         if (has(/über.?kopf|overhead|french|skull|stirn|liegend|lying|katana|jm press|tate/)) { add(['trizeps_l'], w); add(['trizeps_s'], w * .6); }

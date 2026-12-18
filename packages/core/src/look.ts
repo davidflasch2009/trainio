@@ -1,21 +1,9 @@
 /** Card colour of each design per mode, for the contrast of a chosen accent colour. */
 export const designSurfaces: Record<string, { dark: string; light: string }> = {
-  gymlog: { dark: "#151b2a", light: "#ffffff" },
-  glass: { dark: "#25273b", light: "#f6f7fb" },
   pure: { dark: "#161618", light: "#f5f5f7" },
-  plakat: { dark: "#0b0b0b", light: "#ffffff" },
   fokus: { dark: "#0e0e0e", light: "#ffffff" },
   schlicht: { dark: "#000000", light: "#ffffff" },
-  sky: { dark: "#121a30", light: "#f2f8fe" },
 };
-
-/** Tag & Nacht's card colour per phase, for the contrast of a chosen accent. */
-export const skySurfaces = {
-  dawn: "#f6eff4",
-  day: "#f2f8fe",
-  dusk: "#2e1b31",
-  night: "#121a30",
-} as const;
 
 /** The preset accent colours. */
 export const accents = [
