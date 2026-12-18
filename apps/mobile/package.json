@@ -1,7 +1,7 @@
 {
   "name": "@trainio/mobile",
   "private": true,
-  "main": "expo-router/entry",
+  "main": "index.js",
   "scripts": {
     "dev": "expo start",
     "build": "expo export --platform android --output-dir dist"
@@ -9,6 +9,7 @@
   "dependencies": {
     "@trainio/core": "workspace:*",
     "@trainio/firebase": "workspace:*",
+    "core-js": "3.51.0",
     "expo": "58.1.2",
     "expo-auth-session": "~58.0.20",
     "expo-clipboard": "~58.0.4",
