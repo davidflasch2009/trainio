@@ -4,7 +4,7 @@ import { createServer, type Server } from "node:http";
 import { extname, join, normalize, resolve } from "node:path";
 import { chromium } from "playwright";
 
-// A device that ran legacy/ gets the web build at the same address: the web worker takes over and
+// A device that ran the former PWA (archive/legacy/) gets the web build at the same address: the web worker takes over and
 // works offline.
 const repo = resolve(import.meta.dirname, "../../..");
 const types: Record<string, string> = {
@@ -17,7 +17,7 @@ const types: Record<string, string> = {
   ".svg": "image/svg+xml",
 };
 
-let dir = join(repo, "legacy");
+let dir = join(repo, "archive/legacy");
 const server = createServer((req, res) => {
   const path = decodeURIComponent(new URL(req.url ?? "/", "http://x").pathname);
   const file = normalize(join(dir, path.endsWith("/") ? `${path}index.html` : path));

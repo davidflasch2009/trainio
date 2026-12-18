@@ -1,5 +1,7 @@
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
+import { tmpdir } from "node:os";
 import { extname, join, normalize, resolve } from "node:path";
 import pixelmatch from "pixelmatch";
 import { chromium, type Browser, type Page } from "playwright";
@@ -49,11 +51,11 @@ const views = [
 ] as const;
 
 /**
- * `fresh`: legacy re-creates the view on every change, React keeps its nodes, and Chromium may keep
- * the anti-aliasing they had mid-animation. Such steps repaint the active tab and the open sheet
- * from cloned nodes in both apps before the shot (no canvas survives a clone).
+ * `fresh`: after an in-place change React keeps its nodes, and Chromium may keep the anti-aliasing
+ * they had mid-animation, which differs from run to run. Such steps repaint the active tab and the
+ * open sheet from cloned nodes in both builds before the shot (no canvas survives a clone).
  */
-/** `settings`: a patch on the seed's settings, saved by legacy itself, for features it starts with off. */
+/** `settings`: a patch on the seed's settings, for features that start off. */
 type Step = {
   name: string;
   go: (page: Page) => Promise<void>;
@@ -429,10 +431,10 @@ const steps: Step[] = [
       await page.locator(`.modal-wrap.open ${then}`).first().waitFor();
     },
   })),
-  // No "look": its design row offers 3 designs, legacy all 7 (#214).
   ...(
     [
       "account",
+      "look",
       "training",
       "workout",
       "rest",
@@ -1045,26 +1047,16 @@ async function open(
   return { page, errors };
 }
 
-async function legacyData(
-  browser: Browser,
-  base: string,
-  theme: string,
-  design: string,
-  extra: Record<string, boolean> = {},
-) {
-  const { page } = await open(browser, base, views[0], {});
-  await page.addScriptTag({ path: join(root, "legacy/tests/lib/beispieldaten.js") });
-  await page.evaluate(
-    `(async () => {
-      await Beispieldaten.load();
-      Store.saveSettings({ theme: ${JSON.stringify(theme)}, design: ${JSON.stringify(design)}, displayName: "David", toast_sync: false, ...${JSON.stringify(extra)} });
-      Store.flushLocal();
-    })()`,
-  );
-  const data = await page.evaluate(() => Object.fromEntries(Object.entries(localStorage)));
-  await page.context().close();
-  return data;
-}
+/** 10 weeks of Push/Pull/Legs, body weight and a bulk phase, as the former PWA stored them: the
+ * web app takes them over on its first start. Made once by `archive/legacy/tests/lib/beispieldaten.js`
+ * at the frozen clock. */
+const seed = JSON.parse(readFileSync(resolve(import.meta.dirname, "seed.json"), "utf8"));
+
+const seedOf = (theme: string, design: string, extra: Record<string, boolean> = {}) => {
+  const data = structuredClone(seed);
+  Object.assign(data.colls.meta.settings, { theme, design, ...extra });
+  return { "gymlog.v1": JSON.stringify(data) };
+};
 
 const shot = async (page: Page) =>
   PNG.sync.read(await page.screenshot({ animations: "disabled", caret: "hide" }));
@@ -1121,44 +1113,60 @@ async function compare(
   const results = await Promise.allSettled(
     (
       [
-        [legacyUrl, "legacy"],
+        [baseUrl, "base"],
         [webUrl, "web"],
       ] as const
-    ).map(([base, app]) => capture(browser, base, view, step, data, `${label}-${app}`)),
+    ).map(([url, app]) => capture(browser, url, view, step, data, `${label}-${app}`)),
   );
-  const [legacy, web] = results.map((r) => (r.status === "fulfilled" ? r.value : null));
+  const [before, web] = results.map((r) => (r.status === "fulfilled" ? r.value : null));
   const stuck = results.flatMap((r) =>
     r.status === "rejected" ? [String(r.reason).split("\n")[0]] : [],
   );
-  if (!legacy || !web) {
+  if (!web) {
     console.log(`✗ ${label}: stuck – ${stuck.join(" | ")}`);
     return false;
   }
   for (const [name, result] of [
-    ["legacy", legacy],
+    ["base", before],
     ["web", web],
   ] as const)
-    if (result.errors.length)
+    if (result?.errors.length)
       console.log(`  ${label} ${name} errors: ${result.errors.join(" | ")}`);
-  const { width, height } = legacy.image;
+  // A step for something the base does not have yet only has to reach its view.
+  if (!before) {
+    if (keep) writeFileSync(join(out, `${label}-web.png`), PNG.sync.write(web.image));
+    console.log(`✓ ${label}: new`);
+    return true;
+  }
+  const { width, height } = before.image;
   const diff = new PNG({ width, height });
-  const pixels = pixelmatch(legacy.image.data, web.image.data, diff.data, width, height, {
+  const pixels = pixelmatch(before.image.data, web.image.data, diff.data, width, height, {
     threshold: 0,
   });
   if (pixels || keep) writeFileSync(join(out, `${label}-web.png`), PNG.sync.write(web.image));
   if (pixels) {
-    writeFileSync(join(out, `${label}-legacy.png`), PNG.sync.write(legacy.image));
+    writeFileSync(join(out, `${label}-base.png`), PNG.sync.write(before.image));
     writeFileSync(join(out, `${label}-diff.png`), PNG.sync.write(diff));
   }
   console.log(`${pixels ? "✗" : "✓"} ${label}${pixels ? `: ${pixels} px differ` : ""}`);
   return pixels === 0;
 }
 
+// The base build: BASE_REF (default origin/main) exported, installed and built outside the repo.
+const baseRef = process.env.BASE_REF ?? "origin/main";
+const baseDir = mkdtempSync(join(tmpdir(), "trainio-base-"));
+execFileSync("tar", ["-x", "-C", baseDir], {
+  input: execFileSync("git", ["archive", baseRef], { cwd: root, maxBuffer: 2 ** 30 }),
+});
+const build = (args: string[], cwd: string) =>
+  execFileSync("pnpm", args, { cwd, stdio: ["ignore", "ignore", "inherit"] });
+build(["install", "--frozen-lockfile", "--prefer-offline"], baseDir);
+build(["exec", "vp", "build"], join(baseDir, "apps/web"));
 const servers = await Promise.all([
-  serve(join(root, "legacy")),
+  serve(join(baseDir, "apps/web/dist")),
   serve(join(root, "apps/web/dist")),
 ]);
-const [legacyUrl = "", webUrl = ""] = servers.map(urlOf);
+const [baseUrl = "", webUrl = ""] = servers.map(urlOf);
 const browser = await chromium.launch({ args: ["--disable-partial-raster"] });
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
@@ -1175,22 +1183,11 @@ const looks = designs.flatMap((design) =>
     label: `${design}-${theme}`,
   })),
 );
-const seeds = new Map<string, Promise<Record<string, string>>>();
-const seed = (look: (typeof looks)[number], extra: Record<string, boolean> = {}) => {
-  const key = `${look.label}:${JSON.stringify(extra)}`;
-  let data = seeds.get(key);
-  if (!data) {
-    data = legacyData(browser, legacyUrl, look.theme, look.design, extra);
-    seeds.set(key, data);
-  }
-  return data;
-};
-await Promise.all(looks.map((look) => seed(look)));
 const jobs = looks.flatMap((look) =>
   views.flatMap((view) =>
     chosen.map(
-      (step) => async () =>
-        compare(browser, look.label, await seed(look, step.settings), view, step),
+      (step) => () =>
+        compare(browser, look.label, seedOf(look.theme, look.design, step.settings), view, step),
     ),
   ),
 );
@@ -1205,6 +1202,7 @@ const worker = async (): Promise<void> => {
 await Promise.all(Array.from({ length: Number(process.env.PARALLEL) || 8 }, worker));
 await browser.close();
 for (const server of servers) server.close();
+rmSync(baseDir, { recursive: true, force: true });
 const failed = results.filter((ok) => !ok).length;
 if (failed) {
   console.log(`${failed} views differ, see ${out}`);

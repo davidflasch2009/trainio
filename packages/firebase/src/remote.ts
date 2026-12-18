@@ -15,7 +15,7 @@ import {
 
 const millisOf = (v: unknown) => (v instanceof Timestamp ? v.toMillis() : null);
 
-/** The account at `users/{uid}/{collection}/{id}`, in the shape `legacy/js/store.js` writes. */
+/** The account at `users/{uid}/{collection}/{id}`, in the shape the former PWA wrote. */
 export function firestoreRemote(db: Firestore): Remote {
   const ref = (uid: string, c: Collection) => collection(db, "users", uid, c);
   return {

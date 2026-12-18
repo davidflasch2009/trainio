@@ -3,7 +3,6 @@ import { defineConfig } from "vite-plus";
 const ignorePatterns = [
   "**/dist/**",
   "**/.expo/**",
-  "legacy/**",
   "archive/**",
   "apps/web/public/css/**",
   "apps/mobile/android/**",
@@ -28,5 +27,5 @@ export default defineConfig({
     },
     options: { typeAware: true, typeCheck: true },
   },
-  test: { exclude: ["legacy/**", "archive/**", "**/node_modules/**"] },
+  test: { exclude: ["archive/**", "**/node_modules/**"] },
 });

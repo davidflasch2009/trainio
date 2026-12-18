@@ -5,28 +5,28 @@ If a rule here fights the task, say so and get sign-off before breaking it.
 
 ## Layout
 
-One pnpm workspace, 2 surfaces, shared logic, and the old app as the reference (#44). GitHub Pages serves `apps/web`.
+One pnpm workspace, 2 surfaces and shared logic. GitHub Pages serves `apps/web`.
 
 - `apps/web`: React + Vite + Tailwind. The browser app.
 - `apps/mobile`: Expo / React Native for iOS and Android. Its own UI; it does not reuse web components.
 - `packages/core`: pure logic both UIs import as `@trainio/core/<file>`. Anything that decides lives here, with its test.
-- `legacy/`: the build-less PWA that GitHub Pages served before `apps/web`, kept as the reference `parity` compares with. Only fixes go there; `legacy/AGENTS.md` says how. Its `README.md` is the feature spec for the port.
+- `archive/`: frozen, nothing changes there. `archive/legacy/` is the former build-less PWA the apps were ported from (#44), `archive/designs/` the dropped designs.
 
 There is no desktop app; the web app covers the desktop.
 
-Accounts and sync run on Firebase (Auth + Firestore, project `trainio-32d4b`), shared with `legacy/`: every doc lives at `users/{uid}/{collection}/{id}` in the shape `legacy/js/store.js` writes. Stored values (muscle and equipment names, categories, ids) are that wire format; never rename them, map them to labels in the UI.
+Accounts and sync run on Firebase (Auth + Firestore, project `trainio-32d4b`): every doc lives at `users/{uid}/{collection}/{id}` in the shape `@trainio/core/firestore` writes, which the former PWA wrote too, so existing accounts keep working. Stored values (muscle and equipment names, categories, ids) are that wire format; never rename them, map them to labels in the UI.
 
-Every UI follows `docs/styleguide.md`. Every UI string is a key in `@trainio/core/i18n`, in English and German. Everything a user records is a doc in `@trainio/core/store`: saved on the device first, never hard-deleted on the device (a tombstone without its content, for sync; Firestore gets a delete so `legacy/` stays readable), newest `updatedAt` wins; an edit always stamps later than the doc it replaces.
+Every UI follows `docs/styleguide.md`. Every UI string is a key in `@trainio/core/i18n`, in English and German. Everything a user records is a doc in `@trainio/core/store`: saved on the device first, never hard-deleted on the device (a tombstone without its content, for sync; Firestore gets a delete), newest `updatedAt` wins; an edit always stamps later than the doc it replaces.
 
 A feature is done when it works on web and mobile, or the issue says why one is left out.
-The web app must stay pixel-identical to `legacy/` (see `docs/styleguide.md`); `pnpm --filter @trainio/web parity` proves it at 390 px with touch and at 1280 px, and every UI change runs it. A PR does not wait for a native check: from time to time one session walks through `main` on the emulator and files what it finds as issues. Only one session uses the emulator at a time.
+The code is the spec of what the apps do. `pnpm --filter @trainio/web parity` compares every web page with `main` at 390 px with touch and at 1280 px (see `docs/styleguide.md`); every UI change runs it, and a PR shows each view it changes on purpose as before/after screenshots. A PR does not wait for a native check: from time to time one session walks through `main` on the emulator and files what it finds as issues. Only one session uses the emulator at a time.
 Add mobile dependencies with `pnpm exec expo install <pkg>` in `apps/mobile`, so they match the Expo SDK.
 
 ## Checks
 
 `nix develop` (or direnv) provides Node and pnpm.
 Vite+ (`vp`) runs everything: `vp check` formats, lints and type-checks, `vp test run` runs the tests, `vp run -r build` builds.
-CI runs these 3 on every PR. The pre-commit hook runs `vp staged`. A PR that touches `legacy/` also runs its browser tests.
+CI runs these 3 on every PR. The pre-commit hook runs `vp staged`.
 Start with `pnpm dev` (web) and `pnpm dev:mobile` (Expo Go).
 `nix develop .#android` adds the Android SDK and creates the emulator `trainio`: run `emulator -avd trainio`, then `pnpm dev:mobile` and press `a`. `CI=1` turns off Metro's file watching, so edits stop reaching the app.
 
