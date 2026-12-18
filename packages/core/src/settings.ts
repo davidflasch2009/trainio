@@ -33,12 +33,8 @@ export const schemeOf = (theme: Theme, systemDark: boolean, hour: number) =>
 
 export type Settings = ReturnType<typeof settingsOf>;
 
-export const designs = ["gymlog", "glass", "pure", "plakat", "fokus", "schlicht", "sky"] as const;
-/** Designs whose tab bar floats unless the user picks one. */
-const floating = new Set<string>(["glass", "sky"]);
-/** Liquid Glass's wallpapers and how much its glass blurs. */
-export const walls = ["aurora", "ocean", "sunset", "forest", "graphite", "accent"] as const;
-export const glassBlurs = { off: "0px", light: "12px", normal: "22px", strong: "36px" } as const;
+/** The designs on offer; any other stored design (`archive/designs` keeps the former ones) shows the first. */
+export const designs = ["pure", "fokus", "schlicht"] as const;
 
 export const settingsOf = (fields: JsonObject | undefined) => {
   const f = fields ?? {};
@@ -113,9 +109,7 @@ export const settingsOf = (fields: JsonObject | undefined) => {
     contrast: f.contrast === true,
     navStyle: oneOf(["auto", "classic", "floating"] as const, f.navStyle, "auto"),
     navLabels: f.navLabels !== false,
-    design: oneOf(designs, f.design, "gymlog"),
-    wall: oneOf(walls, f.wall, "aurora"),
-    glassBlur: oneOf(["off", "light", "normal", "strong"] as const, f.glassBlur, "normal"),
+    design: oneOf(designs, f.design, "pure"),
   };
 };
 
@@ -161,10 +155,8 @@ export const settingDefaults: JsonObject = {
   f_measures: false,
   f_photos: false,
   warmupBar: true,
-  design: "gymlog",
+  design: "pure",
   accent: "",
-  wall: "aurora",
-  glassBlur: "normal",
   radius: "auto",
   font: "auto",
   textSize: "m",
@@ -195,19 +187,17 @@ export const feature = (fields: JsonObject, key: string) => {
   return typeof v === "boolean" ? v : settingDefaults[key] !== false;
 };
 
-/** The attributes on <html> that select the look; Tag & Nacht adds the sky's phase. */
-export const lookAttributes = (s: Settings, phase: string | null = null) => ({
+/** The attributes on <html> that select the look. */
+export const lookAttributes = (s: Settings) => ({
   "data-design": s.design,
-  "data-phase": s.design === "sky" ? phase : null,
   "data-radius": s.radius === "auto" ? null : s.radius,
   "data-font": s.font === "auto" ? null : s.font,
   "data-text": s.textSize === "m" ? null : s.textSize,
   "data-density": s.density === "normal" ? null : s.density,
   "data-contrast": s.contrast ? "high" : null,
-  "data-nav": s.navStyle !== "auto" ? s.navStyle : floating.has(s.design) ? "floating" : "classic",
+  "data-nav": s.navStyle === "floating" ? "floating" : "classic",
   "data-navlabels": s.navLabels ? null : "off",
   "data-motion": s.motion === "full" ? null : s.motion,
-  "data-wall": s.design === "glass" ? s.wall : null,
 });
 
 /** The feature switches by group, as Mehr → Tabs & Funktionen lists them. */

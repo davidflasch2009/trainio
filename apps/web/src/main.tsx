@@ -2,10 +2,8 @@ import { app } from "@trainio/core/app";
 import { dayNumber, isoDate } from "@trainio/core/dates";
 import { formatter } from "@trainio/core/format";
 import { modelOf, type Model } from "@trainio/core/model";
-import { accentVars, designSurfaces, skySurfaces, validHex } from "@trainio/core/look";
-import { feature, glassBlurs, lookAttributes, schemeOf } from "@trainio/core/settings";
-import { phaseTheme, type SkyPhase } from "@trainio/core/sky";
-import { syncSky, useSkyPhase } from "./sky.tsx";
+import { accentVars, designSurfaces, validHex } from "@trainio/core/look";
+import { feature, lookAttributes, schemeOf } from "@trainio/core/settings";
 import {
   StrictMode,
   useEffect,
@@ -60,26 +58,19 @@ const subscribeLight = (listener: () => void) => {
 };
 
 const googleFonts = "https://fonts.googleapis.com/css2?display=swap&family=";
-const designFonts: Record<string, string> = {
-  gymlog: `${googleFonts}Saira+Semi+Condensed:wght@500;600;700`,
-  plakat: `${googleFonts}Archivo:wght@400;500;600;700`,
-  sky: `${googleFonts}Fraunces:opsz,wght,SOFT@9..144,400..700,100`,
-};
 const userFonts: Record<string, string> = {
   rounded: `${googleFonts}Nunito:wght@400;600;700;800;900`,
   condensed: `${googleFonts}Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600;700`,
 };
 
-function applyLook(model: Model, systemLight: boolean, hour: number, phase: SkyPhase) {
-  const sky = model.settings.design === "sky";
-  const scheme = sky ? phaseTheme[phase] : schemeOf(model.settings.theme, !systemLight, hour);
+function applyLook(model: Model, systemLight: boolean, hour: number) {
+  const scheme = schemeOf(model.settings.theme, !systemLight, hour);
   root.dataset.theme = scheme;
-  for (const [name, value] of Object.entries(lookAttributes(model.settings, phase)))
+  for (const [name, value] of Object.entries(lookAttributes(model.settings)))
     if (value === null) root.removeAttribute(name);
     else root.setAttribute(name, value);
-  const fonts = [designFonts[model.settings.design], userFonts[model.settings.font]];
-  for (const href of fonts) {
-    if (!href || document.querySelector(`link[href="${href}"]`)) continue;
+  const href = userFonts[model.settings.font];
+  if (href && !document.querySelector(`link[href="${href}"]`)) {
     const link = document.createElement("link");
     link.rel = "stylesheet";
     link.href = href;
@@ -87,19 +78,13 @@ function applyLook(model: Model, systemLight: boolean, hour: number, phase: SkyP
     document.head.append(link);
   }
   const accent = model.settingsFields.accent;
-  const surface = sky
-    ? skySurfaces[phase]
-    : (designSurfaces[model.settings.design] ?? designSurfaces.gymlog)?.[scheme];
+  const surface = designSurfaces[model.settings.design]?.[scheme];
   root.style.cssText =
-    (validHex(accent) && surface
+    validHex(accent) && surface
       ? Object.entries(accentVars(accent.toLowerCase(), scheme, surface))
           .map(([k, v]) => `${k}:${v};`)
           .join("")
-      : "") +
-    (model.settings.design === "glass"
-      ? `--glass-blur:${glassBlurs[model.settings.glassBlur]};`
-      : "");
-  syncSky(model.settings.design);
+      : "";
   const bg = getComputedStyle(root).getPropertyValue("--bg").trim();
   document
     .querySelector('meta[name="theme-color"]')
@@ -142,11 +127,7 @@ function App() {
   useWakeLock(Boolean(draft && !draft.editing && model.settings.wakeLock));
   useEffect(hiitTicker, []);
 
-  const phase = useSkyPhase();
-  useLayoutEffect(
-    () => applyLook(model, systemLight, hour, phase),
-    [model, systemLight, hour, phase],
-  );
+  useLayoutEffect(() => applyLook(model, systemLight, hour), [model, systemLight, hour]);
   useEffect(() => {
     document.body.classList.toggle("is-scrolled", scrolled);
   }, [scrolled]);
