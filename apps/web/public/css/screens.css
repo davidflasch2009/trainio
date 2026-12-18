@@ -277,11 +277,7 @@
 .ex-card.ex-open { border-color: var(--accent-dim); }
 .exs-last { display: flex; align-items: center; gap: 8px; padding: 0 8px 8px 14px; font-size: calc(12.5px * var(--fs)); color: var(--text-faint); font-variant-numeric: tabular-nums; }
 .exs-last .link-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 4px 6px; font-size: calc(13px * var(--fs)); white-space: nowrap; flex-shrink: 0; }
-.exs-last .link-btn svg, .fc-fill svg, .hint-chip.fill svg { width: 15px; height: 15px; }
-.exs .fill .set-head, .exs .fill .set-row { grid-template-columns: 30px minmax(0, 1fr) minmax(0, 1fr) 36px 48px; gap: 6px; }
-.exs .rpe.fill .set-head, .exs .rpe.fill .set-row { grid-template-columns: 28px minmax(0, 1fr) minmax(0, 1fr) 58px 34px 46px; gap: 5px; }
-.exs .uni.fill .set-head, .exs .uni.fill .set-row { grid-template-columns: 28px minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr) 34px 46px; gap: 5px; }
-.exs .uni.rpe.fill .set-head, .exs .uni.rpe.fill .set-row { grid-template-columns: 26px minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr) 50px 32px 44px; gap: 4px; }
+.exs-last .link-btn svg { width: 15px; height: 15px; }
 .exs .cd-sets .set-head, .exs .cd-sets .set-row { grid-template-columns: var(--cd-cols); gap: 6px; }
 .cd-bests { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 4px; }
 .cd-best { background: var(--surface-2); border-radius: calc(10px * var(--rs)); padding: 6px 8px; display: flex; flex-direction: column; min-width: 0; }
@@ -293,12 +289,6 @@
 .pin-card { width: 100%; text-align: left; color: inherit; font: inherit; background: color-mix(in srgb, var(--warning, #f5c542) 10%, var(--surface-2)); border-style: dashed; }
 .cd-sum { padding: 6px 14px 2px; font-size: calc(13px * var(--fs)); font-weight: var(--fw-b); color: var(--accent-text); font-variant-numeric: tabular-nums; }
 .focus .fc-cardio { margin: 8px 0 0; border: 0; box-shadow: none; background: transparent; }
-.set-fill { width: 100%; height: 40px; border: 0; border-radius: calc(10px * var(--rs)); background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent-text); display: flex; align-items: center; justify-content: center; padding: 0; }
-.set-fill svg { width: 18px; height: 18px; }
-.set-fill.pressed { transform: scale(.92); }
-.set-prev.can-fill { border: 0; background: none; padding: 0; min-height: 40px; color: var(--accent-text); font-weight: 600; text-align: left; text-decoration: underline dotted; text-underline-offset: 3px; }
-.fc-fill { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 2px 4px; font-size: calc(13px * var(--fs)); }
-.hint-chip.fill { display: inline-flex; align-items: center; gap: 4px; border: 0; color: var(--accent-text); font-weight: var(--fw-b); background: color-mix(in srgb, var(--accent) 14%, transparent); }
 .exs .set-head, .exs .set-row { grid-template-columns: 30px minmax(0, 1fr) minmax(0, 1fr) 48px; gap: 8px; padding: 0 12px; }
 .exs .rpe .set-head, .exs .rpe .set-row { grid-template-columns: 30px minmax(0, 1fr) minmax(0, 1fr) 64px 48px; }
 .exs .set-head span { text-align: center; }

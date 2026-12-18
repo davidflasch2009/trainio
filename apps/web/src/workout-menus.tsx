@@ -91,7 +91,7 @@ export async function exerciseMenu(model: Model, ei: number) {
     feature(model.settingsFields, "f_warmup") &&
       kind === "kg" && { key: "warm", label: t("wx.warmups"), icon: "flame" },
     !cardio && { key: "goal", label: t("wx.goal"), icon: "target" },
-    fillable(draft, ctx, ei).some(Boolean) && { key: "fill", label: t("wx.fill"), icon: "fillIn" },
+    fillable(draft, ctx, ei) && { key: "fill", label: t("wx.fill"), icon: "fillIn" },
     !cardio && {
       label: t("wx.setsRest"),
       icon: "layers",
