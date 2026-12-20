@@ -6,6 +6,7 @@ import {
   wipeOf,
   workoutsCsv,
 } from "@trainio/core/backup";
+import { collectionCount } from "@trainio/core/i18n";
 import { isoDate } from "@trainio/core/dates";
 import { seedDocs } from "@trainio/core/legacy";
 import { modelOf } from "@trainio/core/model";
@@ -79,7 +80,7 @@ async function restore() {
   if (!mode) return;
   const when = parsed.exportedAt ? new Date(parsed.exportedAt).toLocaleString(language) : "?";
   const counts = backupCounts(parsed)
-    .map(([c, n]) => `${n} ${c}`)
+    .map(([c, n]) => collectionCount(t, c, n))
     .join(", ");
   const ok = await confirmDialog({
     title: t("data.restoreSure"),

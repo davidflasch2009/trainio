@@ -348,7 +348,7 @@ function Overview({ model, f, today, range, full }: Ctx) {
             <b>{run.current}</b>
             <small>{t("pg.weeksInRow", { count: run.current })}</small>
           </div>
-          <div className="cc-sub">{t("pg.longest", { n: run.best })}</div>
+          <div className="cc-sub">{t("pg.longest", { count: run.best })}</div>
         </div>
         <div className="chart-card">
           <Head title={t("pg.workoutsTotal")} info={t("pg.workoutsInfo")} />
@@ -481,7 +481,7 @@ function Overview({ model, f, today, range, full }: Ctx) {
                   [t("category.Push"), t("category.Pull"), t("category.Legs"), t("pg.other")],
                   ppl,
                   [c.series[0] ?? "", c.series[1] ?? "", c.series[2] ?? "", c.faint],
-                  (v) => t("pg.nSets", { n: nf(v, 0) }),
+                  (v) => t("sets.count", { count: nf(v, 0) }),
                 )
               : null
           }
@@ -752,7 +752,7 @@ function MoreStats({ model, f, today, range, full }: Ctx) {
                     c.accent,
                   ),
                 ],
-                { tooltipFmt: (v) => t("pg.nWorkoutsTip", { n: v }) },
+                { tooltipFmt: (v) => t("pg.nWorkoutsTip", { count: v }) },
               )
             : null
         }
@@ -794,7 +794,7 @@ function MoreStats({ model, f, today, range, full }: Ctx) {
           barChart(
             months12.map((d) => t(months[d.getMonth()] ?? "month.0")),
             [barDS(t("pg.prs"), prMonth, c.accent)],
-            { tooltipFmt: (v) => t("pg.nPrs", { n: v }), running: 11 },
+            { tooltipFmt: (v) => t("pg.nPrs", { count: v }), running: 11 },
           )
         }
       />

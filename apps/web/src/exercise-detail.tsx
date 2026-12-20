@@ -303,7 +303,7 @@ function ExerciseDetail({ dialog, id }: { dialog: Dialog<string>; id: string }) 
                     <span className="tiny dim">
                       {kind === "kg"
                         ? `e1RM ${w(s.best)} · ${f.volume(s.volume)}`
-                        : t("detail.setsCount", { count: s.sets })}
+                        : t("sets.count", { count: s.sets })}
                     </span>
                   </div>
                   <StrengthSets s={s} kind={kind} unit={model.settings.unit} />

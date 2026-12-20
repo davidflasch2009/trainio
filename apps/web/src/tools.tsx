@@ -87,7 +87,7 @@ function OneRm({ dialog }: { dialog: Dialog<null> }) {
             <tr key={p}>
               <td>{`${p} %`}</td>
               <td className="r bold">{`${nf((one * p) / 100, 1)} ${settings.unit}`}</td>
-              <td className="r dim">{t("rm.repsAt", { n: repsAtPercent(p, formula) })}</td>
+              <td className="r dim">{t("rm.repsAt", { count: repsAtPercent(p, formula) })}</td>
             </tr>
           ))}
         </tbody>

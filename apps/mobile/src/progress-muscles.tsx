@@ -193,7 +193,7 @@ function RegionSheet({
                   {t(main(id) ? "mu.main" : "mu.helper")}
                 </Text>
               </View>
-              <Text style={{ color: c.textDim }}>{t("mu.nSets", { n: f.number(n, 1) })}</Text>
+              <Text style={{ color: c.textDim }}>{t("sets.count", { count: f.number(n, 1) })}</Text>
               <Icon name="chevR" size={18} color={c.textFaint} />
             </Pressable>
           ))
@@ -519,7 +519,7 @@ export function Muscles({ model, f, today, range, c }: ProgressProps & { model: 
             .filter((x) => x[1] > 0)
             .toSorted((a, b) => b[1] - a[1])
             .map(([m, n]) => ({ id: m, label: t(`muscle.${m}`), value: n }))}
-          format={(v) => t("mu.nExercises", { n: v })}
+          format={(v) => t("mu.nExercises", { count: v })}
         />
       </Card>
     </>

@@ -1,3 +1,4 @@
+import type { Collection } from "./docs.ts";
 import type { Category, Equipment, Muscle, Region } from "./exercises.ts";
 
 type Plural = { one?: string; other: string };
@@ -58,7 +59,6 @@ const en = {
     other: "{count} PRs – last on {date} ({set})",
   },
   "detail.sessions": "Sessions",
-  "detail.setsCount": "{count} sets",
   "detail.showAll": "Show all {count} sessions",
   "detail.sinceFix": "since form fix",
   "detail.timesReps": "× {reps} reps",
@@ -529,7 +529,10 @@ const en = {
   "sheet.empty": "Empty workout",
   "sheet.repeat": "Repeat last workout",
   "sheet.which": "Which workout?",
-  "sheet.templateSub": "{count} exercises · approx. {minutes} min",
+  "sheet.templateSub": {
+    one: "{count} exercise · approx. {minutes} min",
+    other: "{count} exercises · approx. {minutes} min",
+  },
   "sheet.pickTitle": "Choose exercises for the workout",
   "wo.filled": {
     one: "{count} set taken from last time",
@@ -776,7 +779,6 @@ const en = {
   "hist.emptyMonth": "No workouts this month.",
   "hist.more": "Show {month}",
   "hist.time": "{time}",
-  "hist.sets": "{count} sets",
   "wd.notFound": "Workout not found",
   "wd.whenAria": "Edit date, time and duration",
   "wd.durationAria": "Edit duration",
@@ -840,7 +842,7 @@ const en = {
   "fc.oneMore": "One more set",
   "fc.next": "Next exercise",
   "fc.total": "{time} total",
-  "fc.reps": "{count} reps",
+  "fc.reps": { one: "{count} rep", other: "{count} reps" },
   "fc.top": "Top {set}",
   "share.title": "Share workout",
   "share.loading": "Creating image",
@@ -884,7 +886,7 @@ const en = {
   "pg.streakInfo":
     "Consecutive calendar weeks with at least one workout. The current week counts as soon as you have trained.",
   "pg.weeksInRow": { one: "week in a row", other: "weeks in a row" },
-  "pg.longest": "Longest streak: {n} weeks",
+  "pg.longest": { one: "Longest streak: {count} week", other: "Longest streak: {count} weeks" },
   "pg.workoutsTotal": "Workouts in total",
   "pg.workoutsInfo": "All saved workouts. Bars = workouts per week over the last 12 weeks.",
   "pg.perWeek": "Ø {n} / week",
@@ -918,7 +920,6 @@ const en = {
   "pg.pplInfo":
     "How your work sets split by category over the last 4 weeks. “Other” = core, cardio, full body.",
   "pg.other": "Other",
-  "pg.nSets": "{n} sets",
   "pg.nextPr": "Next PR attempt",
   "pg.nextPrInfo":
     "The exercise closest to a new record. The suggestion aims at about 1.5 % more e1RM.",
@@ -947,7 +948,7 @@ const en = {
   "pg.duration": "Workout duration",
   "pg.durationInfo": "How long the workouts in the period took (minutes).",
   "pg.minAvg": "min Ø",
-  "pg.nWorkoutsTip": "{n} workouts",
+  "pg.nWorkoutsTip": { one: "{count} workout", other: "{count} workouts" },
   "pg.setsPerWorkout": "Sets per workout",
   "pg.setsPerWorkoutInfo":
     "Work sets done per strength workout. In mixed sessions the strength sets count.",
@@ -955,7 +956,7 @@ const en = {
   "pg.prsPerMonth": "PRs per month",
   "pg.prsPerMonthInfo": "New e1RM records per month over the last 12 months.",
   "pg.prsIn12": "PRs in 12 months",
-  "pg.nPrs": "{n} PRs",
+  "pg.nPrs": { one: "{count} PR", other: "{count} PRs" },
   "pg.recordWorkout": "Record workout",
   "pg.recordWorkoutInfo": "Your session with the highest tonnage of all time.",
   "pg.open": "Open",
@@ -1071,7 +1072,7 @@ const en = {
   "st.gainInfo":
     "How much stronger you got in the period, as the average {what}. Whole weeks count, not single days.",
   "st.gainOf": { one: "Ø of {count} exercise", other: "Ø of {count} exercises" },
-  "st.gainPoint": "{pct} % ({n} exercises)",
+  "st.gainPoint": { one: "{pct} % ({count} exercise)", other: "{pct} % ({count} exercises)" },
   "st.risers": "Top risers",
   "st.risersInfo":
     "The exercises with the biggest strength gain in the period. Whole weeks count, not single days.",
@@ -1220,7 +1221,7 @@ const en = {
   "mu.heatmap": "Body heatmap · this week",
   "mu.heatmapInfo":
     "Weighted work sets since the start of the week, independent of the period above. Tap to see the exercises.",
-  "mu.perWeekValue": "{n} sets/week",
+  "mu.perWeekValue": { one: "{count} set/week", other: "{count} sets/week" },
   "mu.mapFront": "Muscle heatmap front",
   "mu.mapBack": "Muscle heatmap back",
   "mu.front": "Front",
@@ -1232,7 +1233,6 @@ const en = {
   "mu.exercisesThisWeek": "Exercises this week",
   "mu.main": "Main muscle",
   "mu.helper": "Helper muscle",
-  "mu.nSets": "{n} sets",
   "mu.noneInRange": "None in the period.",
   "mu.forThisMuscle": "Exercises for this muscle",
   "mu.band.low": "little",
@@ -1271,7 +1271,7 @@ const en = {
   "mu.varietyInfo": "How many different exercises you did per muscle group.",
   "mu.varietySmall": "different exercises in total",
   "mu.exercises": "Exercises",
-  "mu.nExercises": "{n} exercises",
+  "mu.nExercises": { one: "{count} exercise", other: "{count} exercises" },
   "vo2.0": "very low",
   "vo2.1": "low",
   "vo2.2": "rather low",
@@ -1793,7 +1793,7 @@ const en = {
   "rm.weight": "Weight ({unit})",
   "rm.reps": "Reps",
   "rm.estimated": "Estimated 1RM",
-  "rm.repsAt": "≈ {n} reps",
+  "rm.repsAt": { one: "≈ {count} rep", other: "≈ {count} reps" },
   "rm.formula.epley": "Formula: Epley. Change it under More → Training.",
   "rm.formula.brzycki": "Formula: Brzycki. Change it under More → Training.",
   "rm.formula.avg": "Mean of Epley and Brzycki. Change it under More → Training.",
@@ -1962,7 +1962,6 @@ const en = {
   "pdf.workout": "Workout",
   "pdf.tonnage": "Tonnage",
   "pdf.sets": "Sets",
-  "pdf.setsN": "{n} sets",
   "pdf.prs": "PRs",
   "pdf.time": "Training time",
   "pdf.cardio": "Cardio",
@@ -2095,8 +2094,14 @@ const en = {
   "arrow.valid": "JSON valid",
   "arrow.period": "Period: {from} – {to}",
   "arrow.found": { one: "{count} workout found", other: "{count} workouts found" },
-  "arrow.foundSome": "{count} workouts found ({ok} will be imported)",
-  "arrow.replaced": "{count} workouts from the old import are replaced",
+  "arrow.foundSome": {
+    one: "{count} workout found ({ok} will be imported)",
+    other: "{count} workouts found ({ok} will be imported)",
+  },
+  "arrow.replaced": {
+    one: "{count} workout from the old import is replaced",
+    other: "{count} workouts from the old import are replaced",
+  },
   "arrow.unique": "{count} distinct exercises ({fresh} of them new – they are created)",
   "arrow.body": { one: "{count} body entry", other: "{count} body entries" },
   "arrow.broken": {
@@ -2140,7 +2145,10 @@ const en = {
   "data.exercise": "Exercise",
   "data.noWorkouts": "No workouts to export yet",
   "data.csvDone": { one: "{count} set exported", other: "{count} sets exported" },
-  "data.backupDone": "Backup created ({count} workouts)",
+  "data.backupDone": {
+    one: "Backup created ({count} workout)",
+    other: "Backup created ({count} workouts)",
+  },
   "data.notJson": "The file is not valid JSON",
   "data.notBackup": "That is not a Trainio backup",
   "data.restoreTitle": "Restore backup",
@@ -2150,6 +2158,16 @@ const en = {
   "data.replaceSub": "Current data is deleted first",
   "data.restoreSure": "Really restore?",
   "data.restoreText": "Backup from {when}: {counts}.",
+  "backup.exercises": { one: "{count} exercise", other: "{count} exercises" },
+  "backup.templates": { one: "{count} saved workout", other: "{count} saved workouts" },
+  "backup.plans": { one: "{count} training plan", other: "{count} training plans" },
+  "backup.workouts": { one: "{count} workout", other: "{count} workouts" },
+  "backup.progress": { one: "{count} body entry", other: "{count} body entries" },
+  "backup.prs": { one: "{count} PR", other: "{count} PRs" },
+  "backup.meta": "settings",
+  "backup.imports": { one: "{count} import", other: "{count} imports" },
+  "backup.photos": { one: "{count} photo", other: "{count} photos" },
+  "backup.heart": { one: "{count} heart value", other: "{count} heart values" },
   "data.restoreOk": "Restore",
   "data.restoring": "Restoring …",
   "data.restored": "Backup restored",
@@ -2309,7 +2327,6 @@ const de: Record<Key, Message> = {
     other: "{count} PRs – zuletzt am {date} ({set})",
   },
   "detail.sessions": "Sessions",
-  "detail.setsCount": "{count} Sätze",
   "detail.showAll": "Alle {count} Sessions anzeigen",
   "detail.sinceFix": "seit Form-Fix",
   "detail.timesReps": "× {reps} Wdh.",
@@ -2786,7 +2803,10 @@ const de: Record<Key, Message> = {
   "sheet.empty": "Leeres Workout",
   "sheet.repeat": "Letztes Workout wiederholen",
   "sheet.which": "Welches Workout?",
-  "sheet.templateSub": "{count} Übungen · ca. {minutes} min",
+  "sheet.templateSub": {
+    one: "{count} Übung · ca. {minutes} min",
+    other: "{count} Übungen · ca. {minutes} min",
+  },
   "sheet.pickTitle": "Übungen fürs Workout wählen",
   "wo.filled": {
     one: "{count} Satz vom letzten Mal übernommen",
@@ -3034,7 +3054,6 @@ const de: Record<Key, Message> = {
   "hist.emptyMonth": "Keine Workouts in diesem Monat.",
   "hist.more": "{month} aufklappen",
   "hist.time": "{time} Uhr",
-  "hist.sets": "{count} Sätze",
   "wd.notFound": "Workout nicht gefunden",
   "wd.whenAria": "Datum, Uhrzeit und Dauer bearbeiten",
   "wd.durationAria": "Dauer bearbeiten",
@@ -3142,7 +3161,7 @@ const de: Record<Key, Message> = {
   "pg.streakInfo":
     "Aufeinanderfolgende Kalenderwochen mit mindestens einem Workout. Die aktuelle Woche zählt, sobald du trainiert hast.",
   "pg.weeksInRow": { one: "Woche in Folge", other: "Wochen in Folge" },
-  "pg.longest": "Längster Streak: {n} Wochen",
+  "pg.longest": { one: "Längster Streak: {count} Woche", other: "Längster Streak: {count} Wochen" },
   "pg.workoutsTotal": "Workouts gesamt",
   "pg.workoutsInfo":
     "Alle gespeicherten Workouts. Balken = Workouts pro Woche der letzten 12 Wochen.",
@@ -3177,7 +3196,6 @@ const de: Record<Key, Message> = {
   "pg.pplInfo":
     'Verteilung deiner Arbeitssätze nach Kategorie in den letzten 4 Wochen. „Andere" = Core, Cardio, Full Body.',
   "pg.other": "Andere",
-  "pg.nSets": "{n} Sätze",
   "pg.nextPr": "Nächster PR-Angriff",
   "pg.nextPrInfo":
     "Die Übung, bei der ein neuer Rekord am nächsten liegt. Der Vorschlag zielt auf etwa 1,5 % mehr e1RM.",
@@ -3208,7 +3226,7 @@ const de: Record<Key, Message> = {
   "pg.duration": "Workout-Dauer",
   "pg.durationInfo": "Verteilung der Workout-Dauer im Zeitraum (Minuten).",
   "pg.minAvg": "min Ø",
-  "pg.nWorkoutsTip": "{n} Workouts",
+  "pg.nWorkoutsTip": { one: "{count} Workout", other: "{count} Workouts" },
   "pg.setsPerWorkout": "Sätze pro Workout",
   "pg.setsPerWorkoutInfo":
     "Erledigte Arbeitssätze je Krafttraining. Bei gemischten Einheiten zählen die Kraftsätze.",
@@ -3216,7 +3234,7 @@ const de: Record<Key, Message> = {
   "pg.prsPerMonth": "PRs pro Monat",
   "pg.prsPerMonthInfo": "Neue e1RM-Rekorde pro Monat in den letzten 12 Monaten.",
   "pg.prsIn12": "PRs in 12 Monaten",
-  "pg.nPrs": "{n} PRs",
+  "pg.nPrs": { one: "{count} PR", other: "{count} PRs" },
   "pg.recordWorkout": "Rekord-Workout",
   "pg.recordWorkoutInfo": "Deine Session mit der höchsten Tonnage aller Zeiten.",
   "pg.open": "Öffnen",
@@ -3332,7 +3350,7 @@ const de: Record<Key, Message> = {
   "st.gainInfo":
     "Wie viel stärker du im Zeitraum geworden bist, als Ø {what}. Es zählen ganze Wochen, nicht einzelne Tage.",
   "st.gainOf": { one: "Ø aus {count} Übung", other: "Ø aus {count} Übungen" },
-  "st.gainPoint": "{pct} % ({n} Übungen)",
+  "st.gainPoint": { one: "{pct} % ({count} Übung)", other: "{pct} % ({count} Übungen)" },
   "st.risers": "Top-Aufsteiger",
   "st.risersInfo":
     "Die Übungen mit dem größten Kraftzuwachs im Zeitraum. Es zählen ganze Wochen, nicht einzelne Tage.",
@@ -3483,7 +3501,7 @@ const de: Record<Key, Message> = {
   "mu.heatmap": "Body-Heatmap · Diese Woche",
   "mu.heatmapInfo":
     "Gewichtete Arbeitssätze seit Wochenbeginn, unabhängig vom Zeitraum oben. Antippen zeigt die Übungen.",
-  "mu.perWeekValue": "{n} Sätze/Woche",
+  "mu.perWeekValue": { one: "{count} Satz/Woche", other: "{count} Sätze/Woche" },
   "mu.mapFront": "Muskel-Heatmap vorne",
   "mu.mapBack": "Muskel-Heatmap hinten",
   "mu.front": "Vorne",
@@ -3495,7 +3513,6 @@ const de: Record<Key, Message> = {
   "mu.exercisesThisWeek": "Übungen diese Woche",
   "mu.main": "Hauptmuskel",
   "mu.helper": "Hilfsmuskel",
-  "mu.nSets": "{n} Sätze",
   "mu.noneInRange": "Keine im Zeitraum.",
   "mu.forThisMuscle": "Übungen für diesen Muskel",
   "mu.band.low": "wenig",
@@ -3533,7 +3550,7 @@ const de: Record<Key, Message> = {
   "mu.varietyInfo": "Wie viele verschiedene Übungen du je Muskelgruppe gemacht hast.",
   "mu.varietySmall": "verschiedene Übungen gesamt",
   "mu.exercises": "Übungen",
-  "mu.nExercises": "{n} Übungen",
+  "mu.nExercises": { one: "{count} Übung", other: "{count} Übungen" },
   "vo2.0": "sehr niedrig",
   "vo2.1": "niedrig",
   "vo2.2": "eher niedrig",
@@ -4057,7 +4074,7 @@ const de: Record<Key, Message> = {
   "rm.weight": "Gewicht ({unit})",
   "rm.reps": "Wiederholungen",
   "rm.estimated": "Geschätztes 1RM",
-  "rm.repsAt": "≈ {n} Wdh.",
+  "rm.repsAt": "≈ {count} Wdh.",
   "rm.formula.epley": "Formel: Epley. Umstellen unter Mehr → Training.",
   "rm.formula.brzycki": "Formel: Brzycki. Umstellen unter Mehr → Training.",
   "rm.formula.avg": "Mittelwert aus Epley und Brzycki. Umstellen unter Mehr → Training.",
@@ -4226,7 +4243,6 @@ const de: Record<Key, Message> = {
   "pdf.workout": "Workout",
   "pdf.tonnage": "Tonnage",
   "pdf.sets": "Sätze",
-  "pdf.setsN": "{n} Sätze",
   "pdf.prs": "PRs",
   "pdf.time": "Trainingszeit",
   "pdf.cardio": "Cardio",
@@ -4362,8 +4378,14 @@ const de: Record<Key, Message> = {
   "arrow.valid": "JSON gültig",
   "arrow.period": "Zeitraum: {from} – {to}",
   "arrow.found": { one: "{count} Workouts gefunden", other: "{count} Workouts gefunden" },
-  "arrow.foundSome": "{count} Workouts gefunden ({ok} werden importiert)",
-  "arrow.replaced": "{count} Workouts aus dem alten Import werden ersetzt",
+  "arrow.foundSome": {
+    one: "{count} Workout gefunden ({ok} werden importiert)",
+    other: "{count} Workouts gefunden ({ok} werden importiert)",
+  },
+  "arrow.replaced": {
+    one: "{count} Workout aus dem alten Import wird ersetzt",
+    other: "{count} Workouts aus dem alten Import werden ersetzt",
+  },
   "arrow.unique": "{count} einzigartige Übungen ({fresh} davon neu – werden angelegt)",
   "arrow.body": { one: "{count} Körper-Einträge", other: "{count} Körper-Einträge" },
   "arrow.broken": {
@@ -4407,7 +4429,10 @@ const de: Record<Key, Message> = {
   "data.exercise": "Übung",
   "data.noWorkouts": "Noch keine Workouts zum Exportieren",
   "data.csvDone": { one: "{count} Satz exportiert", other: "{count} Sätze exportiert" },
-  "data.backupDone": "Backup erstellt ({count} Workouts)",
+  "data.backupDone": {
+    one: "Backup erstellt ({count} Workout)",
+    other: "Backup erstellt ({count} Workouts)",
+  },
   "data.notJson": "Datei ist kein gültiges JSON",
   "data.notBackup": "Das ist kein Trainio-Backup",
   "data.restoreTitle": "Backup wiederherstellen",
@@ -4417,6 +4442,19 @@ const de: Record<Key, Message> = {
   "data.replaceSub": "Aktuelle Daten werden vorher gelöscht",
   "data.restoreSure": "Wirklich wiederherstellen?",
   "data.restoreText": "Backup vom {when}: {counts}.",
+  "backup.exercises": { one: "{count} Übung", other: "{count} Übungen" },
+  "backup.templates": {
+    one: "{count} gespeichertes Workout",
+    other: "{count} gespeicherte Workouts",
+  },
+  "backup.plans": { one: "{count} Trainingsplan", other: "{count} Trainingspläne" },
+  "backup.workouts": { one: "{count} Workout", other: "{count} Workouts" },
+  "backup.progress": { one: "{count} Körpereintrag", other: "{count} Körpereinträge" },
+  "backup.prs": { one: "{count} PR", other: "{count} PRs" },
+  "backup.meta": "Einstellungen",
+  "backup.imports": { one: "{count} Import", other: "{count} Importe" },
+  "backup.photos": { one: "{count} Foto", other: "{count} Fotos" },
+  "backup.heart": { one: "{count} Herzwert", other: "{count} Herzwerte" },
   "data.restoreOk": "Wiederherstellen",
   "data.restoring": "Stelle wieder her …",
   "data.restored": "Backup wiederhergestellt",
@@ -4535,7 +4573,9 @@ export function translator(language: Language) {
   return (key: Key, vars: Record<string, number | string> = {}) => {
     const message: Message = messages[language][key];
     const text =
-      typeof message === "string" ? message : (vars.count === 1 && message.one) || message.other;
+      typeof message === "string"
+        ? message
+        : (String(vars.count) === "1" && message.one) || message.other;
     return text.replace(/\{(\w+)\}/g, (_, name: string) => {
       const value = vars[name];
       return typeof value === "number" ? number.format(value) : (value ?? `{${name}}`);
@@ -4549,3 +4589,5 @@ export const categoryLabel = (t: Translate, category: Category) => t(`category.$
 export const equipmentLabel = (t: Translate, equipment: Equipment) => t(`equipment.${equipment}`);
 export const muscleLabel = (t: Translate, muscle: Muscle) => t(`muscle.${muscle}`);
 export const regionLabel = (t: Translate, region: Region) => t(`region.${region}`);
+export const collectionCount = (t: Translate, collection: Collection, count: number) =>
+  t(`backup.${collection}`, { count });

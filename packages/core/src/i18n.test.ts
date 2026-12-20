@@ -2,6 +2,7 @@ import { expect, onTestFinished, test, vi } from "vite-plus/test";
 import { categories, equipments, muscles, regions } from "./exercises.ts";
 import {
   categoryLabel,
+  collectionCount,
   equipmentLabel,
   muscleLabel,
   pickLanguage,
@@ -31,4 +32,12 @@ test("every stored value has a label in both languages", () => {
     for (const [r] of regions) expect(regionLabel(t, r)).toBeTruthy();
   }
   expect(muscleLabel(translator("en"), "Gesäß")).toBe("Glutes");
+});
+
+test("a count of 1 takes the singular, also when it comes formatted", () => {
+  const t = translator("en");
+  expect(t("pg.longest", { count: 1 })).toBe("Longest streak: 1 week");
+  expect(t("sets.count", { count: "1" })).toBe("1 set");
+  expect(t("sets.count", { count: "1.5" })).toBe("1.5 sets");
+  expect(collectionCount(translator("de"), "workouts", 1)).toBe("1 Workout");
 });

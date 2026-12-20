@@ -157,7 +157,7 @@ function workoutLog(
     d.setTextColor(90);
     const main = row?.cardioOnly
       ? t("pdf.cardio")
-      : `${f.volume(row?.volume ?? 0)} · ${t("pdf.setsN", { n: row?.sets ?? 0 })}`;
+      : `${f.volume(row?.volume ?? 0)} · ${t("sets.count", { count: row?.sets ?? 0 })}`;
     const cardio =
       row?.cardioSec && !row.cardioOnly ? ` · ${t("pdf.cardio")} ${f.duration(row.cardioSec)}` : "";
     text(st, `${f.duration(w.durationSec)} · ${main}${cardio}`, 192, st.y + 1, { align: "right" });

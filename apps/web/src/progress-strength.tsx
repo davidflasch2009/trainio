@@ -233,7 +233,7 @@ export function Strength({ model, ui, f, today, range, full }: Props) {
                         points.map((p) => ({
                           x: p.x,
                           y: p.y,
-                          label: t("st.gainPoint", { pct: signed(p.y, 1), n: p.n }),
+                          label: t("st.gainPoint", { pct: signed(p.y, 1), count: p.n }),
                         })),
                         c.accent,
                       ),

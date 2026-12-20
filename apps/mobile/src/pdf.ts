@@ -72,7 +72,7 @@ export function logHtml(model: Model, f: Format, from: number, name: string) {
       });
       const main = row?.cardioOnly
         ? t("pdf.cardio")
-        : `${f.volume(row?.volume ?? 0)} · ${t("pdf.setsN", { n: row?.sets ?? 0 })}`;
+        : `${f.volume(row?.volume ?? 0)} · ${t("sets.count", { count: row?.sets ?? 0 })}`;
       const cardio =
         row?.cardioSec && !row.cardioOnly
           ? ` · ${t("pdf.cardio")} ${f.duration(row.cardioSec)}`

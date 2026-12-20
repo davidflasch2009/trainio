@@ -269,7 +269,7 @@ export function Volume({ model, ui, f, today, range, full }: Props) {
                       stacked: true,
                       legend: true,
                       running,
-                      tooltipFmt: (v) => t("pg.nSets", { n: nf(v, 0) }),
+                      tooltipFmt: (v) => t("sets.count", { count: nf(v, 0) }),
                     },
                   )
                 : null
