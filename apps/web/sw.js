@@ -2,7 +2,7 @@
    (named after their content) in front of this file, so a new build is a new worker. It replaces the worker
    `legacy/` registered at the same path: same scope, same `SKIP_WAITING` message, its caches deleted. */
 
-const CDN_HOSTS = ["fonts.googleapis.com", "fonts.gstatic.com"];
+const CDN_HOSTS = new Set(["fonts.googleapis.com", "fonts.gstatic.com"]);
 const BYPASS =
   /(firestore\.googleapis\.com|googleapis\.com|identitytoolkit|securetoken|firebaseinstallations|accounts\.google\.com|apis\.google\.com|\/__\/auth\/)/;
 const bypass = (url) => BYPASS.test(url.href) && url.hostname !== "fonts.googleapis.com";
@@ -45,7 +45,7 @@ self.addEventListener("fetch", (event) => {
       );
     return;
   }
-  if (url.origin !== self.location.origin && !CDN_HOSTS.includes(url.hostname)) return;
+  if (url.origin !== self.location.origin && !CDN_HOSTS.has(url.hostname)) return;
   event.respondWith(
     (async () => {
       const cached = await caches.match(req, { ignoreVary: true });

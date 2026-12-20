@@ -1,6 +1,10 @@
 import { toast } from "./toast.tsx";
 import { t } from "./ui.tsx";
 
+const quiet = () =>
+  !document.querySelector(".modal-wrap.open") &&
+  !document.activeElement?.matches("input, textarea, select, [contenteditable]");
+
 /** Registers `sw.js` and applies a new version the way `legacy/` does: right away while the app was just opened
  *  and nothing was tapped, or while it is hidden and nothing is open; otherwise a toast offers it. */
 export function registerWorker() {
@@ -36,9 +40,6 @@ export function registerWorker() {
     wantReload = true;
     next.postMessage({ type: "SKIP_WAITING" });
   };
-  const quiet = () =>
-    !document.querySelector(".modal-wrap.open") &&
-    !document.activeElement?.matches("input, textarea, select, [contenteditable]");
   let offered: ServiceWorker | null = null;
   const handle = (next: ServiceWorker) => {
     if (!sw.controller) return;

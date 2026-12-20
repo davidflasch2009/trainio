@@ -17,13 +17,14 @@ export default defineConfig({
   lint: {
     ignorePatterns,
     plugins: ["eslint", "oxc", "react", "unicorn", "typescript"],
-    categories: { correctness: "error", suspicious: "warn", perf: "warn" },
+    categories: { correctness: "error", suspicious: "error", perf: "error" },
     rules: {
       "typescript/no-explicit-any": "error",
       "react/react-in-jsx-scope": "off",
       "react/style-prop-object": "off",
       "unicorn/no-array-sort": "off",
       "unicorn/no-array-reverse": "off",
+      "unicorn/require-post-message-target-origin": "off",
     },
     options: { typeAware: true, typeCheck: true },
   },
