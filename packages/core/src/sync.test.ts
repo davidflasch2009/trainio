@@ -53,17 +53,30 @@ test("signing out drops the personal settings and keeps the rest", () => {
   );
 });
 
-test("a snapshot never overwrites a local change still waiting to go out, nor rewrites what it has", () => {
+test("the newer updatedAt wins between a snapshot and the device's copy", () => {
   const pending = { id: "workouts/w", updatedAt: 9, data: { a: 1 } };
   expect(incoming(pending, "workouts/w", { a: 2 })).toBeNull();
-  expect(incoming({ ...pending, seq: 1 }, "workouts/w", { a: 2, updatedAt: 3 })).toEqual({
+  expect(incoming(pending, "workouts/w", { a: 2, updatedAt: 8 })).toBeNull();
+  expect(incoming(pending, "workouts/w", null)).toBeNull();
+  expect(incoming(pending, "workouts/w", { a: 2, updatedAt: 12 })).toEqual({
     id: "workouts/w",
-    updatedAt: 9,
+    updatedAt: 12,
     seq: 1,
-    data: { a: 2, updatedAt: 3 },
+    data: { a: 2, updatedAt: 12 },
   });
   const synced = { id: "workouts/w", updatedAt: 9, seq: 1, data: { a: 1, b: [{ c: 2 }] } };
   expect(incoming(synced, "workouts/w", { b: [{ c: 2 }], a: 1 })).toBeNull();
+  expect(incoming(synced, "workouts/w", { a: 2, updatedAt: 3 })).toEqual({
+    id: "workouts/w",
+    updatedAt: 9,
+    data: synced.data,
+  });
+  expect(incoming(synced, "workouts/w", { a: 2 })).toEqual({
+    id: "workouts/w",
+    updatedAt: 9,
+    seq: 1,
+    data: { a: 2 },
+  });
   expect(incoming(synced, "workouts/w", null)).toEqual({
     id: "workouts/w",
     updatedAt: 9,

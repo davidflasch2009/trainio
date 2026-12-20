@@ -60,7 +60,15 @@ export type SyncHooks = {
 const stamp = (d: Stored<Fields>) => `${d.id}@${d.updatedAt}`;
 const writeOf = (d: Stored<Fields>): RemoteWrite[] => {
   const key = splitKey(d.id);
-  return key ? [{ collection: key.collection, id: key.id, fields: d.deleted ? null : d.data }] : [];
+  return key
+    ? [
+        {
+          collection: key.collection,
+          id: key.id,
+          fields: d.deleted ? null : Object.assign({}, d.data, { updatedAt: d.updatedAt }),
+        },
+      ]
+    : [];
 };
 
 /** The sync of the device's store with one account: local writes go out, snapshots come in, and

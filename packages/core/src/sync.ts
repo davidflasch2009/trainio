@@ -101,26 +101,30 @@ const same = (a: Json | undefined, b: Json | undefined): boolean => {
   return keys.length === Object.keys(b).length && keys.every((k) => same(a[k], b[k]));
 };
 
-/** A doc from a snapshot, as the store keeps it: synced, and never over a local change still
- *  waiting to go out; null when nothing changes. `fields` null means the account no longer has it. */
+/** A doc from a snapshot, as the store keeps it; null when nothing changes. The newer `updatedAt`
+ *  wins: an older doc from the account leaves a local change waiting to go out, and sends a synced
+ *  one out again. A doc without a time (a delete, or one legacy wrote) always wins over a synced
+ *  doc and never over a waiting one. `fields` null means the account no longer has it. */
 export function incoming(
   existing: Stored<Fields> | undefined,
   key: string,
   fields: Fields | null,
 ): Stored<Fields> | null {
-  if (existing && existing.seq === undefined) return null;
+  const at =
+    typeof fields?.updatedAt === "number" && Number.isSafeInteger(fields.updatedAt)
+      ? fields.updatedAt
+      : null;
+  const newer = at !== null && existing !== undefined && at > existing.updatedAt;
+  if (existing && existing.seq === undefined && !(fields && newer)) return null;
   if (
     fields
       ? existing && !existing.deleted && same(existing.data, fields)
       : !existing || existing.deleted
   )
     return null;
-  const updatedAt = Math.max(
-    existing?.updatedAt ?? 0,
-    typeof fields?.updatedAt === "number" && Number.isSafeInteger(fields.updatedAt)
-      ? fields.updatedAt
-      : 0,
-  );
+  if (fields && existing && !existing.deleted && at !== null && at < existing.updatedAt)
+    return { id: key, updatedAt: existing.updatedAt, data: existing.data };
+  const updatedAt = Math.max(existing?.updatedAt ?? 0, at ?? 0);
   return fields
     ? { id: key, updatedAt, seq: 1, data: fields }
     : { id: key, updatedAt, seq: 1, deleted: true };
