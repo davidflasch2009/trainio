@@ -8,7 +8,9 @@ import { newId } from "@trainio/core/store";
 import {
   mondayIndex,
   templateMinutes,
-  withoutTemplate,
+  activeAfterDelete,
+  copyOf,
+  plansWithout,
   type Plan,
   type Template,
 } from "@trainio/core/templates";
@@ -40,13 +42,8 @@ const openTemplate = (id: string) => router.push({ pathname: "/template/[id]", p
 const openPlan = (id: string) => router.push({ pathname: "/plan/[id]", params: { id } });
 
 function duplicate(collection: "templates" | "plans", id: string, name: string) {
-  const now = Date.now();
   void store.put(
-    Object.assign({}, rawDoc(collection, id), {
-      name: t("copyOf", { name }),
-      createdAt: now,
-      updatedAt: now,
-    }),
+    copyOf(rawDoc(collection, id) ?? {}, t("copyOf", { name }), Date.now()),
     keyOf(collection, newId()),
   );
 }
@@ -59,12 +56,9 @@ const confirmDelete = (name: string, remove: () => void) =>
 
 function deleteTemplate(model: Model, template: Template) {
   confirmDelete(template.name, () => {
-    for (const p of model.plans.filter((x) => x.schedule.includes(template.id)))
+    for (const p of plansWithout(model.plans, template.id))
       void store.put(
-        Object.assign({}, rawDoc("plans", p.id), {
-          schedule: withoutTemplate(p.schedule, template.id),
-          updatedAt: Date.now(),
-        }),
+        Object.assign({}, rawDoc("plans", p.id), { schedule: p.schedule, updatedAt: Date.now() }),
         keyOf("plans", p.id),
       );
     void store.remove({ id: keyOf("templates", template.id) });
@@ -74,8 +68,8 @@ function deleteTemplate(model: Model, template: Template) {
 function deletePlan(model: Model, plan: Plan) {
   confirmDelete(plan.name, () => {
     void store.remove({ id: keyOf("plans", plan.id) });
-    if (model.settings.activePlanId === plan.id)
-      void saveSettings({ activePlanId: model.plans.find((p) => p.id !== plan.id)?.id ?? "" });
+    const active = activeAfterDelete(model.plans, plan.id, model.settings.activePlanId);
+    if (active !== null) void saveSettings({ activePlanId: active });
   });
 }
 

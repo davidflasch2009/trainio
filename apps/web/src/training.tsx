@@ -1,7 +1,7 @@
 import { formatClock } from "@trainio/core/dates";
 import type { Draft } from "@trainio/core/draft";
 import type { Format } from "@trainio/core/format";
-import { keyOf, type Fields } from "@trainio/core/docs";
+import { keyOf } from "@trainio/core/docs";
 import { kindOf, muscles } from "@trainio/core/exercises";
 import { categoryLabel, muscleLabel, type Key } from "@trainio/core/i18n";
 import type { Model } from "@trainio/core/model";
@@ -24,7 +24,9 @@ import {
   templateMinutes,
   templateRow,
   templateSets,
-  withoutTemplate,
+  activeAfterDelete,
+  copyOf,
+  plansWithout,
   type Plan,
   type Template,
 } from "@trainio/core/templates";
@@ -73,9 +75,6 @@ const minutesOf = (model: Model, template: Template) =>
   templateMinutes(template, isCardioIn(model), model.settings.defaultRestSec);
 const plannedTemplate = (model: Model, id: string | null) =>
   id ? (model.templateById.get(id) ?? null) : null;
-
-/** A copy of a stored document's fields, for duplicating it under a new id. */
-const copyFields = (fields: Fields | undefined): Fields => (fields ? structuredClone(fields) : {});
 
 export function Tabs<K extends string>({
   items,
@@ -397,14 +396,8 @@ function newPlan(model: Model) {
 }
 
 function duplicate(collection: "templates" | "plans", id: string, name: string) {
-  const now = Date.now();
   void store.put(
-    {
-      ...copyFields(rawDoc(collection, id)),
-      name: t("copyOf", { name }),
-      createdAt: now,
-      updatedAt: now,
-    },
+    copyOf(rawDoc(collection, id) ?? {}, t("copyOf", { name }), Date.now()),
     keyOf(collection, newId()),
   );
   toast(t(collection === "templates" ? "tpl.duplicated" : "plan.duplicated"), "success");
@@ -421,18 +414,14 @@ async function templateMenu(model: Model, template: Template) {
   else if (key === "edit") void openTemplateEditor(template);
   else if (key === "dup") duplicate("templates", template.id, template.name);
   else if (key === "del") {
-    const inPlans = model.plans.filter((p) => p.schedule.includes(template.id));
+    const inPlans = plansWithout(model.plans, template.id);
     withUndo(
       t("tpl.deleted", { name: template.name }),
       [keyOf("templates", template.id), ...inPlans.map((p) => keyOf("plans", p.id))],
       () => {
         for (const p of inPlans)
           void store.put(
-            {
-              ...rawDoc("plans", p.id),
-              schedule: withoutTemplate(p.schedule, template.id),
-              updatedAt: Date.now(),
-            },
+            { ...rawDoc("plans", p.id), schedule: p.schedule, updatedAt: Date.now() },
             keyOf("plans", p.id),
           );
         void store.remove({ id: keyOf("templates", template.id) });
@@ -463,8 +452,8 @@ async function planMenu(model: Model, plan: Plan) {
       [keyOf("plans", plan.id), keyOf("meta", "settings")],
       () => {
         void store.remove({ id: keyOf("plans", plan.id) });
-        if (model.settings.activePlanId === plan.id)
-          void saveSettings({ activePlanId: model.plans.find((p) => p.id !== plan.id)?.id ?? "" });
+        const active = activeAfterDelete(model.plans, plan.id, model.settings.activePlanId);
+        if (active !== null) void saveSettings({ activePlanId: active });
       },
     );
 }

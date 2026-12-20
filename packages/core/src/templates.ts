@@ -169,3 +169,22 @@ export function planFields(
 /** A plan's days without this workout, for deleting it. */
 export const withoutTemplate = (schedule: readonly (string | null)[], id: string) =>
   schedule.map((x) => (x === id ? null : x));
+
+/** A workout's or plan's fields under a new name, for duplicating it. */
+export const copyOf = (fields: JsonObject, name: string, now: number): JsonObject => ({
+  ...fields,
+  name,
+  createdAt: now,
+  updatedAt: now,
+});
+
+/** The plans that schedule this workout, with those days emptied, for deleting it. */
+export const plansWithout = (plans: readonly Plan[], templateId: string) =>
+  plans
+    .filter((p) => p.schedule.includes(templateId))
+    .map((p) => ({ id: p.id, schedule: withoutTemplate(p.schedule, templateId) }));
+
+/** The active plan after deleting one: another plan ("" when none is left), or null when the
+ *  deleted plan was not the active one. */
+export const activeAfterDelete = (plans: readonly Plan[], deletedId: string, activeId: string) =>
+  activeId === deletedId ? (plans.find((p) => p.id !== deletedId)?.id ?? "") : null;
