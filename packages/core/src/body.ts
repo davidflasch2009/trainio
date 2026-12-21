@@ -1,4 +1,5 @@
 import { dayNumber, isDay, weekStartOf, type WeekStart } from "./dates.ts";
+import { keyOf, type Put } from "./docs.ts";
 import type { Format } from "./format.ts";
 import type { Translate } from "./i18n.ts";
 import { isObject, type Json, type JsonObject } from "./json.ts";
@@ -392,4 +393,25 @@ export function bodyRatios(entries: readonly BodyEntryValues[], sex: Json | unde
     waistHipHealthy: waistHip === null ? null : waistHip < (sex === "f" ? 0.85 : 0.9),
     armThigh: ratio("armCm", "thighCm"),
   };
+/** The photo doc a saved entry writes: a new photo, or its photo moved to the entry's new date. */
+export function photoPut(
+  entryId: string,
+  photoId: string | null,
+  date: string,
+  photo: string | null,
+  raw: JsonObject | undefined,
+  now: number,
+): Put | null {
+  if (!photoId) return null;
+  const key = keyOf("photos", photoId);
+  if (photo) return { key, fields: { date, data: photo, entryId, createdAt: now } };
+  return raw && raw.date !== date ? { key, fields: { ...raw, date } } : null;
+}
+
+/** The photos a comparison starts with: this one, against the first other one, older first. */
+export function comparePair(photos: readonly { id: string; date: string }[], id: string) {
+  let after = photos.find((p) => p.id === id) ?? photos.at(-1);
+  let before = photos[0]?.id === after?.id ? (photos[1] ?? photos[0]) : photos[0];
+  if (before && after && before.date > after.date) [before, after] = [after, before];
+  return { before: before?.id ?? "", after: after?.id ?? "" };
 }

@@ -11,6 +11,8 @@ import {
   weightTrend,
   weightEntry,
   bodyForm,
+  comparePair,
+  photoPut,
   savedBodyEntry,
   type BodyForm,
   bodyRatios,
@@ -253,4 +255,28 @@ test("body fat, lean mass, measurements and ratios from the entries", () => {
     false,
     null,
   ]);
+test("a saved entry writes its new photo or moves its photo to the new date", () => {
+  expect(photoPut("e1", null, "2026-11-02", null, undefined, 5)).toBeNull();
+  expect(photoPut("e1", "p1", "2026-11-02", "data:x", undefined, 5)).toEqual({
+    key: "photos/p1",
+    fields: { date: "2026-11-02", data: "data:x", entryId: "e1", createdAt: 5 },
+  });
+  const raw = { date: "2026-11-01", data: "data:y", entryId: "e1", createdAt: 1 };
+  expect(photoPut("e1", "p1", "2026-11-01", null, raw, 5)).toBeNull();
+  expect(photoPut("e1", "p1", "2026-11-02", null, raw, 5)?.fields).toEqual({
+    ...raw,
+    date: "2026-11-02",
+  });
+});
+
+test("a comparison starts with the photo against the first other one, older first", () => {
+  const photos = [
+    { id: "a", date: "2026-01-01" },
+    { id: "b", date: "2026-02-01" },
+    { id: "c", date: "2026-03-01" },
+  ];
+  expect(comparePair(photos, "c")).toEqual({ before: "a", after: "c" });
+  expect(comparePair(photos, "a")).toEqual({ before: "a", after: "b" });
+  expect(comparePair(photos, "gone")).toEqual({ before: "a", after: "c" });
+  expect(comparePair([], "a")).toEqual({ before: "", after: "" });
 });

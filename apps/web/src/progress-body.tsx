@@ -21,6 +21,8 @@ import {
   weightEntry,
   bodyEntryLabel,
   bodyForm,
+  comparePair,
+  photoPut,
   savedBodyEntry,
   type BodyForm,
 } from "@trainio/core/body";
@@ -254,13 +256,15 @@ function BodyForm({
     if (result.problem === "weightRange")
       return toast(t("body.weightRange", { range: weightRange(unit) }), "warn");
     if (result.problem) return toast(t(`body.${result.problem}`), "warn");
-    if (photo && photoId)
-      void store.put(
-        { date: d.date, data: photo, entryId: id, createdAt: Date.now() },
-        keyOf("photos", photoId),
-      );
-    else if (photoId && existing && existing.date !== d.date)
-      void store.put({ ...rawDoc("photos", photoId), date: d.date }, keyOf("photos", photoId));
+    const put = photoPut(
+      id,
+      photoId,
+      d.date,
+      photo,
+      photoId ? rawDoc("photos", photoId) : undefined,
+      Date.now(),
+    );
+    if (put) void store.put(put.fields, put.key);
     void store.put(result.fields, keyOf("progress", id));
     dialog.close();
     toast(t("body.saved"), "success");
@@ -419,12 +423,7 @@ const signedTick = (v: number) => `${v > 0 ? "+" : ""}${nf(v, 1)}`;
 
 function Compare({ dialog, model, id }: { dialog: Dialog<null>; model: Model; id: string }) {
   const photos = model.photos;
-  const [pair, setPair] = useState(() => {
-    let after = photos.find((p) => p.id === id) ?? photos.at(-1);
-    let before = photos[0]?.id !== after?.id ? photos[0] : (photos[1] ?? photos[0]);
-    if (before && after && before.date > after.date) [before, after] = [after, before];
-    return { before: before?.id ?? "", after: after?.id ?? "" };
-  });
+  const [pair, setPair] = useState(() => comparePair(photos, id));
   const [cut, setCut] = useState(50);
   const before = photos.find((p) => p.id === pair.before);
   const after = photos.find((p) => p.id === pair.after);
