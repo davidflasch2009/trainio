@@ -43,9 +43,9 @@ function Small({
         paddingHorizontal: 12,
         paddingVertical: primary ? 12 : 8,
         borderRadius: c.radius,
-        backgroundColor: primary ? c.btnBg : "transparent",
-        borderWidth: primary ? 0 : 1,
-        borderColor: c.border,
+        ...(primary
+          ? c.btn
+          : { backgroundColor: "transparent", borderWidth: 1, borderColor: c.border }),
         alignSelf: primary ? "stretch" : "flex-start",
       }}
     >

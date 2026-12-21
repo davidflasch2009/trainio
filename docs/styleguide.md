@@ -17,4 +17,4 @@ Trainio keeps the look of the former PWA (`archive/legacy/`) it was ported from 
 
 ## Scope
 
-Three designs: Pure (the default), Fokus and Schlicht, on web and mobile. Any other stored design shows Pure. The former designs (Trainio, Liquid Glass, Plakat, Tag & Nacht) are kept in `archive/designs/` for a later return.
+Four designs: Balance (the default; the Pure layout in black and white), Pure, Fokus and Schlicht, on web and mobile. Any other stored design shows Balance. The former designs (Trainio, Liquid Glass, Plakat, Tag & Nacht) are kept in `archive/designs/` for a later return.

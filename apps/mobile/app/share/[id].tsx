@@ -332,7 +332,7 @@ export default function ShareWorkout() {
               justifyContent: "center",
               padding: 13,
               borderRadius: c.radius,
-              backgroundColor: c.btnBg,
+              ...c.btn,
               opacity: busy ? 0.6 : 1,
             }}
           >

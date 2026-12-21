@@ -176,7 +176,7 @@ function Button({
         alignItems: "center",
         justifyContent: "center",
         gap: 8,
-        backgroundColor: primary ? c.btnBg : "transparent",
+        ...(primary ? c.btn : { backgroundColor: "transparent" }),
         borderRadius: c.radius,
         paddingVertical: 12,
         paddingHorizontal: 14,

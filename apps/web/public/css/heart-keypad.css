@@ -163,6 +163,6 @@ body.kp-open .fab { display: none; }
 @media (min-width: 900px) { .numpad { left: auto; right: 0; width: 420px; border-left: var(--bw) solid var(--border); border-top-left-radius: calc(18px * var(--rs)); } }
 /* Tastatur passend zum Design */
 [data-design="fokus"] .kp-k.kp-pm { background: transparent; border-color: var(--border-strong); color: var(--text); }
-[data-design="pure"] .numpad { box-shadow: none; }
+:is([data-design="pure"], [data-design="balance"]) .numpad { box-shadow: none; }
 /* Niedriger Bildschirm (Handy quer): kompaktere Tastatur, damit der Satz darüber sichtbar bleibt */
 @media (max-height: 560px) { .kp-bar, .kp-close { min-height: 34px; } .kp-grid { grid-auto-rows: 40px; gap: 5px; } .kp-k { font-size: 21px; } }

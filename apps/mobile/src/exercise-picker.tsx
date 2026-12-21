@@ -129,7 +129,7 @@ export function ExercisePicker({
               alignItems: "center",
               justifyContent: "center",
               gap: 8,
-              backgroundColor: c.btnBg,
+              ...c.btn,
               borderRadius: c.radius,
               paddingVertical: 14,
               opacity: marked.length ? 1 : 0.5,

@@ -40,9 +40,9 @@ function Btn({
         alignItems: "center",
         padding: 14,
         borderRadius: c.radius,
-        backgroundColor: primary ? c.btnBg : "transparent",
-        borderWidth: primary ? 0 : 1,
-        borderColor: c.border,
+        ...(primary
+          ? c.btn
+          : { backgroundColor: "transparent", borderWidth: 1, borderColor: c.border }),
         opacity: disabled ? 0.4 : 1,
       }}
     >

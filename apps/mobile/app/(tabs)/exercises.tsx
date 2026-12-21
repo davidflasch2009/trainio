@@ -162,7 +162,7 @@ export default function Exercises() {
                 minHeight: 44,
                 paddingHorizontal: 16,
                 borderRadius: c.radius,
-                backgroundColor: c.btnBg,
+                ...c.btn,
               }}
             >
               <Icon name="plus" size={18} color={c.btnFg} />

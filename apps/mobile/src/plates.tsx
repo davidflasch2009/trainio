@@ -290,7 +290,7 @@ export function PlateSheet({
                 alignItems: "center",
                 padding: 14,
                 borderRadius: c.radius,
-                backgroundColor: c.btnBg,
+                ...c.btn,
               }}
             >
               <Text style={{ color: c.btnFg, fontWeight: "700" }}>

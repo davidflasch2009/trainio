@@ -67,9 +67,72 @@ const greysLight = [
   "#b3b3b3",
 ];
 
+/** Balance's chart greys: Push, Pull and Legs evenly stepped, "Andere" (`textFaint`) between. */
+const balanceDark = [
+  "#f5f5f5",
+  "#b0b0b0",
+  "#5e5e5e",
+  "#d6d6d6",
+  "#7d7d7d",
+  "#474747",
+  "#c4c4c4",
+  "#969696",
+];
+const balanceLight = [
+  "#1d1d1f",
+  "#4a4a4a",
+  "#a0a0a0",
+  "#333333",
+  "#888888",
+  "#c6c6c6",
+  "#5e5e5e",
+  "#b3b3b3",
+];
+
 /** The mobile app's designs, with their tokens from `css/tokens.css`; `archive/designs` keeps the
- *  former ones. */
+ *  former ones. The first is the default. */
 const designs = {
+  balance: {
+    rs: 1.15,
+    dark: {
+      bg: "#000000",
+      surface: "#111112",
+      surface2: "#1e1e20",
+      surface3: "#333336",
+      border: "#222222",
+      borderStrong: "#3a3a3c",
+      text: "#f5f5f5",
+      textDim: "#bcbcbc",
+      textFaint: "#878787",
+      accent: "#f5f5f5",
+      accentText: "#f5f5f5",
+      accentInk: "#000000",
+      accentSoft: "rgba(255, 255, 255, 0.08)",
+      danger: "#ff453a",
+      success: "#f5f5f5",
+      gold: "#d6b25e",
+      series: balanceDark,
+    },
+    light: {
+      bg: "#ffffff",
+      surface: "#f4f4f4",
+      surface2: "#e8e8e8",
+      surface3: "#d4d4d4",
+      border: "#e4e4e4",
+      borderStrong: "#c4c4c4",
+      text: "#1d1d1f",
+      textDim: "#464646",
+      textFaint: "#757575",
+      accent: "#1f1f1f",
+      accentText: "#1f1f1f",
+      accentInk: "#ffffff",
+      accentSoft: "rgba(0, 0, 0, 0.06)",
+      danger: "#d10115",
+      success: "#1d1d1f",
+      gold: "#8a6614",
+      series: balanceLight,
+    },
+  },
   pure: {
     rs: 1.15,
     dark: {
@@ -203,10 +266,11 @@ export type Palette = Colors & {
   /** The design's corner factor (`--rs`) and the card radius it gives. */
   rs: number;
   radius: number;
-  /** A card: Pure drops the border, Schlicht the surface (only a line under it). */
+  /** A card: Pure and Balance drop the border, Schlicht the surface (only a line under it). */
   card: ViewStyle;
-  /** The main button: Pure in black and white, the others in the accent. */
-  btnBg: string;
+  /** The main button: Pure in black and white, Balance outlined, the others in the accent; an own
+   *  accent fills it everywhere. */
+  btn: ViewStyle;
   btnFg: string;
 };
 
@@ -230,7 +294,7 @@ const paletteOf = (design: MobileDesign, scheme: "dark" | "light", look: Look): 
       : {
           backgroundColor: colors.surface,
           borderWidth: 1,
-          borderColor: design === "pure" ? "transparent" : colors.border,
+          borderColor: design === "pure" || design === "balance" ? "transparent" : colors.border,
           borderRadius: radius,
         };
   return {
@@ -240,8 +304,20 @@ const paletteOf = (design: MobileDesign, scheme: "dark" | "light", look: Look): 
     rs,
     radius,
     card,
-    btnBg: design === "pure" && !ownAccent ? colors.text : colors.accent,
-    btnFg: design === "pure" && !ownAccent ? colors.bg : colors.accentInk,
+    btn:
+      design === "balance"
+        ? {
+            backgroundColor: ownAccent ? colors.accent : "transparent",
+            borderWidth: 1,
+            borderColor: ownAccent ? colors.accent : colors.text,
+          }
+        : { backgroundColor: design === "pure" && !ownAccent ? colors.text : colors.accent },
+    btnFg:
+      design === "balance" && !ownAccent
+        ? colors.text
+        : design === "pure" && !ownAccent
+          ? colors.bg
+          : colors.accentInk,
   };
 };
 
@@ -259,7 +335,7 @@ export function usePalette(): Palette {
   const system = useColorScheme();
   const { settings, settingsFields } = useModel();
   const now = useSyncExternalStore(hour.subscribe, hour.get);
-  const design = mobileDesigns.find((d) => d === settings.design) ?? "pure";
+  const design = mobileDesigns.find((d) => d === settings.design) ?? "balance";
   return paletteOf(design, schemeOf(settings.theme, system !== "light", now), {
     ...settings,
     accent: settingsFields.accent,

@@ -53,9 +53,9 @@ function colorInput(input: HTMLInputElement | null) {
   if (!input) return undefined;
   const root = document.documentElement;
   const preview = () => {
-    const design = root.getAttribute("data-design") ?? "pure";
+    const design = root.getAttribute("data-design") ?? "balance";
     const mode = root.dataset.theme === "light" ? "light" : "dark";
-    const surface = (designSurfaces[design] ?? designSurfaces.pure)?.[mode] ?? "#161618";
+    const surface = (designSurfaces[design] ?? designSurfaces.balance)?.[mode] ?? "#161618";
     root.style.cssText = Object.entries(accentVars(input.value.toLowerCase(), mode, surface))
       .map(([k, v]) => `${k}:${v};`)
       .join("");
@@ -366,7 +366,7 @@ const previewCard: ReactNode = (
 export function lookPage(model: Model, openLook: () => void) {
   const fields = model.settingsFields;
   const raw = fields.design;
-  const design = designs.find((id) => id === raw) ?? "pure";
+  const design = designs.find((id) => id === raw) ?? "balance";
   const toggle = (k: string, title: string, sub = "", kw = "") =>
     mi(title, sub, <LookToggle model={model} k={k} label={title} />, kw);
   const sections: Section[] = [

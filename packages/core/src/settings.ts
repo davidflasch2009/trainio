@@ -35,7 +35,7 @@ export const schemeOf = (theme: Theme, systemDark: boolean, hour: number) =>
 export type Settings = ReturnType<typeof settingsOf>;
 
 /** The designs on offer; any other stored design (`archive/designs` keeps the former ones) shows the first. */
-export const designs = ["pure", "fokus", "schlicht"] as const;
+export const designs = ["balance", "pure", "fokus", "schlicht"] as const;
 
 export const settingsOf = (fields: JsonObject | undefined) => {
   const f = fields ?? {};
@@ -110,7 +110,7 @@ export const settingsOf = (fields: JsonObject | undefined) => {
     contrast: f.contrast === true,
     navStyle: oneOf(["auto", "classic", "floating"] as const, f.navStyle, "auto"),
     navLabels: f.navLabels !== false,
-    design: oneOf(designs, f.design, "pure"),
+    design: oneOf(designs, f.design, "balance"),
   };
 };
 
@@ -156,7 +156,7 @@ export const settingDefaults: JsonObject = {
   f_measures: false,
   f_photos: false,
   warmupBar: true,
-  design: "pure",
+  design: "balance",
   accent: "",
   radius: "auto",
   font: "auto",
