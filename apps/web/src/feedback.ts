@@ -1,4 +1,5 @@
 import type { Settings } from "@trainio/core/settings";
+import { tonesOf, type Sound } from "@trainio/core/sounds";
 import { useEffect } from "react";
 
 const isIOS =
@@ -38,11 +39,11 @@ const unlockAudio = () => {
 document.addEventListener("touchend", unlockAudio, { once: true, passive: true });
 document.addEventListener("click", unlockAudio, { once: true });
 
-/** Synthetic rest sounds, no files. */
-export function playSound(settings: Settings, kind: Settings["restSound"] | "warn") {
+/** Synthetic sounds, no files. */
+export function playSound(settings: Settings, sound: Sound) {
   if (!settings.sound) return;
   const ctx = unlockAudio();
-  const tone = (freq: number, delay: number, length: number, volume = 0.3) => {
+  for (const [freq, delay, length, volume] of tonesOf(sound)) {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     const at = ctx.currentTime + delay;
@@ -55,20 +56,7 @@ export function playSound(settings: Settings, kind: Settings["restSound"] | "war
     gain.connect(ctx.destination);
     osc.start(at);
     osc.stop(at + length + 0.03);
-  };
-  if (kind === "double") {
-    tone(988, 0, 0.14);
-    tone(988, 0.2, 0.14);
-  } else if (kind === "gong") {
-    tone(196, 0, 1.6, 0.35);
-    tone(392, 0, 1.2, 0.12);
-    tone(588, 0, 0.8, 0.06);
-  } else if (kind === "bell") {
-    tone(1318, 0, 1.0, 0.25);
-    tone(2637, 0, 0.6, 0.08);
-    tone(1976, 0.02, 0.8, 0.06);
-  } else if (kind === "warn") tone(1046, 0, 0.12, 0.16);
-  else for (const [i, delay] of [0, 0.2, 0.4].entries()) tone(i === 2 ? 1320 : 880, delay, 0.17);
+  }
 }
 
 /** Keeps the screen on while `on`, and again after the page becomes visible. */
