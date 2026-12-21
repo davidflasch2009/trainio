@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { useColorScheme, type ViewStyle } from "react-native";
-import { schemeOf } from "@trainio/core/settings";
+import { lookColors, radiusFactors } from "@trainio/core/look";
+import { schemeOf, type Settings } from "@trainio/core/settings";
 import { useModel } from "./store.ts";
 
 type Colors = {
@@ -209,10 +210,14 @@ export type Palette = Colors & {
   btnFg: string;
 };
 
-const paletteOf = (design: MobileDesign, scheme: "dark" | "light"): Palette => {
+type Look = Pick<Settings, "radius" | "contrast"> & { accent: unknown };
+
+const paletteOf = (design: MobileDesign, scheme: "dark" | "light", look: Look): Palette => {
   const d = designs[design];
-  const colors = d[scheme];
-  const radius = 14 * d.rs;
+  const colors = lookColors(d[scheme], scheme, look.accent, look.contrast);
+  const rs = look.radius === "auto" ? d.rs : radiusFactors[look.radius];
+  const radius = 14 * rs;
+  const ownAccent = colors.accent !== d[scheme].accent;
   const card: ViewStyle =
     design === "schlicht"
       ? {
@@ -232,11 +237,11 @@ const paletteOf = (design: MobileDesign, scheme: "dark" | "light"): Palette => {
     ...colors,
     scheme,
     design,
-    rs: d.rs,
+    rs,
     radius,
     card,
-    btnBg: design === "pure" ? colors.text : colors.accent,
-    btnFg: design === "pure" ? colors.bg : colors.accentInk,
+    btnBg: design === "pure" && !ownAccent ? colors.text : colors.accent,
+    btnFg: design === "pure" && !ownAccent ? colors.bg : colors.accentInk,
   };
 };
 
@@ -252,8 +257,11 @@ const hour = {
 /** The palette of the design and mode the settings and the system choose. */
 export function usePalette(): Palette {
   const system = useColorScheme();
-  const { settings } = useModel();
+  const { settings, settingsFields } = useModel();
   const now = useSyncExternalStore(hour.subscribe, hour.get);
   const design = mobileDesigns.find((d) => d === settings.design) ?? "pure";
-  return paletteOf(design, schemeOf(settings.theme, system !== "light", now));
+  return paletteOf(design, schemeOf(settings.theme, system !== "light", now), {
+    ...settings,
+    accent: settingsFields.accent,
+  });
 }

@@ -21,16 +21,7 @@ import {
 } from "@trainio/core/heart";
 import type { Model } from "@trainio/core/model";
 import { useEffect, useRef, useState } from "react";
-import {
-  Alert,
-  Modal,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  Vibration,
-  View,
-} from "react-native";
+import { Alert, Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle } from "react-native-svg";
 import { useNow, workoutDraft } from "./draft.ts";
@@ -38,6 +29,7 @@ import { language, t } from "./i18n.ts";
 import { Icon } from "./icon.tsx";
 import { saveSettings } from "./store.ts";
 import { usePalette, type Palette } from "./theme.ts";
+import { vibrate } from "./haptics.ts";
 
 const mmss = (seconds: number) => {
   const s = Math.max(0, Math.ceil(seconds));
@@ -107,7 +99,7 @@ function startTimer(uid: string, cfg: HiitConfig) {
   const draft = workoutDraft.get();
   if (!draft?.entries.some((e) => e.uid === uid)) return false;
   workoutDraft.set(startHiit(draft, uid, cfg, Date.now()));
-  Vibration.vibrate(40);
+  vibrate(40);
   return true;
 }
 
@@ -239,7 +231,7 @@ export function HiitRunning({ model, onClose }: { model: Model; onClose: () => v
     const done = draft && finishHiit(draft, Date.now(), complete);
     if (!live || !done) return;
     workoutDraft.set(done.draft);
-    if (complete) Vibration.vibrate([0, 200, 100, 200, 100, 400]);
+    if (complete) vibrate([0, 200, 100, 200, 100, 400]);
     setResult({
       complete,
       seconds: done.seconds,
@@ -258,7 +250,7 @@ export function HiitRunning({ model, onClose }: { model: Model; onClose: () => v
       return;
     }
     if (phase.current !== null && phase.current !== at && !paused)
-      Vibration.vibrate(key === "work" ? [0, 250, 100, 250] : 300);
+      vibrate(key === "work" ? [0, 250, 100, 250] : 300);
     phase.current = at;
     // oxlint-disable-next-line react/exhaustive-deps -- vibrates on a phase change only
   }, [done, at]);
