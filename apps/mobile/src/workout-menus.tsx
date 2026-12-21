@@ -48,6 +48,7 @@ export type Sheet =
   | { kind: "picker"; title: string; done: (ids: string[]) => void }
   | { kind: "plates"; kg: number | null; at: PlateAt | null }
   | { kind: "goal"; ei: number }
+  | { kind: "details" }
   | { kind: "hiitSetup"; uid: string }
   | { kind: "hiit" };
 type Open = (sheet: Sheet) => void;
@@ -262,7 +263,7 @@ export function setMenu(
   };
 }
 
-/** ⋯ of the running workout: add exercises, plates, rename, keep as workout, cancel. */
+/** ⋯ of the running workout: add exercises, plates, rename, details, keep as workout, cancel. */
 export function workoutMenu(model: Model, draft: Draft, open: Open): Sheet {
   return {
     kind: "menu",
@@ -275,6 +276,11 @@ export function workoutMenu(model: Model, draft: Draft, open: Open): Sheet {
         icon: "plate",
       },
       { key: "rename", label: t("wo.rename"), icon: "edit" },
+      feature(model.settingsFields, "f_woExtras") && {
+        key: "details",
+        label: t("wo.details"),
+        icon: "note",
+      },
       draft.entries.length > 0 && { key: "tpl", label: t("wo.saveTemplate"), icon: "copy" },
       {
         key: "cancel",
@@ -309,6 +315,7 @@ export function workoutMenu(model: Model, draft: Draft, open: Open): Sheet {
             },
           },
         });
+      else if (key === "details") open({ kind: "details" });
       else if (key === "tpl")
         open({
           kind: "prompt",

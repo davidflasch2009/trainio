@@ -45,6 +45,7 @@ import { HiitPill, HiitRunning, HiitSetup, hiitRequest } from "./hiit.tsx";
 import { ExercisePicker } from "./exercise-picker.tsx";
 import { ActionMenu } from "./menu.tsx";
 import { PlateSheet } from "./plates.tsx";
+import { WorkoutDetailsSheet } from "./workout-details.tsx";
 import { Prompt } from "./prompt.tsx";
 import { useRestAlarm } from "./rest-alarm.ts";
 import { Swipe } from "./swipe.tsx";
@@ -826,6 +827,9 @@ export function Workout({ draft }: { draft: Draft }) {
       {sheet?.kind === "hiit" ? <HiitRunning model={model} onClose={close} /> : null}
       {sheet?.kind === "goal" ? (
         <EntryGoalSheet model={model} ei={sheet.ei} onClose={close} />
+      ) : null}
+      {sheet?.kind === "details" ? (
+        <WorkoutDetailsSheet unit={model.settings.unit} onClose={close} />
       ) : null}
       {sheet?.kind === "plates" ? (
         <PlateSheet model={model} kg={sheet.kg} at={sheet.at} onClose={close} />
