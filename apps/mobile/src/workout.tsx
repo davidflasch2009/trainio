@@ -705,7 +705,7 @@ export function Workout({ draft }: { draft: Draft }) {
             flexDirection: "row",
             alignItems: "center",
             gap: 6,
-            backgroundColor: c.btnBg,
+            ...c.btn,
             borderRadius: c.radius,
             paddingHorizontal: 14,
             paddingVertical: 10,

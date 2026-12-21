@@ -286,7 +286,7 @@ export default function Summary() {
               style={{
                 alignItems: "center",
                 padding: 12,
-                backgroundColor: c.btnBg,
+                ...c.btn,
                 borderRadius: c.radius,
               }}
             >
@@ -349,7 +349,7 @@ export default function Summary() {
             alignItems: "center",
             justifyContent: "center",
             borderRadius: c.radius,
-            backgroundColor: c.btnBg,
+            ...c.btn,
           }}
         >
           <Text style={{ color: c.btnFg, fontWeight: "700" }}>{t("wo.done")}</Text>

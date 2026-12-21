@@ -166,7 +166,7 @@ export default function Start() {
           alignItems: "center",
           justifyContent: "center",
           gap: 8,
-          backgroundColor: c.btnBg,
+          ...c.btn,
           borderRadius: c.radius,
           paddingVertical: 15,
         }}

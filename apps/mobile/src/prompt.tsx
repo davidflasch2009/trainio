@@ -64,7 +64,7 @@ export function Prompt({ spec, onClose }: { spec: PromptSpec; onClose: () => voi
                 padding: 12,
                 paddingHorizontal: 16,
                 borderRadius: c.radius,
-                backgroundColor: c.btnBg,
+                ...c.btn,
               }}
             >
               <Text style={{ color: c.btnFg, fontWeight: "700" }}>

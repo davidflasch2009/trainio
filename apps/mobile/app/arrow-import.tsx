@@ -336,7 +336,7 @@ export default function ArrowImport() {
             justifyContent: "center",
             padding: 13,
             borderRadius: c.radius,
-            backgroundColor: c.btnBg,
+            ...c.btn,
           }}
         >
           <Icon name="checkCircle" size={18} color={c.btnFg} />

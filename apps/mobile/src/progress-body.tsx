@@ -183,7 +183,7 @@ export function Body({ model, f, today, range, c }: ProgressProps) {
               flexDirection: "row",
               alignItems: "center",
               gap: 6,
-              backgroundColor: c.btnBg,
+              ...c.btn,
               borderRadius: c.radius,
               paddingHorizontal: 14,
               paddingVertical: 10,

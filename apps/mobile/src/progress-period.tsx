@@ -101,7 +101,7 @@ export function PeriodPicker({
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              style={{ padding: 12, backgroundColor: c.btnBg, borderRadius: c.radius }}
+              style={{ padding: 12, ...c.btn, borderRadius: c.radius }}
               onPress={() => {
                 if (
                   !isDay(draft.from) ||

@@ -99,7 +99,7 @@ export default function PdfExport() {
             justifyContent: "center",
             padding: 14,
             borderRadius: c.radius,
-            backgroundColor: c.btnBg,
+            ...c.btn,
             opacity: busy ? 0.6 : 1,
           }}
         >

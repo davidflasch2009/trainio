@@ -192,7 +192,7 @@ export function EntryGoalSheet({
             marginTop: 10,
             padding: 14,
             borderRadius: c.radius,
-            backgroundColor: c.btnBg,
+            ...c.btn,
           }}
         >
           <Icon name="check" size={18} color={c.btnFg} />
