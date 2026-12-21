@@ -210,7 +210,6 @@ export const featureList = [
       "f_heart",
       "f_body",
       "f_moreStats",
-      "f_badges",
     ],
   ],
   ["workout", ["f_warmup", "f_plates", "f_suggest", "f_prs", "f_setTypes", "f_woExtras"]],

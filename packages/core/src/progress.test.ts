@@ -16,7 +16,6 @@ import {
   rangeOf,
   startPeriod,
   statsBetween,
-  tierOf,
   trafficLights,
 } from "./progress.ts";
 import { entry, set, workout } from "./testing.ts";
@@ -91,8 +90,6 @@ test("progress cards: stats, next record, traffic lights, favourite, heat levels
   expect(favourite(index.rows)).toEqual(["bench", 4]);
   const level = heatLevels([100, 200, 300, 400, 0]);
   expect([0, 100, 200, 300, 400].map(level)).toEqual([1, 1, 1, 2, 3]);
-  expect(tierOf(30, [10, 50, 100])).toEqual({ n: 1, next: 50, share: 0.5 });
-  expect(tierOf(120, [10, 50, 100])).toEqual({ n: 3, next: null, share: 1 });
 });
 
 test("overview cards: push/pull/legs, active records, the last 7 days, lengths and records per month", () => {

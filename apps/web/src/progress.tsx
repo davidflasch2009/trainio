@@ -23,12 +23,9 @@ import {
   rowsIn,
   startPeriod,
   statsBetween,
-  tierColors,
-  tierOf,
   trafficLights,
   type Range,
 } from "@trainio/core/progress";
-import { milestones, milestoneText, tierName } from "@trainio/core/milestones";
 import { feature } from "@trainio/core/settings";
 import { fromUnit, toUnit } from "@trainio/core/units";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
@@ -533,14 +530,6 @@ function Overview({ model, f, today, range, full }: Ctx) {
           </div>
         </>
       ) : null}
-      {on("f_badges") ? (
-        <>
-          <div className="section-head">
-            <h2>{t("pg.milestones")}</h2>
-          </div>
-          <Milestones model={model} f={f} today={today} />
-        </>
-      ) : null}
     </>
   );
 }
@@ -819,71 +808,5 @@ function MoreStats({ model, f, today, range, full }: Ctx) {
         )}
       </div>
     </div>
-  );
-}
-
-function Milestones({ model, f, today }: { model: Model; f: Format; today: number }) {
-  const { groups, special, got, total } = milestones(model, today);
-  return (
-    <>
-      <p className="small dim mb-8">{t("ms.reached", { got, total })}</p>
-      {groups.map(([g, ms]) => (
-        <div className="card mb-12" key={g}>
-          <h4 className="mb-8">{t(g)}</h4>
-          {ms.map(({ icon, label: key, value: v, tiers: th, unit }) => {
-            const { n: tier, next, share } = tierOf(v, th);
-            const label = t(key);
-            const fmt = (x: number) => milestoneText(f, t, unit, x);
-            return (
-              <div
-                className="ms-row"
-                key={label}
-                style={{ "--tc": tier ? tierColors[tier - 1] : "var(--surface-3)" }}
-              >
-                <span className="ms-ic">
-                  <Icon name={icon} />
-                </span>
-                <div className="ms-main">
-                  <div className="ms-top">
-                    <b>{label}</b>
-                    {tier ? <span className="ms-tier">{tierName(t, tier - 1)}</span> : null}
-                  </div>
-                  <div className="ms-pips">
-                    {tierColors.map((color, i) => (
-                      <i
-                        key={color}
-                        className={i < tier ? "on" : ""}
-                        style={{ "--c": color }}
-                        title={`${tierName(t, i)}: ${fmt(th[i] ?? 0)}`}
-                      />
-                    ))}
-                  </div>
-                  <div className="goal-bar ms-bar" style={{ "--p": `${Math.round(share * 100)}%` }}>
-                    <i />
-                  </div>
-                  <div className="ms-sub">
-                    {`${fmt(v)} · ${next === null ? t("ms.top") : t("ms.toNext", { left: fmt(next - v), tier: tierName(t, tier), at: fmt(next) })}`}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      ))}
-      <div className="card">
-        <h4 className="mb-8">{t("ms.special")}</h4>
-        <div className="badges-grid">
-          {special.map(([icon, label, sub, ok]) => (
-            <div className={`badge-tile ${ok ? "got" : ""}`} key={label}>
-              <span className="bt-ic">
-                <Icon name={icon} />
-              </span>
-              {t(label)}
-              {sub ? <em>{t(sub)}</em> : null}
-            </div>
-          ))}
-        </div>
-      </div>
-    </>
   );
 }

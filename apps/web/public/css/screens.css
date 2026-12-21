@@ -428,26 +428,6 @@ button.score-ring { display: block; border: 0; background: none; padding: 0; col
 .ratio-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: var(--bw) solid var(--border); }
 .ratio-row:last-child { border-bottom: 0; }
 .ratio-row b { font-size: calc(18px * var(--fs)); font-weight: var(--fw-x); }
-.ms-row { display: flex; gap: 12px; padding: 10px 0; border-bottom: var(--bw) solid var(--border); }
-.ms-row:last-child { border-bottom: 0; }
-.ms-ic { width: 40px; height: 40px; flex-shrink: 0; border-radius: 50%; display: grid; place-items: center; color: var(--text); background: color-mix(in srgb, var(--tc) 18%, var(--surface-2)); box-shadow: inset 0 0 0 1.5px var(--tc); }
-.ms-ic svg { width: 19px; height: 19px; }
-.ms-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
-.ms-top { display: flex; align-items: center; gap: 8px; }
-.ms-top b { flex: 1; min-width: 0; }
-.ms-tier { font-size: calc(11px * var(--fs)); font-weight: var(--fw-x); text-transform: uppercase; letter-spacing: .05em; padding: 2px 8px; border-radius: 999px; color: #111; background: var(--tc); }
-.ms-pips { display: flex; gap: 4px; }
-.ms-pips i { flex: 1; height: 4px; border-radius: 2px; background: var(--surface-3); }
-.ms-pips i.on { background: var(--c); }
-.ms-bar { height: 6px; }
-.ms-sub { font-size: calc(12px * var(--fs)); color: var(--text-faint); font-variant-numeric: tabular-nums; }
-.badges-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
-.badge-tile { background: var(--surface-2); border-radius: calc(14px * var(--rs)); padding: 12px 8px; text-align: center; font-size: calc(12px * var(--fs)); font-weight: var(--fw-b); color: var(--text-dim); border: 1px solid transparent; }
-.badge-tile .bt-ic { display: grid; place-items: center; margin: 0 auto 6px; width: 36px; height: 36px; border-radius: 50%; background: var(--surface-3); color: var(--text-faint); }
-.badge-tile .bt-ic svg { width: 18px; height: 18px; }
-.badge-tile.got { color: var(--text); border-color: var(--accent-dim); background: var(--accent-soft); }
-.badge-tile.got .bt-ic { background: var(--accent); color: var(--accent-ink); }
-.badge-tile em { display: block; font-style: normal; font-size: calc(10.5px * var(--fs)); color: var(--text-faint); font-weight: 600; margin-top: 2px; }
 
 /* Body-Heatmap */
 :root[data-theme] { --fig: color-mix(in srgb, var(--text) 9%, var(--surface)); --fig-line: color-mix(in srgb, #000 55%, var(--bg)); --mus-off: color-mix(in srgb, var(--text) 17%, var(--surface)); --mus-hi: #ffffff; }
