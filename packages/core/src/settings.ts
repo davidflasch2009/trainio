@@ -2,6 +2,7 @@ import { e1rmFormulas } from "./analytics.ts";
 import { weekStarts } from "./dates.ts";
 import { hiitConfigOf } from "./heart.ts";
 import type { JsonObject } from "./json.ts";
+import { restSounds } from "./sounds.ts";
 import { units } from "./units.ts";
 
 export const settingsId = "settings";
@@ -57,7 +58,7 @@ export const settingsOf = (fields: JsonObject | undefined) => {
     rpeColumn: f.simpleRPE === true,
     autoScroll: f.autoScroll !== false,
     sound: f.sound !== false,
-    restSound: oneOf(["beep", "double", "gong", "bell"] as const, f.restSound, "beep"),
+    restSound: oneOf(restSounds, f.restSound, "beep"),
     restWarnSec: number(f.restWarnSec, 0),
     haptics: f.haptics !== false,
     hiit: hiitConfigOf(f.hiit),

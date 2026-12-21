@@ -10,6 +10,7 @@ import {
   hrMaxInput,
   repsInput,
 } from "@trainio/core/settings";
+import { restSounds } from "@trainio/core/sounds";
 import { plannedDays } from "@trainio/core/templates";
 import { fromUnit, toUnit } from "@trainio/core/units";
 import { router } from "expo-router";
@@ -29,6 +30,7 @@ import {
   TextSetting,
   Toggle,
 } from "../../src/settings.tsx";
+import { playSound } from "../../src/sound.ts";
 import { refreshRecords, saveSettings, useModel } from "../../src/store.ts";
 import { mobileDesigns, usePalette } from "../../src/theme.ts";
 
@@ -283,6 +285,17 @@ export default function More() {
             <Toggle k={k} />
           </Row>
         ))}
+        <Row title={t("more.restSound")} sub={t("more.restSoundSub")}>
+          <Choice k="restSound" opts={restSounds.map((k) => [k, t(`more.sound.${k}`)] as const)} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("more.listen")}
+            hitSlop={8}
+            onPress={() => playSound(s.restSound)}
+          >
+            <Icon name="play" size={20} color={c.text} />
+          </Pressable>
+        </Row>
         <Row title={t("more.warn")} sub={t("more.warnSub")}>
           <Choice
             k="restWarnSec"
@@ -369,12 +382,28 @@ export default function More() {
           <Toggle k="haptics" />
         </Row>
       </Section>
+      {feature(f, "f_tools") ? (
+        <Section head={t("more.g.tools")}>
+          <Pressable accessibilityRole="button" onPress={() => router.push("/one-rm")}>
+            <Row title={t("more.oneRm")} sub={t("more.oneRmSub")}>
+              <Icon name="chevR" size={18} color={c.textFaint} />
+            </Row>
+          </Pressable>
+        </Section>
+      ) : null}
       <Section head="">
-        <Pressable accessibilityRole="button" onPress={() => router.push("/data")}>
-          <Row title={t("more.g.data")}>
-            <Icon name="chevR" size={18} color={c.textFaint} />
-          </Row>
-        </Pressable>
+        {(
+          [
+            ["/data", t("more.g.data")],
+            ["/errlog", t("err.title")],
+          ] as const
+        ).map(([path, title]) => (
+          <Pressable key={path} accessibilityRole="button" onPress={() => router.push(path)}>
+            <Row title={title}>
+              <Icon name="chevR" size={18} color={c.textFaint} />
+            </Row>
+          </Pressable>
+        ))}
       </Section>
       {feature(f, "f_exercises") ? null : (
         <Section head="">

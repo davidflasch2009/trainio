@@ -24,7 +24,24 @@
         "backgroundColor": "#0c111c"
       }
     },
-    "plugins": ["expo-router", "expo-sqlite", "expo-web-browser", "expo-sharing"],
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-web-browser",
+      "expo-sharing",
+      "expo-audio",
+      [
+        "expo-notifications",
+        {
+          "sounds": [
+            "./assets/sounds/rest_beep.wav",
+            "./assets/sounds/rest_double.wav",
+            "./assets/sounds/rest_gong.wav",
+            "./assets/sounds/rest_bell.wav"
+          ]
+        }
+      ]
+    ],
     "experiments": {
       "typedRoutes": false
     },

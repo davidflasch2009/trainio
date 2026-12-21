@@ -6,6 +6,7 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import {
   AndroidImportance,
   cancelScheduledNotificationAsync,
+  deleteNotificationChannelAsync,
   requestPermissionsAsync,
   scheduleNotificationAsync,
   SchedulableTriggerInputTypes,
@@ -15,33 +16,37 @@ import {
 import { useEffect } from "react";
 import { Platform, Vibration } from "react-native";
 import { t } from "./i18n.ts";
+import { playSound } from "./sound.ts";
 
-const channelId = "rest";
-let sound = true;
-
-/** In the foreground the rest notification only rings (if the sound is on); the banner is for
- * when the app is away. */
+/** In the foreground the app rings itself; the notification is for when the app is away. */
 setNotificationHandler({
   handleNotification: async () => ({
     shouldShowBanner: false,
     shouldShowList: false,
-    shouldPlaySound: sound,
+    shouldPlaySound: false,
     shouldSetBadge: false,
   }),
 });
 
-let ready: Promise<boolean> | null = null;
-const permitted = () => {
-  ready ??= (async () => {
-    if (Platform.OS === "android")
-      await setNotificationChannelAsync(channelId, {
+let granted: Promise<boolean> | null = null;
+const channels = new Map<string, Promise<unknown>>();
+/** Android fixes a channel's sound when it is made, so each rest sound has its own channel. */
+const permitted = (channelId: string, file: string | null) => {
+  granted ??= (async () => {
+    if (Platform.OS === "android") await deleteNotificationChannelAsync("rest");
+    return (await requestPermissionsAsync()).granted;
+  })();
+  if (Platform.OS === "android" && !channels.has(channelId))
+    channels.set(
+      channelId,
+      setNotificationChannelAsync(channelId, {
         name: t("rest.label"),
         importance: AndroidImportance.HIGH,
         vibrationPattern: [0, 200, 100, 200],
-      });
-    return (await requestPermissionsAsync()).granted;
-  })();
-  return ready;
+        sound: file,
+      }),
+    );
+  return Promise.all([granted, channels.get(channelId)]).then(([ok]) => ok);
 };
 
 /** The running rest outside the app: a notification at its end, a buzz at the warning and at
@@ -53,28 +58,41 @@ export function useRestAlarm(draft: Draft, model: Model) {
   const endsAt = rest?.endsAt ?? 0;
   const nextName = rest?.next ? exerciseName(t, rest.next) : null;
   const nextSet = rest?.next?.set ?? 0;
-  const { restWarnSec, wakeLock } = settings;
-  useEffect(() => {
-    sound = settings.sound;
-  }, [settings.sound]);
+  const { restWarnSec, wakeLock, restSound } = settings;
+  const ring = settings.sound;
   useEffect(() => {
     if (!endsAt) return undefined;
     const left = endsAt - Date.now();
     if (left <= 0) return undefined;
-    const timers = [setTimeout(() => Vibration.vibrate([0, 200, 100, 200]), left)];
+    const timers = [
+      setTimeout(() => {
+        Vibration.vibrate([0, 200, 100, 200]);
+        if (ring) playSound(restSound);
+      }, left),
+    ];
     if (restWarnSec > 0 && left > restWarnSec * 1000)
-      timers.push(setTimeout(() => Vibration.vibrate(80), left - restWarnSec * 1000));
+      timers.push(
+        setTimeout(
+          () => {
+            Vibration.vibrate(80);
+            if (ring) playSound("warn");
+          },
+          left - restWarnSec * 1000,
+        ),
+      );
+    const file = ring ? `rest_${restSound}.wav` : null;
+    const channelId = `rest-${ring ? restSound : "silent"}`;
     let id: string | null = null;
     let gone = false;
     if (notifyRestDone)
-      void permitted().then(async (ok) => {
+      void permitted(channelId, file).then(async (ok) => {
         if (!ok || gone) return;
         id = await scheduleNotificationAsync({
           content: {
             title: t("rest.over", {
               next: nextName ? t("rest.nextSet", { name: nextName, n: nextSet }) : t("rest.onward"),
             }),
-            sound: true,
+            sound: file ?? false,
           },
           trigger: { type: SchedulableTriggerInputTypes.DATE, date: endsAt, channelId },
         });
@@ -85,7 +103,7 @@ export function useRestAlarm(draft: Draft, model: Model) {
       for (const timer of timers) clearTimeout(timer);
       if (id) void cancelScheduledNotificationAsync(id);
     };
-  }, [endsAt, nextName, nextSet, notifyRestDone, restWarnSec]);
+  }, [endsAt, nextName, nextSet, notifyRestDone, restWarnSec, restSound, ring]);
   useEffect(() => {
     if (!wakeLock) return undefined;
     void activateKeepAwakeAsync("workout");
