@@ -68,7 +68,11 @@ export type Draft = {
   /** The exercise the focus view shows. */
   focus: number | null;
   /** The running rest, and the set it leads to, as it was when the rest started. */
-  rest: { endsAt: number; total: number; next: { name: string; set: number } | null } | null;
+  rest: {
+    endsAt: number;
+    total: number;
+    next: { id: string; name: string; set: number } | null;
+  } | null;
   /** The interval timer running for a cardio entry. */
   hiit: HiitRun | null;
 };
@@ -552,7 +556,8 @@ export function startRest(draft: Draft, seconds: number, now: number): Draft {
   if (seconds <= 0) return draft;
   const sel = draft.selected;
   const entry = sel && draft.entries[sel.entry];
-  const next = sel && entry ? { name: entry.exerciseName, set: sel.set + 1 } : null;
+  const next =
+    sel && entry ? { id: entry.exerciseId, name: entry.exerciseName, set: sel.set + 1 } : null;
   return { ...draft, rest: { endsAt: now + seconds * 1000, total: seconds, next } };
 }
 

@@ -1,3 +1,4 @@
+import { entryName } from "@trainio/core/i18n";
 import { parseDuration } from "@trainio/core/dates";
 import {
   finishHiit,
@@ -244,7 +245,7 @@ export function HiitRunning({ model, onClose }: { model: Model; onClose: () => v
       seconds: done.seconds,
       rounds: done.rounds,
       work: live.cfg.work,
-      name: done.entry?.exerciseName ?? "",
+      name: done.entry ? entryName(t, done.entry) : "",
     });
   };
   const done = st?.done ?? false;

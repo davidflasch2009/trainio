@@ -1,3 +1,4 @@
+import { exerciseName } from "@trainio/core/i18n";
 import { cardioProgress } from "@trainio/core/cardio-progress";
 import { isoWeek } from "@trainio/core/dates";
 import { cardioOf } from "@trainio/core/exercises";
@@ -16,7 +17,7 @@ import { Delta } from "./ui.tsx";
 export function Cardio({ model, f, today, range, c }: ProgressProps) {
   const [picked, pick] = useState("");
   const p = cardioProgress(model, range, today, picked);
-  const name = (id: string) => model.exerciseById.get(id)?.name ?? "";
+  const name = (id: string) => exerciseName(t, model.exerciseById.get(id));
   const km = (v: number) => `${f.number(v, v < 100 ? 2 : 1)} km`;
   const kmh = (v: number) => `${f.number(v, 1)} km/h`;
   if (!p.ids.length)

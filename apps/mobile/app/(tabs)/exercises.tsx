@@ -6,7 +6,7 @@ import {
   type Exercise,
   type Region,
 } from "@trainio/core/exercises";
-import { equipmentLabel, muscleLabel, regionLabel } from "@trainio/core/i18n";
+import { exerciseName, equipmentLabel, muscleLabel, regionLabel } from "@trainio/core/i18n";
 import { useDeferredValue, useState } from "react";
 import { FlatList, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -60,11 +60,12 @@ export default function Exercises() {
       (e) =>
         (region === "all" || regionOf(e) === region) &&
         exerciseMatches(e, search, [
+          exerciseName(t, e),
           ...e.muscleGroups.map((m) => muscleLabel(t, m)),
           equipmentLabel(t, e.equipment),
         ]),
     )
-    .toSorted((a, b) => a.name.localeCompare(b.name, language));
+    .toSorted((a, b) => exerciseName(t, a).localeCompare(exerciseName(t, b), language));
   return (
     <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top + 12 }}>
       <View style={{ paddingHorizontal: 16 }}>
@@ -158,7 +159,7 @@ export default function Exercises() {
             {c.design === "schlicht" ? null : <RegionDot exercise={e} c={c} />}
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text numberOfLines={1} style={{ color: c.text, fontWeight: "700", fontSize: 15 }}>
-                {e.name}
+                {exerciseName(t, e)}
               </Text>
               <Text numberOfLines={1} style={{ color: c.textDim, fontSize: 12.5, marginTop: 2 }}>
                 {`${e.muscleGroups.map((m) => muscleLabel(t, m)).join(", ") || "–"} · ${equipmentLabel(t, e.equipment)}`}

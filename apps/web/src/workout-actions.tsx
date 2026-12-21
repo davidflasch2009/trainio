@@ -1,3 +1,4 @@
+import { entryName, exerciseName } from "@trainio/core/i18n";
 import { cardioText as cardioLine, draftTemplate } from "@trainio/core/summary";
 import { dayNumber, isoDate } from "@trainio/core/dates";
 import { keyOf } from "@trainio/core/docs";
@@ -108,7 +109,7 @@ export async function startCardio(model: Model) {
       const last = model.index.sessions.get(e.id)?.at(-1);
       return {
         key: e.id,
-        label: e.name,
+        label: exerciseName(t, e),
         sub:
           last?.kind === "cardio"
             ? t("cd.lastUsed", {
@@ -133,7 +134,8 @@ export async function startCardio(model: Model) {
   const exercise = id ? model.exerciseById.get(id) : undefined;
   if (!exercise) return;
   const draft = workoutDraft.get();
-  if (!draft) return startWorkout(model, { name: exercise.name, exercises: [exercise] });
+  if (!draft)
+    return startWorkout(model, { name: exerciseName(t, exercise), exercises: [exercise] });
   const entry = entryFor(exercise, {}, contextOf(model));
   save(autoSelect({ ...draft, entries: [...draft.entries, entry], open: draft.entries.length }));
   goTab("training");
@@ -289,7 +291,7 @@ export function completeAt(model: Model, ei: number, si: number) {
   vibrate(settings, 25);
   if (result.allDone) toast(t("wo.allDone"), "success", { cat: "workout" });
   else if (result.exerciseDone)
-    toast(t("wo.exerciseDone", { name: en.exerciseName }), "success", { cat: "workout" });
+    toast(t("wo.exerciseDone", { name: entryName(t, en) }), "success", { cat: "workout" });
   replay(document.querySelector(rowSelector(ei, si)), "fx-done");
   replay(counters(), "fx-roll-up");
   replay(document.querySelector(`#ex-${en.uid} .exs-count.ok svg`), "fx-pop");
@@ -365,7 +367,7 @@ export async function editPinNote(model: Model, id: string) {
   if (!exercise) return;
   const value = await promptDialog({
     title: t("wo.pinTitle"),
-    label: t("wo.pinLabel", { name: exercise.name }),
+    label: t("wo.pinLabel", { name: exerciseName(t, exercise) }),
     value: exercise.myNote ?? "",
     placeholder: t("wo.pinPlaceholder"),
   });

@@ -7,7 +7,13 @@ import {
   type Exercise,
 } from "@trainio/core/exercises";
 import type { Format } from "@trainio/core/format";
-import { categoryLabel, equipmentLabel, muscleLabel, regionLabel } from "@trainio/core/i18n";
+import {
+  exerciseName,
+  categoryLabel,
+  equipmentLabel,
+  muscleLabel,
+  regionLabel,
+} from "@trainio/core/i18n";
 import type { Model } from "@trainio/core/model";
 import { useDeferredValue, useState } from "react";
 import { openExerciseDetail, openExerciseForm } from "./exercise-detail.tsx";
@@ -18,7 +24,8 @@ import { Dropdown, EmptyState, language, relDays, t } from "./ui.tsx";
 const regionKeys = regions.map(([region]) => region);
 let query = "";
 export const exerciseQuery = () => query;
-const byName = (a: Exercise, b: Exercise) => a.name.localeCompare(b.name, language);
+const byName = (a: Exercise, b: Exercise) =>
+  exerciseName(t, a).localeCompare(exerciseName(t, b), language);
 const sortLabels = {
   az: "sort.az",
   recent: "sort.recent",
@@ -68,6 +75,7 @@ export function Exercises({
           (equipment === "custom" ? e.isCustom : e.equipment === equipment)) &&
         (!search.trim() ||
           exerciseMatches(e, search, [
+            exerciseName(t, e),
             e.equipment,
             e.category,
             equipmentLabel(t, e.equipment),
@@ -184,7 +192,7 @@ export function Exercises({
               <RegionDot exercise={e} />
               <span className="grow" style={{ minWidth: 0 }}>
                 <div className="bold ellipsis">
-                  {`${e.name} `}
+                  {`${exerciseName(t, e)} `}
                   {e.isCustom ? (
                     <span className="badge" style={{ verticalAlign: 1 }}>
                       {t("exercises.custom")}

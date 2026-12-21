@@ -1,3 +1,4 @@
+import { exerciseName } from "@trainio/core/i18n";
 import { kindOf } from "@trainio/core/exercises";
 import {
   best1rm,
@@ -48,7 +49,7 @@ function saveGoal(
     return false;
   }
   void saveSettings({ goals: goalsWith(model.settingsFields.goals, result.fields) });
-  const label = `${model.exerciseById.get(exerciseId)?.name ?? ""} ${goalLabel(f, {
+  const label = `${exerciseName(t, model.exerciseById.get(exerciseId))} ${goalLabel(f, {
     type: form.type,
     kg: result.fields.kg,
     reps: Math.round(parseNumber(form.reps) ?? 0),
@@ -108,7 +109,7 @@ function GoalEditor({
         </>
       }
     >
-      <p className="bold">{model.exerciseById.get(exerciseId)?.name ?? ""}</p>
+      <p className="bold">{exerciseName(t, model.exerciseById.get(exerciseId))}</p>
       <div className="seg fit mt-12" id="gType">
         {(
           [

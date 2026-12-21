@@ -1,6 +1,6 @@
 import { formatClock } from "@trainio/core/dates";
 import { keyOf } from "@trainio/core/docs";
-import { categoryLabel } from "@trainio/core/i18n";
+import { exerciseName, categoryLabel } from "@trainio/core/i18n";
 import { kindOf } from "@trainio/core/exercises";
 import { newId } from "@trainio/core/store";
 import {
@@ -163,7 +163,7 @@ export default function TemplateEditor() {
                   numberOfLines={1}
                   style={{ color: c.text, fontWeight: "700", fontSize: 16, flex: 1 }}
                 >
-                  {exercise(x.exerciseId)?.name ?? x.exerciseId}
+                  {exerciseName(t, exercise(x.exerciseId)) || x.exerciseId}
                 </Text>
                 {cardio ? (
                   <Text style={{ color: c.textDim, fontSize: 12 }}>

@@ -1,3 +1,4 @@
+import { exerciseName } from "@trainio/core/i18n";
 import { app } from "@trainio/core/app";
 import { isoDate } from "@trainio/core/dates";
 import { cardioOf } from "@trainio/core/exercises";
@@ -152,7 +153,7 @@ export function reportHtml(model: Model, f: Format, exerciseId: string, from: nu
         ]
       : []),
   ];
-  const head = `<h1 class="r">${esc(exercise.name)}</h1><div class="sub">${esc(t("pdf.reportSub", { from: shortDate(f, first.date), to: shortDate(f, last.date), n: ss.length }))}</div>`;
+  const head = `<h1 class="r">${esc(exerciseName(t, exercise))}</h1><div class="sub">${esc(t("pdf.reportSub", { from: shortDate(f, first.date), to: shortDate(f, last.date), n: ss.length }))}</div>`;
   const boxes = `<div class="boxes">${spec.boxes.map(([k, v]) => `<div class="box"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("")}</div>`;
   const rows = ss
     .toReversed()

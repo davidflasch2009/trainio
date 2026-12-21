@@ -1,3 +1,4 @@
+import { exerciseName } from "@trainio/core/i18n";
 import { hasScore, streak, weekVolume, workoutScore, type Row } from "@trainio/core/analytics";
 import { dayNumber, isoDate, weekday, weekStartOf } from "@trainio/core/dates";
 import type { Draft } from "@trainio/core/draft";
@@ -188,7 +189,8 @@ function Stat({
 
 function Goals({ model, f }: { model: Model; f: Format }) {
   const goals = goalsOf(model.settingsFields);
-  const name = (g: Goal) => model.exerciseById.get(g.exerciseId)?.name ?? t("exercise.unknown");
+  const name = (g: Goal) =>
+    exerciseName(t, model.exerciseById.get(g.exerciseId)) || t("exercise.unknown");
   const w = (kg: number) => f.weight(kg, 1);
   return (
     <>
@@ -572,7 +574,7 @@ function Tile({ kind, model, today, now, f, onTab }: TileProps) {
           }
           sub={
             last
-              ? `${model.exerciseById.get(last.exerciseId)?.name ?? ""} · ${relDays(last.day, today)}`
+              ? `${exerciseName(t, model.exerciseById.get(last.exerciseId))} · ${relDays(last.day, today)}`
               : t("tile.noneYetPl")
           }
           {...(feature(settingsFields, "f_progress") && feature(settingsFields, "f_strength")
@@ -601,7 +603,7 @@ function Tile({ kind, model, today, now, f, onTab }: TileProps) {
       return (
         <Stat
           icon="trendUp"
-          label={ex.name}
+          label={exerciseName(t, ex)}
           value={
             l ? (
               <>

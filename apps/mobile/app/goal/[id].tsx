@@ -1,3 +1,4 @@
+import { exerciseName } from "@trainio/core/i18n";
 import { kindOf } from "@trainio/core/exercises";
 import { formatter } from "@trainio/core/format";
 import {
@@ -49,7 +50,9 @@ function saveGoal(
   }
   void saveSettings({ goals: goalsWith(model.settingsFields.goals, result.fields) });
   if (result.reachedAt && !old?.reachedAt)
-    Alert.alert(t("goals.savedReached", { label: model.exerciseById.get(exerciseId)?.name ?? "" }));
+    Alert.alert(
+      t("goals.savedReached", { label: exerciseName(t, model.exerciseById.get(exerciseId)) }),
+    );
   return true;
 }
 
@@ -92,7 +95,7 @@ function Form({ model, exerciseId, old }: { model: Model; exerciseId: string; ol
         contentContainerStyle={{ padding: 16, gap: 12 }}
       >
         <Text style={{ color: c.text, fontWeight: "700", fontSize: 17 }}>
-          {model.exerciseById.get(exerciseId)?.name ?? ""}
+          {exerciseName(t, model.exerciseById.get(exerciseId))}
         </Text>
         <Segments
           options={[

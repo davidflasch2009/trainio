@@ -1,3 +1,4 @@
+import { entryName } from "@trainio/core/i18n";
 import {
   cardioTotals,
   draftRepsText,
@@ -68,7 +69,7 @@ export function Collapsed({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={t("wo.openExercise", { name: en.exerciseName })}
+      accessibilityLabel={t("wo.openExercise", { name: entryName(t, en) })}
       onPress={() => change((d) => openEntry(d, ei))}
       style={{
         ...c.card,
@@ -86,7 +87,7 @@ export function Collapsed({
       />
       <View style={{ flex: 1 }}>
         <Text numberOfLines={1} style={{ color: c.text, fontWeight: "700" }}>
-          {en.exerciseName}
+          {entryName(t, en)}
         </Text>
         {sub ? (
           <Text numberOfLines={1} style={{ color: c.textDim, fontSize: 12 }}>
@@ -135,8 +136,8 @@ export function FocusBar({ draft, ei, c }: { draft: Draft; ei: number; c: Palett
         {t("fc.of", { n: ei + 1, total: draft.entries.length })}
       </Text>
       <View style={{ flexDirection: "row", gap: 8 }}>
-        {button(-1, previous?.exerciseName)}
-        {button(1, next?.exerciseName)}
+        {button(-1, previous && entryName(t, previous))}
+        {button(1, next && entryName(t, next))}
       </View>
     </View>
   );

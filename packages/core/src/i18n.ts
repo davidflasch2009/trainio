@@ -4604,8 +4604,10 @@ const seedText = (t: Translate, id: string, stored: string, column: 1 | 6, index
   const row = t.language === "en" ? seeds.get(id) : undefined;
   return (row?.[column] === stored && seedEnglish[row[0]]?.[index]) || stored;
 };
-export const exerciseName = (t: Translate, e: { id: string; name: string }) =>
-  seedText(t, e.id, e.name, 1, 0);
+export const exerciseName = (t: Translate, e: { id: string; name: string } | undefined) =>
+  e ? seedText(t, e.id, e.name, 1, 0) : "";
+export const entryName = (t: Translate, entry: { exerciseId: string; exerciseName: string }) =>
+  exerciseName(t, { id: entry.exerciseId, name: entry.exerciseName });
 export const exerciseTip = (t: Translate, e: { id: string; notes: string }) =>
   seedText(t, e.id, e.notes, 6, 1);
 export const collectionCount = (t: Translate, collection: Collection, count: number) =>

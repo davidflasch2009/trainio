@@ -1,3 +1,4 @@
+import { entryName, exerciseName } from "@trainio/core/i18n";
 import { formatClock } from "@trainio/core/dates";
 import {
   cardioValue,
@@ -294,12 +295,12 @@ function CollapsedCard({
         data-act="exOpen"
         data-ei={ei}
         aria-expanded="false"
-        aria-label={t("wo.openExercise", { name: en.exerciseName })}
+        aria-label={t("wo.openExercise", { name: entryName(t, en) })}
         onClick={() => openCard(model, ei)}
       >
         <span className="exc-idx">{complete ? <Icon name="check" /> : ei + 1}</span>
         <span className="grow" style={{ minWidth: 0 }}>
-          <span className="exc-name">{en.exerciseName}</span>
+          <span className="exc-name">{entryName(t, en)}</span>
           <span className="exc-sub">{sub}</span>
         </span>
         {complete ? null : <span className="exc-cnt">{`${done.length}/${ws.length}`}</span>}
@@ -408,7 +409,7 @@ function SimpleCard({
             data-id={en.exerciseId}
             onClick={() => void openExerciseDetail(en.exerciseId)}
           >
-            {en.exerciseName}
+            {entryName(t, en)}
           </button>
           <button
             className="exs-goal"
@@ -671,7 +672,7 @@ export function CardioCard({
             data-id={en.exerciseId}
             onClick={() => void openExerciseDetail(en.exerciseId)}
           >
-            {en.exerciseName}
+            {entryName(t, en)}
           </button>
           {goal ? (
             <div className="exs-goal" style={{ textDecoration: "none" }}>
@@ -929,7 +930,7 @@ const bigRingLength = 2 * Math.PI * 120;
 
 function restLabel(draft: Draft) {
   const next = draft.rest?.next;
-  return next ? t("rest.next", { name: next.name, n: next.set }) : "";
+  return next ? t("rest.next", { name: exerciseName(t, next), n: next.set }) : "";
 }
 
 const restText = (left: number) => (left > 0 ? formatClock(Math.ceil(left)) : t("rest.go"));
@@ -1137,7 +1138,9 @@ export function RestDock({ draft, settings }: { draft: Draft | null; settings: S
       const sel = draft.selected;
       const en = sel ? draft.entries[sel.entry] : undefined;
       const next =
-        sel && en ? t("rest.nextSet", { name: en.exerciseName, n: sel.set + 1 }) : t("rest.onward");
+        sel && en
+          ? t("rest.nextSet", { name: entryName(t, en), n: sel.set + 1 })
+          : t("rest.onward");
       toast(t("rest.over", { next }), "success", { cat: "workout" });
     }
     if (left < -60) skip();

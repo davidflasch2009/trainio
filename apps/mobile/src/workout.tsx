@@ -1,3 +1,4 @@
+import { entryName, exerciseName } from "@trainio/core/i18n";
 import { formatClock } from "@trainio/core/dates";
 import {
   addSet,
@@ -479,7 +480,7 @@ function Entry({
     >
       <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
         <View style={{ flex: 1 }}>
-          <Text style={{ color: c.text, fontSize: 17, fontWeight: "700" }}>{en.exerciseName}</Text>
+          <Text style={{ color: c.text, fontSize: 17, fontWeight: "700" }}>{entryName(t, en)}</Text>
           {kind === "cardio" ? null : (
             <Text style={{ color: c.textDim, fontSize: 13, marginTop: 2 }}>
               {`${workSets(en).length} × ${goalReps(en, kind)}${kind === "sec" ? " s" : ""}${en.uni ? t("wo.perSide") : ""}${weight ? ` · ${f.weight(weight)}` : ""}`}
@@ -604,7 +605,7 @@ function Rest({ draft, now, c }: { draft: Draft; now: number; c: Palette }) {
         </Text>
         {next ? (
           <Text style={{ color: c.textDim, fontSize: 12 }}>
-            {t("rest.next", { name: next.name, n: next.set })}
+            {t("rest.next", { name: exerciseName(t, next), n: next.set })}
           </Text>
         ) : null}
       </View>

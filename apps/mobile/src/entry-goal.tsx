@@ -1,3 +1,4 @@
+import { entryName } from "@trainio/core/i18n";
 import { applyGoal, workSets } from "@trainio/core/draft";
 import {
   bumpEntryGoal,
@@ -108,7 +109,7 @@ export function EntryGoalSheet({
         contentContainerStyle={{ padding: 20, paddingBottom: 40, gap: 6 }}
         keyboardShouldPersistTaps="handled"
       >
-        <Text style={{ color: c.text, fontSize: 20, fontWeight: "700" }}>{en.exerciseName}</Text>
+        <Text style={{ color: c.text, fontSize: 20, fontWeight: "700" }}>{entryName(t, en)}</Text>
         <Text style={{ color: c.accentText, fontWeight: "600" }}>
           {entryGoalSummary(goal, sec, settings.unit, t)}
         </Text>

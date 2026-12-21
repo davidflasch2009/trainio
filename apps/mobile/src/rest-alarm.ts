@@ -1,3 +1,4 @@
+import { exerciseName } from "@trainio/core/i18n";
 import type { Draft } from "@trainio/core/draft";
 import type { Model } from "@trainio/core/model";
 import { feature } from "@trainio/core/settings";
@@ -50,7 +51,7 @@ export function useRestAlarm(draft: Draft, model: Model) {
   const notifyRestDone = feature(model.settingsFields, "notifyRestDone");
   const rest = draft.rest;
   const endsAt = rest?.endsAt ?? 0;
-  const nextName = rest?.next?.name ?? null;
+  const nextName = rest?.next ? exerciseName(t, rest.next) : null;
   const nextSet = rest?.next?.set ?? 0;
   const { restWarnSec, wakeLock } = settings;
   useEffect(() => {

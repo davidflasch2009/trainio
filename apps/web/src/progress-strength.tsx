@@ -1,3 +1,4 @@
+import { exerciseName } from "@trainio/core/i18n";
 import type { StrengthSession } from "@trainio/core/analytics";
 import { isoWeek } from "@trainio/core/dates";
 
@@ -50,7 +51,7 @@ function SincePr({
   firstDay: number;
 }) {
   const { last, fix, fixNewer, since } = sinceRecord(model, ids, today, firstDay);
-  const name = (id: string) => model.exerciseById.get(id)?.name ?? "";
+  const name = (id: string) => exerciseName(t, model.exerciseById.get(id));
   return (
     <div className="chart-card">
       <div className="cc-head">
@@ -80,7 +81,7 @@ export function Strength({ model, ui, f, today, range, full }: Props) {
   const { index, settings } = model;
   const c = chartColors();
   const unit = settings.unit;
-  const name = (id: string) => model.exerciseById.get(id)?.name ?? "";
+  const name = (id: string) => exerciseName(t, model.exerciseById.get(id));
   const {
     ids,
     count,

@@ -1,3 +1,4 @@
+import { exerciseName } from "@trainio/core/i18n";
 import { dayNumber, isoDate } from "@trainio/core/dates";
 import { addExercises, autoSelect, startDraft } from "@trainio/core/draft";
 import { kindOf, type Exercise } from "@trainio/core/exercises";
@@ -23,7 +24,11 @@ function start(model: Model, exercise: Exercise, intervals: boolean) {
         Object.assign({}, addExercises(draft, ctx, [exercise]), { open: draft.entries.length }),
       )
     : addExercises(
-        startDraft({ name: exercise.name }, ctx, recentBodyWeight(model, dayNumber(isoDate()))),
+        startDraft(
+          { name: exerciseName(t, exercise) },
+          ctx,
+          recentBodyWeight(model, dayNumber(isoDate())),
+        ),
         ctx,
         [exercise],
       );
@@ -50,7 +55,7 @@ export default function CardioStart() {
       (a, b) =>
         use(b.id).day - use(a.id).day ||
         use(b.id).count - use(a.id).count ||
-        a.name.localeCompare(b.name, language),
+        exerciseName(t, a).localeCompare(exerciseName(t, b), language),
     );
   return (
     <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top + 8 }}>
@@ -78,7 +83,7 @@ export default function CardioStart() {
             style={{ ...c.card, padding: 14, flexDirection: "row", alignItems: "center", gap: 10 }}
           >
             <Icon name="heart" size={18} color={uses.has(e.id) ? c.accentText : c.textDim} />
-            <Text style={{ color: c.text, fontWeight: "600", flex: 1 }}>{e.name}</Text>
+            <Text style={{ color: c.text, fontWeight: "600", flex: 1 }}>{exerciseName(t, e)}</Text>
             <Icon name="chevR" size={18} color={c.textFaint} />
           </Pressable>
         )}

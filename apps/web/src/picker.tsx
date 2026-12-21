@@ -1,5 +1,5 @@
 import { exerciseMatches, regionOf, regions, type Exercise } from "@trainio/core/exercises";
-import { equipmentLabel, muscleLabel, regionLabel } from "@trainio/core/i18n";
+import { exerciseName, equipmentLabel, muscleLabel, regionLabel } from "@trainio/core/i18n";
 import { useDeferredValue, useState } from "react";
 import { Modal, openDialog, type Dialog } from "./dialogs.tsx";
 import { openExerciseForm } from "./exercise-detail.tsx";
@@ -9,7 +9,8 @@ import { useModel } from "./store.ts";
 import { EmptyState, language, t } from "./ui.tsx";
 
 const regionKeys = regions.map(([region]) => region);
-const byName = (a: Exercise, b: Exercise) => a.name.localeCompare(b.name, language);
+const byName = (a: Exercise, b: Exercise) =>
+  exerciseName(t, a).localeCompare(exerciseName(t, b), language);
 type Category = "all" | (typeof regionKeys)[number];
 
 function Picker({
@@ -38,7 +39,7 @@ function Picker({
     .filter(
       (e) =>
         (category === "all" || regionOf(e) === category) &&
-        (!query.trim() || exerciseMatches(e, query)),
+        (!query.trim() || exerciseMatches(e, query, [exerciseName(t, e)])),
     )
     .sort(byName);
   if (!query.trim() && (category === "all" || category === "cardio"))
@@ -121,7 +122,7 @@ function Picker({
               >
                 <RegionDot exercise={e} />
                 <span className="grow" style={{ minWidth: 0 }}>
-                  <div className="bold ellipsis">{e.name}</div>
+                  <div className="bold ellipsis">{exerciseName(t, e)}</div>
                   <div className="ex-meta ellipsis">
                     {`${e.muscleGroups.map((m) => muscleLabel(t, m)).join(", ")} · ${equipmentLabel(t, e.equipment)}`}
                   </div>

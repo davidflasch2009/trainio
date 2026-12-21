@@ -1,3 +1,4 @@
+import { exerciseName } from "@trainio/core/i18n";
 import { figureOf, type Figure } from "@trainio/core/body-map";
 import { isoWeek } from "@trainio/core/dates";
 import { muscles, type Muscle } from "@trainio/core/exercises";
@@ -187,7 +188,7 @@ function RegionSheet({
             >
               <View style={{ flex: 1 }}>
                 <Text style={{ color: c.text, fontWeight: "600" }}>
-                  {model.exerciseById.get(id)?.name ?? ""}
+                  {exerciseName(t, model.exerciseById.get(id))}
                 </Text>
                 <Text style={{ color: c.textDim, fontSize: 12 }}>
                   {t(main(id) ? "mu.main" : "mu.helper")}
@@ -218,7 +219,7 @@ function RegionSheet({
                     paddingVertical: 8,
                   }}
                 >
-                  <Text style={{ color: c.text }}>{e.name}</Text>
+                  <Text style={{ color: c.text }}>{exerciseName(t, e)}</Text>
                 </Pressable>
               ))}
             </View>
@@ -468,7 +469,9 @@ export function Muscles({ model, f, today, range, c }: ProgressProps & { model: 
                       }
                       style={{ minHeight: 32, justifyContent: "center" }}
                     >
-                      <Text style={{ color: c.accentText, fontSize: 13 }}>{e.name}</Text>
+                      <Text style={{ color: c.accentText, fontSize: 13 }}>
+                        {exerciseName(t, e)}
+                      </Text>
                     </Pressable>
                   ))}
                 </View>

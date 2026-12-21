@@ -1,5 +1,5 @@
 import { exerciseMatches } from "@trainio/core/exercises";
-import { equipmentLabel, muscleLabel } from "@trainio/core/i18n";
+import { exerciseName, equipmentLabel, muscleLabel } from "@trainio/core/i18n";
 import { useDeferredValue, useState } from "react";
 import { FlatList, Modal, Pressable, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -27,11 +27,12 @@ export function ExercisePicker({
   const items = model.exercises
     .filter((e) =>
       exerciseMatches(e, search, [
+        exerciseName(t, e),
         ...e.muscleGroups.map((m) => muscleLabel(t, m)),
         equipmentLabel(t, e.equipment),
       ]),
     )
-    .toSorted((a, b) => a.name.localeCompare(b.name, language));
+    .toSorted((a, b) => exerciseName(t, a).localeCompare(exerciseName(t, b), language));
   const toggle = (id: string) =>
     setMarked((m) => (m.includes(id) ? m.filter((x) => x !== id) : [...m, id]));
   return (
@@ -93,7 +94,7 @@ export function ExercisePicker({
                 }}
               >
                 <View style={{ flex: 1 }}>
-                  <Text style={{ color: c.text, fontWeight: "600" }}>{e.name}</Text>
+                  <Text style={{ color: c.text, fontWeight: "600" }}>{exerciseName(t, e)}</Text>
                   <Text style={{ color: c.textDim, fontSize: 12 }}>
                     {e.muscleGroups.map((m) => muscleLabel(t, m)).join(", ")}
                   </Text>

@@ -1,3 +1,4 @@
+import { entryName } from "@trainio/core/i18n";
 import { parseDuration } from "@trainio/core/dates";
 import {
   finishHiit,
@@ -71,7 +72,7 @@ function finish(complete: boolean) {
     playSound(settings, "gong");
     vibrate(settings, [200, 100, 200, 100, 400]);
   }
-  const name = done.entry?.exerciseName ?? "";
+  const name = done.entry ? entryName(t, done.entry) : "";
   if (running)
     publishResult({
       complete,
