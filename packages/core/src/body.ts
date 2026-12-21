@@ -393,6 +393,8 @@ export function bodyRatios(entries: readonly BodyEntryValues[], sex: Json | unde
     waistHipHealthy: waistHip === null ? null : waistHip < (sex === "f" ? 0.85 : 0.9),
     armThigh: ratio("armCm", "thighCm"),
   };
+}
+
 /** The photo doc a saved entry writes: a new photo, or its photo moved to the entry's new date. */
 export function photoPut(
   entryId: string,

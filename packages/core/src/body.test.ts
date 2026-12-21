@@ -255,6 +255,8 @@ test("body fat, lean mass, measurements and ratios from the entries", () => {
     false,
     null,
   ]);
+});
+
 test("a saved entry writes its new photo or moves its photo to the new date", () => {
   expect(photoPut("e1", null, "2026-11-02", null, undefined, 5)).toBeNull();
   expect(photoPut("e1", "p1", "2026-11-02", "data:x", undefined, 5)).toEqual({
