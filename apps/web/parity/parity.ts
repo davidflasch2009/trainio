@@ -251,15 +251,12 @@ const steps: Step[] = [
     },
   },
   { name: "progress", go: tab("progress") },
-  ...["ppl", "ghHeat", "moreStats", "durh", "prm", "ms"].map((part) => ({
+  ...["ppl", "ghHeat", "moreStats", "durh", "prm"].map((part) => ({
     name: `progress-${part}`,
     go: async (page: Page) => {
       await tab("progress")(page);
       await page.evaluate((id) => {
-        const el =
-          id === "ms"
-            ? document.querySelector("#tab-progress .badges-grid")
-            : document.querySelector(`#${id}, #cv-${id}`)?.closest(".chart-card, #moreStats");
+        const el = document.querySelector(`#${id}, #cv-${id}`)?.closest(".chart-card, #moreStats");
         const col = document.querySelector(".main-col");
         if (el && col)
           col.scrollTop += el.getBoundingClientRect().top - col.getBoundingClientRect().top - 120;
