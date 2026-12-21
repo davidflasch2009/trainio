@@ -3,12 +3,12 @@ import { accents, accentVars, contrast, designSurfaces, validHex } from "@traini
 import type { JsonObject } from "@trainio/core/json";
 import type { Model } from "@trainio/core/model";
 import { designs, feature, settingDefaults } from "@trainio/core/settings";
+import { movedTile, tilesOf, toggledTile, type TileKey } from "@trainio/core/tiles";
 import type { ReactNode } from "react";
 import { Icon } from "./icons.tsx";
 import { pickExercises } from "./picker.tsx";
 import { Dropdown, t } from "./ui.tsx";
 import { saveSettings } from "./store.ts";
-import { homeTiles, tileAvailable } from "./start.tsx";
 import { toast } from "./toast.tsx";
 import { mi, mRow, settingText, st, type Section } from "./settings-rows.tsx";
 
@@ -193,36 +193,26 @@ function Swatches({ model }: { model: Model }) {
   );
 }
 
-const tileKeys = homeTiles.map(([k]) => k);
-type TileKey = (typeof tileKeys)[number];
-
 const pickLift = async () =>
   (await pickExercises({ multi: false, title: t("look.tileLiftTitle") }))?.[0] ?? null;
 
 function TileChooser({ model }: { model: Model }) {
   const fields = model.settingsFields;
-  const all = model.settings.homeTiles.flatMap((k) => {
-    const key = tileKeys.find((x) => x === k);
-    return key ? [key] : [];
-  });
-  const on = all.filter((k) => tileAvailable(fields, k));
-  const off = tileKeys.filter((k) => tileAvailable(fields, k) && !on.includes(k));
+  const { all, on, off } = tilesOf(model.settings.homeTiles, fields);
   const lift = model.exerciseById.get(model.settings.homeLiftEx);
   const toggle = async (k: TileKey) => {
-    if (on.includes(k)) return setLook({ homeTiles: all.filter((x) => x !== k) });
+    if (on.includes(k)) return setLook({ homeTiles: toggledTile(all, k) });
     if (k === "lift" && !lift) {
       const id = await pickLift();
-      if (id) setLook({ homeLiftEx: id, homeTiles: [...all, k] });
+      if (id) setLook({ homeLiftEx: id, homeTiles: toggledTile(all, k) });
       return;
     }
-    setLook({ homeTiles: [...all, k] });
+    setLook({ homeTiles: toggledTile(all, k) });
   };
   /** Swaps two visible tiles; hidden ones (feature off) keep their place. */
   const move = (k: TileKey, d: number) => {
-    const j = on.indexOf(k) + d;
-    const other = on[j];
-    if (j < 0 || !other) return;
-    setLook({ homeTiles: all.map((x) => (x === k ? other : x === other ? k : x)) });
+    const moved = movedTile(all, on, k, d);
+    if (moved) setLook({ homeTiles: moved });
   };
   const row = (k: TileKey) => {
     const active = on.includes(k);
