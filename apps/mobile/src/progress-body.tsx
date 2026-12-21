@@ -22,7 +22,7 @@ import { newId } from "@trainio/core/store";
 import { fromUnit, parseNumber, toUnit, weightInput } from "@trainio/core/units";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Alert, Pressable, Text, TextInput, View } from "react-native";
+import { Alert, Image, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { BarChart, dateLabel, LineChart } from "./charts.tsx";
 import { t } from "./i18n.ts";
 import { Icon } from "./icon.tsx";
@@ -318,6 +318,34 @@ export function Body({ model, f, today, range, c }: ProgressProps) {
             {ratioRow(t("body.armThigh"), ratios.armThigh)}
           </Card>
         </>
+      ) : null}
+      {on("f_photos") ? (
+        <Card title={t("body.photos")} info={t("body.photosInfo")} c={c}>
+          {model.photos.length ? (
+            <ScrollView horizontal contentContainerStyle={{ gap: 8 }}>
+              {model.photos.map((p) => (
+                <Pressable
+                  key={p.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("body.photoOf", { date: dateLabel(dayNumber(p.date)) })}
+                  onPress={() => router.push({ pathname: "/photo-compare", params: { id: p.id } })}
+                  style={{ gap: 4, alignItems: "center" }}
+                >
+                  <Image
+                    source={{ uri: p.data }}
+                    style={{ width: 84, aspectRatio: 3 / 4, borderRadius: c.radius }}
+                    resizeMode="cover"
+                  />
+                  <Text style={{ color: c.textDim, fontSize: 12 }}>
+                    {dateLabel(dayNumber(p.date))}
+                  </Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          ) : (
+            <Text style={{ color: c.textFaint }}>{t("body.noPhotos")}</Text>
+          )}
+        </Card>
       ) : null}
       <Card title={t("body.history")} c={c}>
         <Pressable
