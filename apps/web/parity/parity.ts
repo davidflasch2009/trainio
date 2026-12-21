@@ -115,20 +115,6 @@ async function startHiit(page: Page) {
   await page.waitForFunction(() => document.querySelectorAll(".modal-wrap").length === 1);
 }
 
-/** Starts the first workout and switches it to the focus view. */
-async function startFocus(page: Page) {
-  await startTemplate(page);
-  await page.locator('[data-act="woMore"]').click();
-  await pick(page, '.modal-wrap.open [data-k="view"]');
-  await page.locator(".focus .fc-cur").waitFor();
-  await page.waitForFunction(() => !document.querySelector(".modal-wrap"));
-}
-
-const doneInFocus = async (page: Page) => {
-  await page.locator('.fc-cur [data-act="setDone"]').click();
-  await page.waitForFunction(() => !document.querySelector("#toastRoot")?.children.length);
-};
-
 /** Holds a finger on the first open set row, moved sideways by `dx` but not yet lifted. */
 const swipeRow = (dx: number) => async (page: Page) => {
   await startTemplate(page);
@@ -898,28 +884,6 @@ const steps: Step[] = [
           document.querySelector<HTMLElement>('.modal-wrap.open [data-x="skip"]')?.click();
       });
       await page.locator('.modal-wrap.open [data-x="ok"]').waitFor();
-    },
-  },
-  { name: "workout-focus", fresh: true, go: startFocus },
-  {
-    name: "workout-focus-set",
-    fresh: true,
-    go: async (page) => {
-      await startFocus(page);
-      await doneInFocus(page);
-      await page.locator(".fc-pill.done").first().waitFor();
-    },
-  },
-  {
-    name: "workout-focus-back",
-    fresh: true,
-    go: async (page) => {
-      await startFocus(page);
-      await doneInFocus(page);
-      await doneInFocus(page);
-      await doneInFocus(page);
-      await page.locator('.fc-head [data-act="focusNav"]').first().click();
-      await page.locator(".fc-pill.done.cur").waitFor();
     },
   },
   {

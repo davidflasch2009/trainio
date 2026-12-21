@@ -859,19 +859,6 @@ function groupsOf(
         {
           head: t("more.view"),
           items: [
-            mi(
-              t("more.woView"),
-              t("more.woViewSub"),
-              <Seg
-                model={model}
-                k="woView"
-                opts={[
-                  ["list", t("more.list")],
-                  ["focus", t("more.focus")],
-                ]}
-              />,
-              "liste fokus",
-            ),
             toggle("woCollapse", "zuklappen einklappen"),
             toggle("autoScroll", "scrollen"),
             toggle("wakeLock", "display sperre wake lock"),

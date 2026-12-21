@@ -33,7 +33,7 @@ import {
 import { formatter } from "@trainio/core/format";
 import type { Format } from "@trainio/core/format";
 import { recentBodyWeight, type Model } from "@trainio/core/model";
-import { feature, type Settings } from "@trainio/core/settings";
+import type { Settings } from "@trainio/core/settings";
 import { newId } from "@trainio/core/store";
 import type { Template } from "@trainio/core/templates";
 import { fromUnit, parseNumber, weightInput } from "@trainio/core/units";
@@ -51,9 +51,6 @@ export { goalReps, minutesText, workSets };
 
 export const save = (next: Draft | null) => flushSync(() => workoutDraft.set(next));
 
-/** Whether the running workout shows one exercise at a time. */
-export const focusShown = (model: Model, draft: Draft) =>
-  model.settings.focusView && feature(model.settingsFields, "f_focus") && draft.entries.length > 0;
 export const kindIn = (model: Model, id: string) => kindOf(model.exerciseById.get(id));
 export const column = () => document.querySelector<HTMLElement>(".main-col");
 export const cardOf = (en: DraftEntry) => document.getElementById(`ex-${en.uid}`);
@@ -300,12 +297,6 @@ export function completeAt(model: Model, ei: number, si: number) {
   const after = liveStats(result.draft);
   if (after.total && after.done === after.total && pctBefore.done < pctBefore.total)
     replay(document.querySelector(".wo-progress i"), "fx-glow");
-  if (focusShown(model, result.draft)) {
-    if (result.draft.focus !== ei) column()?.scrollTo({ top: 0, behavior: "smooth" });
-    else if (!result.exerciseDone && settings.autoScroll)
-      requestAnimationFrame(() => revealAboveDock(settings, result.draft));
-    return;
-  }
   if (!settings.autoScroll) return;
   const next = result.draft.entries[openIndex(result.draft)];
   requestAnimationFrame(() => {
@@ -326,7 +317,7 @@ export function fillAt(model: Model, ei: number) {
   if (!filled) return;
   vibrate(model.settings, 8);
   save(next);
-  replay(document.querySelectorAll(`.set-in[data-ei="${ei}"], .fc-in[data-ei="${ei}"]`), "fx-fill");
+  replay(document.querySelectorAll(`.set-in[data-ei="${ei}"]`), "fx-fill");
   toast(t("wo.filled", { count: filled }), "success", { cat: "workout" });
 }
 
@@ -336,10 +327,7 @@ export function addSetAt(model: Model, ei: number) {
   const next = addSet(draft, contextOf(model), ei);
   withCards(model.settings, () => save(next));
   const si = (next.entries[ei]?.sets.length ?? 1) - 1;
-  replay(
-    document.querySelector(`${rowSelector(ei, si)}, .fc-pill[data-ei="${ei}"][data-si="${si}"]`),
-    "fx-up",
-  );
+  replay(document.querySelector(rowSelector(ei, si)), "fx-up");
 }
 
 export function openCard(model: Model, ei: number) {

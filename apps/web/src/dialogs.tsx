@@ -178,8 +178,7 @@ export function Modal({
       if (innerWidth >= 700 || e.touches.length !== 1 || !touch || !target) return;
       head = !!target.closest(".modal-head");
       if (!head && !(target.closest(".modal-body") && (body()?.scrollTop ?? 0) <= 0)) return;
-      if (!head && target.closest("input, textarea, select, .chips, .seg, .fc-sets, .hscroll"))
-        return;
+      if (!head && target.closest("input, textarea, select, .chips, .seg, .hscroll")) return;
       y0 = ly = touch.clientY;
       x0 = touch.clientX;
       dy = 0;

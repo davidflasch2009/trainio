@@ -192,43 +192,7 @@
 .set-num.fix i { background: var(--warning); padding: 2px; display: grid; place-items: center; }
 .set-num.fix i svg { width: 9px; height: 9px; stroke-width: 3; }
 
-/* Fokus-Modus: eine Übung, große Eingaben */
-.focus { background: var(--surface); border: var(--bw) solid var(--border); border-radius: var(--radius); box-shadow: var(--card-shadow); overflow: hidden; margin-bottom: 12px; }
-.fc-head { display: flex; align-items: center; gap: 4px; padding: 10px 6px 4px; }
-.fc-head .fc-title { flex: 1; min-width: 0; text-align: center; }
-.fc-head .fc-of { font-size: calc(11.5px * var(--fs)); font-weight: var(--fw-x); color: var(--text-faint); text-transform: uppercase; letter-spacing: .06em; }
-.fc-head .fc-name { font-size: calc(21px * var(--fs)); font-weight: var(--fw-x); background: none; border: 0; padding: 0; color: var(--text); font-family: var(--font-display); text-transform: var(--title-transform); letter-spacing: var(--title-spacing); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; margin: 0 auto; }
-.fc-sets { display: flex; gap: 6px; overflow-x: auto; padding: 4px 12px 10px; scrollbar-width: none; }
-.fc-sets::-webkit-scrollbar { display: none; }
-.fc-pill { flex-shrink: 0; min-width: 58px; min-height: 52px; padding: 5px 8px; border-radius: calc(12px * var(--rs)); border: var(--bw) solid var(--border); background: var(--surface-2); color: var(--text-dim); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; position: relative; }
-.fc-pill b { font-size: calc(14px * var(--fs)); font-weight: var(--fw-x); color: var(--text); }
-.fc-pill small { font-size: calc(11px * var(--fs)); font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.fc-pill.done { background: color-mix(in srgb, var(--accent) 16%, var(--surface-2)); border-color: var(--accent-dim); }
-.fc-pill.done b::after { content: ' ✓'; color: var(--accent-text); }
-.fc-pill.cur { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
-.fc-pill.warm b { color: var(--warning); }
-.fc-pill.add { min-width: 46px; color: var(--accent-text); border-style: dashed; }
-.fc-pill.add svg { width: 20px; height: 20px; }
-.fc-cur { padding: 12px; background: var(--surface-2); border-top: var(--bw) solid var(--border); display: flex; flex-direction: column; gap: 10px; }
-.fc-label { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-.fc-label b { font-size: calc(17px * var(--fs)); font-weight: var(--fw-x); }
-.fc-label span { font-size: calc(12.5px * var(--fs)); color: var(--text-dim); font-variant-numeric: tabular-nums; }
-.fc-steppers { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
-.fc-big .stepper { grid-template-columns: 40px minmax(0, 1fr) 40px; background: var(--surface); }
-.fc-big .stepper button { height: 68px; }
-.fc-big .stepper input { height: 68px; font-size: max(16px, calc(26px * var(--fs))); font-weight: var(--fw-x); letter-spacing: -.03em; }
-.fc-cur .rpe-chips { display: flex; gap: 6px; align-items: center; }
-.fc-cur .rpe-chips button { flex: 1; min-height: 40px; border-radius: calc(10px * var(--rs)); border: var(--bw) solid var(--border); background: var(--surface); font-weight: var(--fw-b); color: var(--text-dim); padding: 0; }
-.fc-cur .rpe-chips button.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-.fc-done { padding: 20px 14px; text-align: center; border-top: var(--bw) solid var(--border); background: var(--surface-2); }
-.fc-done .big-check { width: 54px; height: 54px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; margin: 0 auto 10px; }
-.fc-done .big-check svg { width: 28px; height: 28px; }
-.fc-foot { display: flex; gap: 8px; padding: 10px 12px 12px; flex-wrap: wrap; }
-.fc-foot .btn { flex: 1; }
 @media (min-width: 900px) { .wo-body { max-width: 820px; margin: 0 auto; } }
-.fc-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
-.fc-nav .btn { min-width: 0; }
-.fc-nav .btn span { overflow: hidden; text-overflow: ellipsis; }
 
 /* Ziel-Editor & Übersicht */
 .ge-sum { text-align: center; padding: 12px; border-radius: calc(14px * var(--rs)); background: var(--accent-soft); color: var(--accent-text); font-weight: var(--fw-x); font-size: calc(18px * var(--fs)); font-variant-numeric: tabular-nums; }
@@ -288,7 +252,6 @@
 .hint-chip.pin { background: color-mix(in srgb, var(--warning, #f5c542) 16%, var(--surface-2)); color: var(--text); }
 .pin-card { width: 100%; text-align: left; color: inherit; font: inherit; background: color-mix(in srgb, var(--warning, #f5c542) 10%, var(--surface-2)); border-style: dashed; }
 .cd-sum { padding: 6px 14px 2px; font-size: calc(13px * var(--fs)); font-weight: var(--fw-b); color: var(--accent-text); font-variant-numeric: tabular-nums; }
-.focus .fc-cardio { margin: 8px 0 0; border: 0; box-shadow: none; background: transparent; }
 .exs .set-head, .exs .set-row { grid-template-columns: 30px minmax(0, 1fr) minmax(0, 1fr) 48px; gap: 8px; padding: 0 12px; }
 .exs .rpe .set-head, .exs .rpe .set-row { grid-template-columns: 30px minmax(0, 1fr) minmax(0, 1fr) 64px 48px; }
 .exs .set-head span { text-align: center; }
@@ -297,7 +260,7 @@
 .exs .uni.rpe .set-head, .exs .uni.rpe .set-row { grid-template-columns: 30px minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr) 56px 46px; gap: 5px; }
 .ex-card.uni .set-head, .ex-card.uni .set-row { grid-template-columns: 34px 0 minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) var(--rpe-col, 46px) 44px; gap: 5px; }
 .ex-card.uni .set-prev, .ex-card.uni .set-head span:nth-child(2) { visibility: hidden; overflow: hidden; }
-.set-panel.uni > div:first-child, .fc-steppers.uni > .fc-big:first-child { grid-column: 1 / -1; }
+.set-panel.uni > div:first-child { grid-column: 1 / -1; }
 .uni-chip { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 10px; border-radius: 999px; border: var(--bw) solid var(--border); background: var(--surface-2); color: var(--text-dim); font: inherit; font-weight: 750; font-size: calc(12px * var(--fs)); flex-shrink: 0; cursor: pointer; }
 .uni-chip svg { width: 14px; height: 14px; }
 .uni-chip.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }

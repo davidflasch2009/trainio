@@ -7,7 +7,7 @@
 h1, h2, h3, .topbar-title, .hello h1 { font-family: var(--font-display); }
 h1, .topbar-title { text-transform: var(--title-transform); letter-spacing: var(--title-spacing); }
 .stat .stat-value, .chart-card .cc-big b, .pr-box b, .wo-timer, .rest-dock .rest-time, .rest-ring .ring-txt b,
-.set-in, .stepper input, .fc-big input { font-family: var(--font-num); }
+.set-in, .stepper input { font-family: var(--font-num); }
 
 @media (hover: none), (pointer: coarse) {
   /* Ohne Weichzeichner (Handy) deckend – sonst scheint der Inhalt darunter durch */

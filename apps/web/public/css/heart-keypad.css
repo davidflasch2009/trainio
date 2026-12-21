@@ -158,8 +158,6 @@ body.kp-dock .rest-dock { bottom: calc(var(--kp-h, 300px) + 8px); }
 body.kp-open .fab { display: none; }
 /* Feld, in das die Tastatur gerade schreibt */
 .set-in.kp-target { box-shadow: 0 0 0 2px var(--accent); }
-.fc-big .stepper { transition: box-shadow .2s; }
-.fc-big .stepper:has(.kp-target) { box-shadow: 0 0 0 2px var(--accent); }
 @media (min-width: 900px) { .numpad { left: auto; right: 0; width: 420px; border-left: var(--bw) solid var(--border); border-top-left-radius: calc(18px * var(--rs)); } }
 /* Tastatur passend zum Design */
 [data-design="fokus"] .kp-k.kp-pm { background: transparent; border-color: var(--border-strong); color: var(--text); }
