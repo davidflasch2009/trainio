@@ -15,5 +15,6 @@ allowBuilds:
   core-js: false
   esbuild: true
   protobufjs: false
+  re2: false
 
 strictPeerDependencies: true

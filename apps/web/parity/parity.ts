@@ -184,7 +184,7 @@ const openMore = (id: string) => async (page: Page) => {
 
 const openArrow = async (page: Page) => {
   await openMore("data")(page);
-  await page.locator('.btn-arrow[data-act="openArrow"]').click();
+  await page.locator('[data-act="openArrow"]').click();
   await page.locator(".modal-wrap.open #impText").waitFor();
 };
 
@@ -392,8 +392,6 @@ const steps: Step[] = [
     [
       ["body", ""],
       ["body-b5", "#cv-b5"],
-      ["body-b3", "#cv-b3"],
-      ["body-b4", "#cv-b4"],
       ["body-history", "#bodyHistory"],
     ] as const
   ).map(([name, target]) => ({
@@ -403,25 +401,6 @@ const steps: Step[] = [
       if (target) await scrollTo(page, target);
     },
   })),
-  ...(["", "#cv-b2", "#cv-b4"] as const).map((target) => ({
-    name: `body-all${target ? `-${target.slice(4)}` : ""}`,
-    settings: { f_bodyFat: true, f_measures: true, f_photos: true },
-    go: async (page: Page) => {
-      await openBody(page);
-      if (target) await scrollTo(page, target);
-    },
-  })),
-  {
-    name: "body-all-new",
-    settings: { f_bodyFat: true, f_measures: true, f_photos: true },
-    fresh: true,
-    go: async (page) => {
-      await openBody(page);
-      await scrollTo(page, '[data-act="bodyNew"]');
-      await page.locator('[data-act="bodyNew"]').click();
-      await page.locator(".modal-wrap.open .measure-grid").waitFor();
-    },
-  },
   ...(
     [
       ["body-new", '[data-act="bodyNew"]', "#bfDate"],

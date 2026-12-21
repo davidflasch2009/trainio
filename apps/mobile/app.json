@@ -31,14 +31,6 @@
       "expo-sharing",
       "expo-audio",
       [
-        "expo-image-picker",
-        {
-          "photosPermission": "Trainio adds your pictures to your progress photos.",
-          "cameraPermission": "Trainio takes your progress photos.",
-          "microphonePermission": false
-        }
-      ],
-      [
         "expo-notifications",
         {
           "sounds": [

@@ -152,9 +152,6 @@ export const settingDefaults: JsonObject = {
   prefillText: false,
   displayName: "",
   barKg: 20,
-  f_bodyFat: false,
-  f_measures: false,
-  f_photos: false,
   warmupBar: true,
   design: "balance",
   accent: "",
@@ -217,12 +214,11 @@ export const featureList = [
       "f_moreStats",
     ],
   ],
-  ["body", ["f_bodyFat", "f_measures", "f_photos"]],
   [
     "workout",
     ["f_warmup", "f_plates", "f_suggest", "f_prs", "f_setTypes", "f_focus", "f_woExtras"],
   ],
-  ["tools", ["f_arrow", "f_tools"]],
+  ["tools", ["f_tools"]],
 ] as const;
 
 /** A birth year typed in, for someone at least 8 years old and born after 1920; else none. */
