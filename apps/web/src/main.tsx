@@ -20,7 +20,7 @@ import { Training } from "./training.tsx";
 import { RestDock } from "./workout.tsx";
 import { useWakeLock } from "./feedback.ts";
 import { hiitTicker } from "./hiit.tsx";
-import { closeLibrary, closeMoreSub, More, reselectMore, useMore } from "./more.tsx";
+import { closeLibrary, closeMoreSub, More, parentOf, reselectMore, useMore } from "./more.tsx";
 import { Progress } from "./progress.tsx";
 import { sync, useAccount } from "./account.ts";
 import "./edge.ts";
@@ -124,6 +124,7 @@ function App() {
   const navTab = peek ? "more" : tab;
   const back = tab === "more" && more.sub ? closeMoreSub : peek ? closeLibrary : null;
   const mini = tab === "more" && more.sub ? t(`more.g.${more.sub}`) : "";
+  const backTo = tab === "more" && more.sub ? parentOf(more.sub) : null;
   const full = motionFull(model.settings);
   useWakeLock(Boolean(draft && !draft.editing && model.settings.wakeLock));
   useEffect(hiitTicker, []);
@@ -202,7 +203,7 @@ function App() {
                   onClick={back}
                 >
                   <Icon name="chevL" />
-                  {` ${t("tab.more")}`}
+                  {` ${t(backTo ? `more.g.${backTo}` : "tab.more")}`}
                 </button>
                 <span className="grow" />
               </>
