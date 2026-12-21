@@ -10,23 +10,20 @@ import {
   weeklyChanges,
   weightTrend,
   weightEntry,
+  bodyEntryLabel,
   bodyForm,
-  comparePair,
-  photoPut,
   savedBodyEntry,
   type BodyForm,
-  bodyRatios,
-  fatSeries,
   goalWeightOut,
-  measureSeries,
   pickRateGoal,
   rateForm,
   rateState,
   rateText,
   savedRate,
-  type Measure,
 } from "./body.ts";
 import { dayNumber } from "./dates.ts";
+import { formatter } from "./format.ts";
+import type { JsonObject } from "./json.ts";
 import { phasesOf } from "./progress.ts";
 
 const mon = dayNumber("2026-11-02");
@@ -130,56 +127,58 @@ test("the phase form checks dates and rate and fills the default name", () => {
   expect(phasesWithout([{ id: "a" }, { id: "b" }, 3], "a")).toEqual([{ id: "b" }, 3]);
 });
 
-test("the body editor saves what is valid, in kg, and names the first problem", () => {
+test("the body editor saves what is valid, in kg, keeps what it does not show, and names the first problem", () => {
   const empty = bodyForm(null, 80, "kg", "2026-12-20");
-  expect(empty).toMatchObject({ date: "2026-12-20", weight: "80", fat: "", notes: "" });
-  const save = (patch: Partial<BodyForm>, photo: string | null = null) =>
-    savedBodyEntry({ ...empty, ...patch }, "kg", "2026-12-20", photo, 5);
+  expect(empty).toEqual({ date: "2026-12-20", weight: "80", notes: "" });
+  const save = (patch: Partial<BodyForm>, raw?: JsonObject) =>
+    savedBodyEntry({ ...empty, ...patch }, "kg", "2026-12-20", raw, 5);
   expect(save({ date: "20.12.2026" })).toEqual({ problem: "badDate" });
   expect(save({ date: "2026-12-21" })).toEqual({ problem: "futureDate" });
-  expect(save({ sizes: { waistCm: "abc" } })).toEqual({ problem: "measureRange" });
-  expect(save({ sizes: { waistCm: "301" } })).toEqual({ problem: "measureRange" });
   expect(save({ weight: "5" })).toEqual({ problem: "weightRange" });
-  expect(save({ fat: "71" })).toEqual({ problem: "fatRange" });
   expect(save({ weight: "" })).toEqual({ problem: "needValue" });
-  expect(save({ weight: "" }, "p1").fields).toMatchObject({ bodyWeightKg: null, photoId: "p1" });
-  expect(save({ weight: "80,456", fat: "15,5", sizes: { waistCm: "82" }, notes: " ok " })).toEqual({
+  expect(save({ weight: "80,456", notes: " ok " })).toEqual({
     fields: {
       date: "2026-12-20",
       bodyWeightKg: 80.46,
-      bodyFatPct: 15.5,
-      measurements: {
-        chestCm: null,
-        waistCm: 82,
-        hipCm: null,
-        armCm: null,
-        thighCm: null,
-        shoulderCm: null,
-        neckCm: null,
-        calfCm: null,
-      },
+      bodyFatPct: null,
+      measurements: null,
       photoUrl: null,
       photoId: null,
       notes: "ok",
       createdAt: 5,
     },
   });
-  const lb = savedBodyEntry({ ...empty, weight: "200" }, "lb", "2026-12-20", null, 5);
-  expect(lb.fields?.bodyWeightKg).toBe(90.72);
-  const entry = {
+  // body fat, measurements and a photo from the former app survive an edit, and count as a value
+  const old = {
     date: "2026-12-01",
     bodyWeightKg: 79.5,
     bodyFatPct: 14.2,
-    measurements: new Map([["armCm", 38.5]]),
+    measurements: { armCm: 38.5 },
+    photoId: "p1",
     notes: "n",
+    createdAt: 1,
   };
-  expect(bodyForm(entry, 80, "kg", "2026-12-20")).toMatchObject({
+  expect(save({ weight: "79" }, old).fields).toEqual({
+    ...old,
+    photoUrl: null,
+    date: "2026-12-20",
+    bodyWeightKg: 79,
+    notes: "",
+    createdAt: 5,
+  });
+  expect(save({ weight: "" }, { bodyFatPct: 14.2 }).fields).toMatchObject({ bodyWeightKg: null });
+  const lb = savedBodyEntry({ ...empty, weight: "200" }, "lb", "2026-12-20", undefined, 5);
+  expect(lb.fields?.bodyWeightKg).toBe(90.72);
+  expect(bodyForm({ date: "2026-12-01", bodyWeightKg: 79.5, notes: "n" }, 80, "kg", "")).toEqual({
     date: "2026-12-01",
     weight: "79,5",
-    fat: "14,2",
-    sizes: { armCm: "38,5", waistCm: "" },
     notes: "n",
   });
+  const f = formatter("en", "kg");
+  expect([
+    bodyEntryLabel(f, { bodyWeightKg: 80, notes: "ok" }),
+    bodyEntryLabel(f, { bodyWeightKg: null, notes: "" }),
+  ]).toEqual([`${f.weight(80)} · ok`, "–"]);
 });
 
 test("the rate goal editor suggests, keeps typed ranges and saves in order", () => {
@@ -216,69 +215,3 @@ test("the rate goal editor suggests, keeps typed ranges and saves in order", () 
 });
 
 const fixed = (v: number, d: number) => v.toFixed(d);
-
-const entry = (date: string, kg: number | null, pct: number | null, m: [Measure, number][]) => ({
-  date,
-  bodyWeightKg: kg,
-  bodyFatPct: pct,
-  measurements: new Map(m),
-});
-
-test("body fat, lean mass, measurements and ratios from the entries", () => {
-  const entries = [
-    entry("2026-11-02", 80, 20, [
-      ["waistCm", 90],
-      ["hipCm", 100],
-    ]),
-    entry("2026-11-09", null, 19, [["waistCm", 88]]),
-    entry("2026-11-16", 79, null, [["shoulderCm", 120]]),
-  ];
-  const { fat, lean } = fatSeries(entries, mon, mon + 10);
-  expect(fat).toEqual([
-    { x: mon, y: 20 },
-    { x: mon + 7, y: 19 },
-  ]);
-  // lean mass needs the weight of the same entry
-  expect(lean).toEqual([{ x: mon, y: 64 }]);
-  expect(fatSeries(entries, mon + 1, mon + 5).fat).toEqual([]);
-  expect(measureSeries(entries, mon, mon + 30).map((s) => [s.k, s.data.length])).toEqual([
-    ["waistCm", 2],
-    ["hipCm", 1],
-    ["shoulderCm", 1],
-  ]);
-  // the latest of each measurement, even from different entries
-  const r = bodyRatios(entries, "m");
-  expect(r.waistHip).toBeCloseTo(0.88, 6);
-  expect(r.shoulderWaist).toBeCloseTo(120 / 88, 6);
-  expect([r.waistHipHealthy, bodyRatios(entries, "f").waistHipHealthy, r.armThigh]).toEqual([
-    true,
-    false,
-    null,
-  ]);
-});
-
-test("a saved entry writes its new photo or moves its photo to the new date", () => {
-  expect(photoPut("e1", null, "2026-11-02", null, undefined, 5)).toBeNull();
-  expect(photoPut("e1", "p1", "2026-11-02", "data:x", undefined, 5)).toEqual({
-    key: "photos/p1",
-    fields: { date: "2026-11-02", data: "data:x", entryId: "e1", createdAt: 5 },
-  });
-  const raw = { date: "2026-11-01", data: "data:y", entryId: "e1", createdAt: 1 };
-  expect(photoPut("e1", "p1", "2026-11-01", null, raw, 5)).toBeNull();
-  expect(photoPut("e1", "p1", "2026-11-02", null, raw, 5)?.fields).toEqual({
-    ...raw,
-    date: "2026-11-02",
-  });
-});
-
-test("a comparison starts with the photo against the first other one, older first", () => {
-  const photos = [
-    { id: "a", date: "2026-01-01" },
-    { id: "b", date: "2026-02-01" },
-    { id: "c", date: "2026-03-01" },
-  ];
-  expect(comparePair(photos, "c")).toEqual({ before: "a", after: "c" });
-  expect(comparePair(photos, "a")).toEqual({ before: "a", after: "b" });
-  expect(comparePair(photos, "gone")).toEqual({ before: "a", after: "c" });
-  expect(comparePair([], "a")).toEqual({ before: "", after: "" });
-});
