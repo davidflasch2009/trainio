@@ -1,6 +1,6 @@
 import { entryName, exerciseName } from "@trainio/core/i18n";
 import { formatClock } from "@trainio/core/dates";
-import { write } from "@trainio/core/docs";
+import { keyOf, write } from "@trainio/core/docs";
 import { cardioOf, kindOf, type Exercise } from "@trainio/core/exercises";
 import { formatter, type Format } from "@trainio/core/format";
 import { modelOf } from "@trainio/core/model";
@@ -16,6 +16,7 @@ import { language, t } from "../../src/i18n.ts";
 import { Icon } from "../../src/icon.tsx";
 import { store, useModel } from "../../src/store.ts";
 import { usePalette } from "../../src/theme.ts";
+import { withUndo } from "../../src/undo.tsx";
 
 function Entry({
   entry,
@@ -130,21 +131,14 @@ export default function WorkoutDetail() {
     workoutDraft.set(draftFromWorkout(id, fields, mode, contextOf(model, Date.now(), newId)));
     router.navigate("/training");
   };
-  const confirmDelete = () =>
-    Alert.alert(t("wd.delete"), `${name} · ${date}`, [
-      { text: t("dialog.cancel"), style: "cancel" },
-      {
-        text: t("wd.delete"),
-        style: "destructive",
-        onPress: async () => {
-          const current = modelOf(store.docs());
-          if (current.workoutFields.has(id)) {
-            await write(store, workoutRemoval(current, id, Date.now()));
-          }
-          router.back();
-        },
-      },
-    ]);
+  const remove = () => {
+    router.back();
+    withUndo(
+      t("wd.deleted", { name, date: f.day(workout.date, { day: "numeric", month: "numeric" }) }),
+      [keyOf("workouts", id), ...[...model.records.keys()].map((k) => keyOf("prs", k))],
+      () => void write(store, workoutRemoval(modelOf(store.docs()), id, Date.now())),
+    );
+  };
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 16 + insets.bottom, gap: 12 }}>
       <Stack.Screen options={{ headerShown: true, title: name }} />
@@ -217,7 +211,7 @@ export default function WorkoutDetail() {
       </View>
       <Pressable
         accessibilityRole="button"
-        onPress={confirmDelete}
+        onPress={remove}
         style={{ alignItems: "center", padding: 14 }}
       >
         <Text style={{ color: c.danger, fontWeight: "700" }}>{t("wd.delete")}</Text>
