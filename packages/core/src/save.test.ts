@@ -78,7 +78,6 @@ test("an edit recomputes every record and drops the ones without sessions", () =
       fields: expect.objectContaining({
         bestWeightKg: 90,
         exerciseName: "Bankdrücken",
-        updatedAt: 5000,
       }),
     },
   ]);
@@ -99,17 +98,17 @@ test("a stored draft is recognised, junk is not", () => {
 });
 
 test("removing the only workout of an exercise drops it and its records", () => {
-  expect(workoutRemoval(model, "old", 9000)).toEqual({
+  expect(workoutRemoval(model, "old")).toEqual({
     puts: [],
     removes: ["workouts/old", "prs/ex_bankdruecken", "prs/ex_gone"],
   });
 });
 
 test("recomputing the records follows the workouts there are, by the formula given", () => {
-  const epley = recordWrites(model, 7);
+  const epley = recordWrites(model);
   expect(epley.puts.map((p) => [p.key, p.fields.best1RM])).toEqual([
     ["prs/ex_bankdruecken", 116.7],
   ]);
   expect(epley.removes).toEqual(["prs/ex_gone"]);
-  expect(recordWrites(model, 7, model.workouts, "brzycki").puts[0]?.fields.best1RM).toBe(112.5);
+  expect(recordWrites(model, model.workouts, "brzycki").puts[0]?.fields.best1RM).toBe(112.5);
 });

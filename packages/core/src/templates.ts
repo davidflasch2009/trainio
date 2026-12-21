@@ -138,7 +138,6 @@ export function templateFields(
         uni: rowUni(x, exercise(x.exerciseId)),
       })),
       createdAt: createdAt || now,
-      updatedAt: now,
     },
   };
 }
@@ -161,7 +160,6 @@ export function planFields(
       schedule: schedule.map((x) => (exists(x) ? x : null)),
       isCustom: true,
       createdAt: createdAt || now,
-      updatedAt: now,
     },
   };
 }
@@ -175,7 +173,6 @@ export const copyOf = (fields: JsonObject, name: string, now: number): JsonObjec
   ...fields,
   name,
   createdAt: now,
-  updatedAt: now,
 });
 
 /** The plans that schedule this workout, with those days emptied, for deleting it. */

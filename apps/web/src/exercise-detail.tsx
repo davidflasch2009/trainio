@@ -94,7 +94,7 @@ function deleteExercise(model: Model, exercise: Exercise, close: () => void) {
             (x) => !(x && typeof x === "object" && !Array.isArray(x) && x.exerciseId === id),
           )
         : [];
-      void store.put({ ...raw, exercises, updatedAt: Date.now() }, keyOf("templates", tpl.id));
+      void store.put({ ...raw, exercises }, keyOf("templates", tpl.id));
     }
     void store.remove({ id: keyOf("exercises", id) });
   });
@@ -420,10 +420,7 @@ function ExerciseDetail({ dialog, id }: { dialog: Dialog<string>; id: string }) 
             placeholder: t("pin.placeholder"),
           });
           if (v === null) return;
-          void store.put(
-            withNote(model.exerciseFields.get(id), v, Date.now()),
-            keyOf("exercises", id),
-          );
+          void store.put(withNote(model.exerciseFields.get(id), v), keyOf("exercises", id));
           toast(v.trim() ? t("pin.saved") : t("pin.removed"), "success");
         }}
       >

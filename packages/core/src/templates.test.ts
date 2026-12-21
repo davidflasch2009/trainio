@@ -84,23 +84,21 @@ test("the editors fill defaults, refuse what cannot be saved and drop missing wo
       name: "Arme",
       exercises: [{ ...row, sets: 1, restSec: 90, uni: templateRow(curl, defaults).uni }],
       createdAt: 5,
-      updatedAt: 5,
     },
   });
   expect(planFields("PPL", [null, "gone"], exists, 3, 5)).toEqual({ error: "plan.noWorkoutDay" });
   expect(planFields("PPL", ["push", "gone", null], exists, 3, 5)).toMatchObject({
-    fields: { schedule: ["push", null, null], createdAt: 3, updatedAt: 5 },
+    fields: { schedule: ["push", null, null], createdAt: 3 },
   });
   expect(withoutTemplate(["push", "legs", "push"], "push")).toEqual([null, "legs", null]);
 });
 
 test("duplicating copies the fields under a new name; deleting clears the plans and moves the active one", () => {
-  const original = { name: "Push", exercises: [{ exerciseId: "x" }], createdAt: 1, updatedAt: 2 };
+  const original = { name: "Push", exercises: [{ exerciseId: "x" }], createdAt: 1 };
   expect(copyOf(original, "Push (copy)", 50)).toEqual({
     name: "Push (copy)",
     exercises: [{ exerciseId: "x" }],
     createdAt: 50,
-    updatedAt: 50,
   });
   const plans = [
     { id: "a", name: "A", schedule: ["push", null, "pull"], createdAt: 1 },

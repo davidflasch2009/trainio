@@ -52,12 +52,7 @@ export const sinceFix = <T extends { fix?: unknown; day: number }>(
   return sessions.slice(start);
 };
 
-export function recordOf(
-  index: Index,
-  exerciseId: string,
-  name: string,
-  now: number,
-): JsonObject | null {
+export function recordOf(index: Index, exerciseId: string, name: string): JsonObject | null {
   const sessions = index.sessions.get(exerciseId) ?? [];
   const first = sessions[0];
   if (!first) return null;
@@ -78,7 +73,6 @@ export function recordOf(
       bestDurSec: seconds,
       bestKm: round(km, 3),
       bestKmh: round(kmh, 2),
-      updatedAt: now,
     };
   }
   const strength = strengthSessions(index, exerciseId);
@@ -91,7 +85,6 @@ export function recordOf(
     ...(before.length && current[0]
       ? { fixDate: current[0].date, beforeFix: bestsOf(before) }
       : {}),
-    updatedAt: now,
   };
 }
 
@@ -196,7 +189,6 @@ export function recordsAfter(
   old: (exerciseId: string) => JsonObject | null,
   kindOf: (exerciseId: string) => ExerciseKind,
   formula: E1rmFormula,
-  now: number,
 ) {
   const puts: { id: string; fields: JsonObject }[] = [];
   const results: RecordResult[] = [];
@@ -224,7 +216,6 @@ export function recordsAfter(
             bestDurSec: c.seconds,
             bestKm: round(c.km, 3),
             bestKmh: round(c.kmh, 2),
-            updatedAt: now,
           },
         });
         results.push({
@@ -251,7 +242,6 @@ export function recordsAfter(
           bestDurSec: duration ? c.seconds : num(previous.bestDurSec),
           bestKm: km ? round(c.km, 3) : num(previous.bestKm),
           bestKmh: kmh ? round(c.kmh, 2) : num(previous.bestKmh),
-          updatedAt: now,
         },
       });
       results.push({
@@ -298,14 +288,13 @@ export function recordsAfter(
           ...fresh,
           fixDate: workout.date,
           ...(beforeFix ? { beforeFix } : {}),
-          updatedAt: now,
         },
       });
       results.push({ exerciseId: id, name, kind: "first", fix: true, bests: s });
       continue;
     }
     if (!previous) {
-      puts.push({ id, fields: { ...fresh, updatedAt: now } });
+      puts.push({ id, fields: fresh });
       results.push({ exerciseId: id, name, kind: "first", fix: false, bests: s });
       continue;
     }
@@ -328,7 +317,6 @@ export function recordsAfter(
           : Math.max(num(previous.bestReps), better.reps ? s.bestReps : 0),
         best1RM: better.e1rm ? fresh.best1RM : num(previous.best1RM),
         bestVolume: better.volume ? fresh.bestVolume : num(previous.bestVolume),
-        updatedAt: now,
       },
     });
     results.push({ exerciseId: id, name, kind: "better", ...better, bests: s });
@@ -380,7 +368,6 @@ export const weightStepKg = (
  *  rewritten, every record without one removed. */
 export function recordWrites(
   model: Model,
-  now: number,
   workouts = model.workouts,
   formula = model.settings.e1rmFormula,
 ): Writes {
@@ -389,7 +376,7 @@ export function recordWrites(
       ? model.index
       : buildIndex(workouts, model.meta, formula);
   const puts = [...index.sessions.keys()].flatMap((id) => {
-    const fields = recordOf(index, id, model.exerciseById.get(id)?.name ?? "", now);
+    const fields = recordOf(index, id, model.exerciseById.get(id)?.name ?? "");
     return fields ? [{ key: keyOf("prs", id), fields }] : [];
   });
   const removes = [...model.records.keys()]

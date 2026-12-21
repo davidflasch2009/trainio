@@ -169,8 +169,7 @@ export async function exerciseMenu(model: Model, ei: number) {
     const next = toggleUnilateral(live, ei);
     const uni = next.entries[ei]?.uni ?? false;
     const exercise = model.exerciseById.get(en.exerciseId);
-    const fields =
-      exercise && withUnilateral(exercise, rawDoc("exercises", exercise.id), uni, Date.now());
+    const fields = exercise && withUnilateral(exercise, rawDoc("exercises", exercise.id), uni);
     if (exercise && fields) void store.put(fields, keyOf("exercises", exercise.id));
     toast(t(uni ? "wx.uniOn" : "wx.uniOff", { name: entryName(t, en) }), "success", {
       cat: "workout",

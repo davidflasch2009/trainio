@@ -524,7 +524,7 @@ function WorkoutDetail({ dialog, id }: { dialog: Dialog<null>; id: string }) {
       withUndo(
         t("wd.deleted", { name, date: f.day(workout.date, { day: "numeric", month: "numeric" }) }),
         [keyOf("workouts", id), ...[...model.records.keys()].map((k) => keyOf("prs", k))],
-        () => void write(store, workoutRemoval(model, id, Date.now())),
+        () => void write(store, workoutRemoval(model, id)),
       );
     }
   };

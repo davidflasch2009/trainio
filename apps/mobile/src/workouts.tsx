@@ -57,7 +57,7 @@ function deleteTemplate(model: Model, template: Template) {
     () => {
       for (const p of inPlans)
         void store.put(
-          Object.assign({}, rawDoc("plans", p.id), { schedule: p.schedule, updatedAt: Date.now() }),
+          Object.assign({}, rawDoc("plans", p.id), { schedule: p.schedule }),
           keyOf("plans", p.id),
         );
       void store.remove({ id: keyOf("templates", template.id) });

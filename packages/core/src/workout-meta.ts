@@ -71,7 +71,6 @@ export function workoutMetaFields(
       name: form.name.trim() || text(fields.name) || untitled,
       notes: form.notes.trim(),
       bodyWeightKg: kg,
-      updatedAt: now,
     }),
   };
 }

@@ -420,10 +420,7 @@ async function templateMenu(model: Model, template: Template) {
       [keyOf("templates", template.id), ...inPlans.map((p) => keyOf("plans", p.id))],
       () => {
         for (const p of inPlans)
-          void store.put(
-            { ...rawDoc("plans", p.id), schedule: p.schedule, updatedAt: Date.now() },
-            keyOf("plans", p.id),
-          );
+          void store.put({ ...rawDoc("plans", p.id), schedule: p.schedule }, keyOf("plans", p.id));
         void store.remove({ id: keyOf("templates", template.id) });
       },
     );
