@@ -1,5 +1,13 @@
 import type { Collection } from "./docs.ts";
-import type { Category, Equipment, Muscle, Region } from "./exercises.ts";
+import { seedRows } from "./exerciseSeeds.ts";
+import { seedEnglish } from "./exerciseSeedsEn.ts";
+import {
+  seedPrefix,
+  type Category,
+  type Equipment,
+  type Muscle,
+  type Region,
+} from "./exercises.ts";
 
 type Plural = { one?: string; other: string };
 type Message = string | Plural;
@@ -4570,7 +4578,7 @@ export const pickLanguage = (tags: readonly string[]): Language =>
 
 export function translator(language: Language) {
   const number = new Intl.NumberFormat(language);
-  return (key: Key, vars: Record<string, number | string> = {}) => {
+  const translate = (key: Key, vars: Record<string, number | string> = {}) => {
     const message: Message = messages[language][key];
     const text =
       typeof message === "string"
@@ -4581,6 +4589,7 @@ export function translator(language: Language) {
       return typeof value === "number" ? number.format(value) : (value ?? `{${name}}`);
     });
   };
+  return Object.assign(translate, { language });
 }
 
 export type Translate = ReturnType<typeof translator>;
@@ -4589,5 +4598,15 @@ export const categoryLabel = (t: Translate, category: Category) => t(`category.$
 export const equipmentLabel = (t: Translate, equipment: Equipment) => t(`equipment.${equipment}`);
 export const muscleLabel = (t: Translate, muscle: Muscle) => t(`muscle.${muscle}`);
 export const regionLabel = (t: Translate, region: Region) => t(`region.${region}`);
+const seeds = new Map(seedRows.map((row) => [seedPrefix + row[0], row]));
+/** A built-in exercise shows its English text while it still holds the German one it shipped with. */
+const seedText = (t: Translate, id: string, stored: string, column: 1 | 6, index: 0 | 1) => {
+  const row = t.language === "en" ? seeds.get(id) : undefined;
+  return (row?.[column] === stored && seedEnglish[row[0]]?.[index]) || stored;
+};
+export const exerciseName = (t: Translate, e: { id: string; name: string }) =>
+  seedText(t, e.id, e.name, 1, 0);
+export const exerciseTip = (t: Translate, e: { id: string; notes: string }) =>
+  seedText(t, e.id, e.notes, 6, 1);
 export const collectionCount = (t: Translate, collection: Collection, count: number) =>
   t(`backup.${collection}`, { count });
