@@ -54,7 +54,6 @@ export const settingsOf = (fields: JsonObject | undefined) => {
     autoRest: f.autoRest !== false,
     showLast: f.woPrev !== false,
     collapse: f.woCollapse !== false,
-    focusView: f.woView === "focus",
     rpeColumn: f.simpleRPE === true,
     autoScroll: f.autoScroll !== false,
     sound: f.sound !== false,
@@ -173,7 +172,6 @@ export const settingDefaults: JsonObject = {
   homeRecent: 3,
   woCollapse: true,
   simpleRPE: false,
-  woView: "list",
   woPrev: true,
   numpad: true,
   autoRest: true,
@@ -219,10 +217,7 @@ export const featureList = [
     ],
   ],
   ["body", ["f_bodyFat", "f_measures", "f_photos"]],
-  [
-    "workout",
-    ["f_warmup", "f_plates", "f_suggest", "f_prs", "f_setTypes", "f_focus", "f_woExtras"],
-  ],
+  ["workout", ["f_warmup", "f_plates", "f_suggest", "f_prs", "f_setTypes", "f_woExtras"]],
   ["tools", ["f_arrow", "f_tools"]],
 ] as const;
 
