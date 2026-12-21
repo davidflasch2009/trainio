@@ -24,6 +24,7 @@ import { ActionMenu, type MenuItem } from "./menu.tsx";
 import { openPlanAnalysis } from "./plan-analysis.tsx";
 import { rawDoc, saveSettings, store, useModel } from "./store.ts";
 import { usePalette, type Palette } from "./theme.ts";
+import { withUndo } from "./undo.tsx";
 import { days, wd, weekday } from "./week.ts";
 
 /** Starts a workout from a template, as the web app does. */
@@ -48,29 +49,32 @@ function duplicate(collection: "templates" | "plans", id: string, name: string) 
   );
 }
 
-const confirmDelete = (name: string, remove: () => void) =>
-  Alert.alert(t("menu.delete"), name, [
-    { text: t("dialog.cancel"), style: "cancel" },
-    { text: t("menu.delete"), style: "destructive", onPress: remove },
-  ]);
-
 function deleteTemplate(model: Model, template: Template) {
-  confirmDelete(template.name, () => {
-    for (const p of plansWithout(model.plans, template.id))
-      void store.put(
-        Object.assign({}, rawDoc("plans", p.id), { schedule: p.schedule, updatedAt: Date.now() }),
-        keyOf("plans", p.id),
-      );
-    void store.remove({ id: keyOf("templates", template.id) });
-  });
+  const inPlans = plansWithout(model.plans, template.id);
+  withUndo(
+    t("tpl.deleted", { name: template.name }),
+    [keyOf("templates", template.id), ...inPlans.map((p) => keyOf("plans", p.id))],
+    () => {
+      for (const p of inPlans)
+        void store.put(
+          Object.assign({}, rawDoc("plans", p.id), { schedule: p.schedule, updatedAt: Date.now() }),
+          keyOf("plans", p.id),
+        );
+      void store.remove({ id: keyOf("templates", template.id) });
+    },
+  );
 }
 
 function deletePlan(model: Model, plan: Plan) {
-  confirmDelete(plan.name, () => {
-    void store.remove({ id: keyOf("plans", plan.id) });
-    const active = activeAfterDelete(model.plans, plan.id, model.settings.activePlanId);
-    if (active !== null) void saveSettings({ activePlanId: active });
-  });
+  withUndo(
+    t("plan.deleted", { name: plan.name }),
+    [keyOf("plans", plan.id), keyOf("meta", "settings")],
+    () => {
+      void store.remove({ id: keyOf("plans", plan.id) });
+      const active = activeAfterDelete(model.plans, plan.id, model.settings.activePlanId);
+      if (active !== null) void saveSettings({ activePlanId: active });
+    },
+  );
 }
 
 function newPlan(model: Model) {
