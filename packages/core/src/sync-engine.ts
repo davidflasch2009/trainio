@@ -92,6 +92,8 @@ export function createSync({
   let afterSync: (() => void) | null = null;
   const serverSeen = new Set<Collection>();
   const inFlight = new Set<string>();
+  /** Docs in flight that an older write from elsewhere overtook: they go out again. */
+  const overtaken = new Set<string>();
 
   /** Writes the docs to the account; true when the server took all of them. */
   async function upload(user: string, docs: readonly Stored<Fields>[]) {
@@ -107,7 +109,11 @@ export function createSync({
             user,
             chunk.map((o) => o.w),
           );
-          await store.merge(chunk.map(({ d }) => Object.assign({}, d, { seq: 1 })));
+          await store.merge(
+            chunk
+              .filter(({ d }) => !overtaken.has(stamp(d)))
+              .map(({ d }) => Object.assign({}, d, { seq: 1 })),
+          );
           return true;
         } catch (error) {
           hooks.error(error);
@@ -115,6 +121,7 @@ export function createSync({
         } finally {
           for (const { d } of chunk) inFlight.delete(stamp(d));
           hooks.pending(inFlight.size);
+          if (chunk.filter(({ d }) => overtaken.delete(stamp(d))).length) void push();
         }
       }),
     );
@@ -149,7 +156,15 @@ export function createSync({
     const all = new Map(store.all().map((d) => [d.id, d]));
     const changes: Stored<Fields>[] = [];
     const take = (key: string, fields: Fields | null) => {
-      const next = incoming(all.get(key), key, fields);
+      const existing = all.get(key);
+      if (
+        existing &&
+        inFlight.has(stamp(existing)) &&
+        typeof fields?.updatedAt === "number" &&
+        fields.updatedAt < existing.updatedAt
+      )
+        overtaken.add(stamp(existing));
+      const next = incoming(existing, key, fields);
       if (next) changes.push(next);
     };
     for (const change of snap.changes) take(keyOf(c, change.id), change.fields);

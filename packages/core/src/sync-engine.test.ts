@@ -1,4 +1,4 @@
-import { expect, test } from "vite-plus/test";
+import { expect, test, vi } from "vite-plus/test";
 import { keyOf, splitKey, type Collection, type Fields } from "./docs.ts";
 import { settingsKey } from "./model.ts";
 import { createStore, type Doc } from "./store.ts";
@@ -6,7 +6,6 @@ import { createSync, type Remote, type RemoteSnapshot } from "./sync-engine.ts";
 import { guestState, type SyncState } from "./sync.ts";
 
 const path = (uid: string, c: string, id: string) => `${uid}/${c}/${id}`;
-const settle = () => new Promise((r) => setTimeout(r, 0));
 
 /** An account in memory: its docs per user and collection, and the listeners on them. */
 function account() {
@@ -89,7 +88,7 @@ async function device(remote: Remote, initial: Doc<Fields>[], answer = false, cl
       .filter((d) => splitKey(d.id)?.collection === c)
       .map((d) => d.id)
       .sort();
-  return { store, sync, live, asked, state: () => current, settle };
+  return { store, sync, live, asked, state: () => current };
 }
 
 const guestDoc = (key: string, data: Fields) => ({ id: key, updatedAt: 5, data });
@@ -112,7 +111,6 @@ test("a guest with data dropping it ends with exactly the account's data, keepin
   acc.docs.set("u/meta/settings", { displayName: "Ann" });
   const b = await device(acc.remote, [workout("b1"), guestDoc(settingsKey, { displayName: "" })]);
   await b.sync.attach("u");
-  await b.settle();
   expect(b.asked).toEqual([true]);
   expect(b.live("workouts")).toEqual([keyOf("workouts", "w1")]);
   expect(acc.ids("u", "workouts")).toEqual(["w1"]);
@@ -128,7 +126,6 @@ test("a guest keeping its data merges what it recorded, not its seeds", async ()
     true,
   );
   await c.sync.attach("u");
-  await c.settle();
   expect(acc.ids("u", "workouts").sort()).toEqual(["c1", "w1"]);
   expect(acc.ids("u", "exercises")).toEqual([]);
   expect(c.live("workouts")).toEqual([keyOf("workouts", "c1"), keyOf("workouts", "w1")]);
@@ -139,18 +136,12 @@ test("local changes go out, changes from elsewhere come in, deletes both ways", 
   const a = await device(acc.remote, []);
   await a.sync.attach("u");
   await a.store.put({ date: "2026-11-05", entries: [] }, keyOf("workouts", "n1"));
-  await a.settle();
-  await a.settle();
   expect(acc.ids("u", "workouts")).toEqual(["n1"]);
   acc.change("u", "workouts", "r1", { date: "2026-11-20", entries: [] });
-  await a.settle();
   expect(a.live("workouts")).toEqual([keyOf("workouts", "n1"), keyOf("workouts", "r1")]);
   acc.change("u", "workouts", "r1", null);
-  await a.settle();
   expect(a.live("workouts")).toEqual([keyOf("workouts", "n1")]);
   await a.store.remove({ id: keyOf("workouts", "n1") });
-  await a.settle();
-  await a.settle();
   expect(acc.ids("u", "workouts")).toEqual([]);
 });
 
@@ -161,7 +152,6 @@ test("a snapshot never overwrites a change still waiting to go out", async () =>
   acc.setOffline(true);
   await a.store.put({ displayName: "mine" }, settingsKey);
   acc.change("u", "meta", "settings", { displayName: "theirs" });
-  await a.settle();
   expect(a.store.docs().find((d) => d.id === settingsKey)?.data).toEqual({ displayName: "mine" });
   acc.setOffline(false);
   await a.sync.push();
@@ -174,15 +164,12 @@ test("a change waiting to go out yields to a newer one from another device", asy
   const a = await device(acc.remote, [], false, () => time);
   await a.sync.attach("u");
   await a.store.put({ note: "first" }, keyOf("workouts", "w"));
-  await a.settle();
   acc.setOffline(true);
   time = 200;
   await a.store.put({ note: "older, from A" }, keyOf("workouts", "w"));
-  await a.settle();
   acc.setOffline(false);
   acc.change("u", "workouts", "w", { note: "newer, from B", updatedAt: 300 });
   await a.sync.push();
-  await a.settle();
   expect(a.store.docs().find((d) => d.id === "workouts/w")?.data.note).toBe("newer, from B");
   expect(acc.docs.get("u/workouts/w")?.note).toBe("newer, from B");
 });
@@ -193,12 +180,11 @@ test("an older write from another device does not replace a newer doc", async ()
   const b = await device(acc.remote, [], false, () => time);
   await b.sync.attach("u");
   await b.store.put({ note: "newer, from B" }, keyOf("workouts", "w"));
-  await b.settle();
   acc.change("u", "workouts", "w", { note: "older, from A", updatedAt: 200 });
-  await b.settle();
-  await b.settle();
   expect(b.store.docs().find((d) => d.id === "workouts/w")?.data.note).toBe("newer, from B");
-  expect(acc.docs.get("u/workouts/w")).toEqual({ note: "newer, from B", updatedAt: 300 });
+  await vi.waitFor(() =>
+    expect(acc.docs.get("u/workouts/w")).toEqual({ note: "newer, from B", updatedAt: 300 }),
+  );
 });
 
 test("an unreachable account leaves the guest's data and tries again later", async () => {
@@ -222,7 +208,6 @@ test("signing out wipes the device copy and the personal settings, pushes nothin
   ]);
   await a.sync.attach("u");
   await a.sync.detach();
-  await a.settle();
   expect(a.live("workouts")).toEqual([]);
   expect(a.live("exercises").length).toBeGreaterThan(100);
   expect(a.store.docs().find((d) => d.id === settingsKey)?.data).toEqual({
@@ -233,7 +218,6 @@ test("signing out wipes the device copy and the personal settings, pushes nothin
   expect(a.state()).toEqual(guestState);
   expect(acc.ids("u", "workouts")).toEqual(["a1"]);
   await a.sync.attach("u");
-  await a.settle();
   expect(a.live("workouts")).toEqual([keyOf("workouts", "a1")]);
   expect(a.asked).toEqual([]);
 });
@@ -244,7 +228,6 @@ test("another account's cache is wiped before signing in", async () => {
   const a = await device(acc.remote, [workout("a1")]);
   await a.sync.attach("ann");
   await a.sync.attach("bob");
-  await a.settle();
   expect(a.live("workouts")).toEqual([keyOf("workouts", "b1")]);
   expect(acc.ids("bob", "workouts")).toEqual(["b1"]);
 });
