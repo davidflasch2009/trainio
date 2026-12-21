@@ -2,6 +2,8 @@ import { expect, test } from "vite-plus/test";
 import { dayNumber } from "./dates.ts";
 import { exerciseOf } from "./exercises.ts";
 import {
+  activeAfterDelete,
+  copyOf,
   nextPlanDay,
   planFields,
   planOf,
@@ -10,6 +12,7 @@ import {
   templateMinutes,
   templateOf,
   templateRow,
+  plansWithout,
   templateSets,
   withoutTemplate,
 } from "./templates.ts";
@@ -89,4 +92,22 @@ test("the editors fill defaults, refuse what cannot be saved and drop missing wo
     fields: { schedule: ["push", null, null], createdAt: 3, updatedAt: 5 },
   });
   expect(withoutTemplate(["push", "legs", "push"], "push")).toEqual([null, "legs", null]);
+});
+
+test("duplicating copies the fields under a new name; deleting clears the plans and moves the active one", () => {
+  const original = { name: "Push", exercises: [{ exerciseId: "x" }], createdAt: 1, updatedAt: 2 };
+  expect(copyOf(original, "Push (copy)", 50)).toEqual({
+    name: "Push (copy)",
+    exercises: [{ exerciseId: "x" }],
+    createdAt: 50,
+    updatedAt: 50,
+  });
+  const plans = [
+    { id: "a", name: "A", schedule: ["push", null, "pull"], createdAt: 1 },
+    { id: "b", name: "B", schedule: ["pull"], createdAt: 2 },
+  ];
+  expect(plansWithout(plans, "push")).toEqual([{ id: "a", schedule: [null, null, "pull"] }]);
+  expect(activeAfterDelete(plans, "a", "a")).toBe("b");
+  expect(activeAfterDelete(plans, "b", "a")).toBeNull();
+  expect(activeAfterDelete([plans[0]!], "a", "a")).toBe("");
 });
