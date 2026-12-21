@@ -85,7 +85,7 @@ test("flags are on unless switched off, except those legacy starts with off", ()
 
 test("look attributes leave defaults out", () => {
   expect(lookAttributes(settingsOf({}))).toEqual({
-    "data-design": "pure",
+    "data-design": "balance",
     "data-radius": null,
     "data-font": null,
     "data-text": null,
@@ -107,10 +107,10 @@ test("look attributes leave defaults out", () => {
   });
 });
 
-test("a design no longer offered shows Pure; only a chosen floating tab bar floats", () => {
+test("a design no longer offered shows Balance; only a chosen floating tab bar floats", () => {
   for (const design of ["gymlog", "glass", "plakat", "sky"])
-    expect(lookAttributes(settingsOf({ design }))["data-design"]).toBe("pure");
-  expect(lookAttributes(settingsOf({ design: "fokus" }))["data-design"]).toBe("fokus");
+    expect(lookAttributes(settingsOf({ design }))["data-design"]).toBe("balance");
+  expect(lookAttributes(settingsOf({ design: "pure" }))["data-design"]).toBe("pure");
   expect(lookAttributes(settingsOf({ navStyle: "floating" }))["data-nav"]).toBe("floating");
   expect(lookAttributes(settingsOf({ navStyle: "auto" }))["data-nav"]).toBe("classic");
 });
