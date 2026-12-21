@@ -34,10 +34,10 @@
         "expo-notifications",
         {
           "sounds": [
-            "./assets/sounds/beep.wav",
-            "./assets/sounds/double.wav",
-            "./assets/sounds/gong.wav",
-            "./assets/sounds/bell.wav"
+            "./assets/sounds/rest_beep.wav",
+            "./assets/sounds/rest_double.wav",
+            "./assets/sounds/rest_gong.wav",
+            "./assets/sounds/rest_bell.wav"
           ]
         }
       ]

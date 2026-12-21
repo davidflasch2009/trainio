@@ -80,7 +80,7 @@ export function useRestAlarm(draft: Draft, model: Model) {
           left - restWarnSec * 1000,
         ),
       );
-    const file = ring ? `${restSound}.wav` : null;
+    const file = ring ? `rest_${restSound}.wav` : null;
     const channelId = `rest-${ring ? restSound : "silent"}`;
     let id: string | null = null;
     let gone = false;

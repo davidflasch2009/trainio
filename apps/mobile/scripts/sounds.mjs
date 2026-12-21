@@ -4,4 +4,7 @@ import { writeFileSync } from "node:fs";
 import { restSounds, tonesOf, wavOf } from "../../../packages/core/src/sounds.ts";
 
 for (const sound of [...restSounds, "warn"])
-  writeFileSync(new URL(`../assets/sounds/${sound}.wav`, import.meta.url), wavOf(tonesOf(sound)));
+  writeFileSync(
+    new URL(`../assets/sounds/rest_${sound}.wav`, import.meta.url),
+    wavOf(tonesOf(sound)),
+  );

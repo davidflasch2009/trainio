@@ -3,11 +3,11 @@ import { createAudioPlayer, type AudioPlayer } from "expo-audio";
 
 /** The files `scripts/sounds.mjs` renders from `@trainio/core/sounds`. */
 const files: Record<Sound, number> = {
-  beep: require("../assets/sounds/beep.wav"),
-  double: require("../assets/sounds/double.wav"),
-  gong: require("../assets/sounds/gong.wav"),
-  bell: require("../assets/sounds/bell.wav"),
-  warn: require("../assets/sounds/warn.wav"),
+  beep: require("../assets/sounds/rest_beep.wav"),
+  double: require("../assets/sounds/rest_double.wav"),
+  gong: require("../assets/sounds/rest_gong.wav"),
+  bell: require("../assets/sounds/rest_bell.wav"),
+  warn: require("../assets/sounds/rest_warn.wav"),
 };
 const players = new Map<Sound, AudioPlayer>();
 
