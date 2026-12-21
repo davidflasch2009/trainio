@@ -1,13 +1,17 @@
 import { expect, test } from "vite-plus/test";
 import {
   cardioOf,
+  exerciseForm,
   exerciseOf,
   findExercise,
   isUnilateral,
   kindOf,
   regionOf,
+  savedExercise,
   seedExercises,
   textMatches,
+  withNote,
+  withUnilateral,
 } from "./exercises.ts";
 
 const seeds = seedExercises();
@@ -91,4 +95,40 @@ test("finding by name tries name, alias, then the same words in any order", () =
   expect(findExercise(seeds, "Press Bench")?.id).toBe("ex_bankdruecken");
   expect(findExercise(seeds, "   ")).toBeNull();
   expect(findExercise(seeds, "Unknown lift")).toBeNull();
+});
+
+test("own notes, sides and the exercise form keep the stored fields they do not change", () => {
+  const raw = { name: "Rudern", createdAt: 1, extra: "kept" };
+  expect(withNote(raw, "  elbows in ", 9)).toEqual({ ...raw, myNote: "elbows in", updatedAt: 9 });
+  const row = seed("ex_kh_rudern");
+  expect(withUnilateral(row, raw, true, 9)).toBeNull();
+  expect(withUnilateral(row, raw, false, 9)).toEqual({ ...raw, unilateral: false, updatedAt: 9 });
+
+  const form = { ...exerciseForm(null, "  Cable kickback "), aliases: "glute bridge, , hip" };
+  expect(savedExercise(form, null, undefined, seeds, 9)).toEqual({
+    name: "Cable kickback",
+    fields: {
+      name: "Cable kickback",
+      category: "Push",
+      muscleGroups: [],
+      equipment: "Langhantel",
+      defaultUnit: "kg",
+      notes: "",
+      aliases: ["glute bridge", "hip"],
+      isCustom: true,
+      unilateral: false,
+      createdAt: 9,
+      updatedAt: 9,
+    },
+  });
+  expect(savedExercise({ ...form, name: " " }, null, undefined, seeds, 9)).toEqual({
+    problem: "needName",
+  });
+  const bench = seed("ex_bankdruecken");
+  expect(
+    savedExercise({ ...form, name: ` ${bench.name.toUpperCase()}` }, null, undefined, seeds, 9),
+  ).toEqual({ problem: "exists", dup: bench });
+  const edited = savedExercise(exerciseForm(row, ""), row, raw, seeds, 20);
+  expect(edited.fields).toMatchObject({ extra: "kept", isCustom: false, unilateral: true });
+  expect(edited.fields?.createdAt).toBe(1);
 });

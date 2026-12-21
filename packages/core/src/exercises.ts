@@ -279,3 +279,83 @@ export const findExercise = (list: readonly Exercise[], name: string) => {
     null
   );
 };
+
+/** The exercise's fields with the user's own note; an empty note removes it. */
+export const withNote = (raw: JsonObject | undefined, note: string, now: number): JsonObject => ({
+  ...raw,
+  myNote: note.trim(),
+  updatedAt: now,
+});
+
+/** The exercise's fields after a workout switched it to one side or both, or null when it
+ *  already says so. */
+export const withUnilateral = (
+  exercise: Exercise,
+  raw: JsonObject | undefined,
+  unilateral: boolean,
+  now: number,
+): JsonObject | null =>
+  isUnilateral(exercise) === unilateral ? null : { ...raw, unilateral, updatedAt: now };
+
+export type ExerciseForm = {
+  name: string;
+  category: Category;
+  equipment: Equipment;
+  defaultUnit: ExerciseUnit;
+  cardioMode?: CardioMode;
+  unilateral?: boolean;
+  muscleGroups: Muscle[];
+  notes: string;
+  aliases: string;
+};
+
+/** The form for a new exercise, or for editing this one. */
+export const exerciseForm = (exercise: Exercise | null, name: string): ExerciseForm => ({
+  name: exercise?.name ?? name,
+  category: exercise?.category ?? "Push",
+  equipment: exercise?.equipment ?? "Langhantel",
+  defaultUnit: exercise?.defaultUnit ?? "kg",
+  ...(exercise?.cardioMode ? { cardioMode: exercise.cardioMode } : {}),
+  ...(exercise?.unilateral === undefined ? {} : { unilateral: exercise.unilateral }),
+  muscleGroups: exercise ? [...exercise.muscleGroups] : [],
+  notes: exercise?.notes ?? "",
+  aliases: exercise ? exercise.aliases.join(", ") : "",
+});
+
+/** The exercise the form describes, as it would be saved. */
+export const formExercise = (form: ExerciseForm, exercise: Exercise | null) =>
+  exerciseOf(exercise?.id ?? "", { ...form, isCustom: true });
+
+/** The fields to save from the form, or why it cannot be saved: no name, or the name of
+ *  another exercise. */
+export function savedExercise(
+  form: ExerciseForm,
+  exercise: Exercise | null,
+  raw: JsonObject | undefined,
+  exercises: readonly Exercise[],
+  now: number,
+) {
+  const name = form.name.trim();
+  if (!name) return { problem: "needName" } as const;
+  const dup = exercises.find((x) => x.id !== exercise?.id && norm(x.name) === norm(name));
+  if (dup) return { problem: "exists", dup } as const;
+  const fields: JsonObject = {
+    ...raw,
+    name,
+    category: form.category,
+    muscleGroups: form.muscleGroups,
+    equipment: form.equipment,
+    defaultUnit: form.defaultUnit,
+    ...(form.cardioMode ? { cardioMode: form.cardioMode } : {}),
+    notes: form.notes.trim(),
+    aliases: form.aliases
+      .split(",")
+      .map((a) => a.trim())
+      .filter(Boolean),
+    isCustom: exercise ? exercise.isCustom : true,
+    unilateral: isUnilateral(formExercise(form, exercise)),
+    createdAt: typeof raw?.createdAt === "number" ? raw.createdAt : now,
+    updatedAt: now,
+  };
+  return { name, fields } as const;
+}

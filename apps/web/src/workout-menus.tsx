@@ -37,7 +37,7 @@ import {
   goalWeight,
   plateTarget,
 } from "@trainio/core/draft";
-import { cardioOf, isUnilateral } from "@trainio/core/exercises";
+import { cardioOf, withUnilateral } from "@trainio/core/exercises";
 import type { Format } from "@trainio/core/format";
 import type { Model } from "@trainio/core/model";
 import { feature } from "@trainio/core/settings";
@@ -169,11 +169,9 @@ export async function exerciseMenu(model: Model, ei: number) {
     const next = toggleUnilateral(live, ei);
     const uni = next.entries[ei]?.uni ?? false;
     const exercise = model.exerciseById.get(en.exerciseId);
-    if (exercise && isUnilateral(exercise) !== uni)
-      void store.put(
-        { ...rawDoc("exercises", exercise.id), unilateral: uni, updatedAt: Date.now() },
-        keyOf("exercises", exercise.id),
-      );
+    const fields =
+      exercise && withUnilateral(exercise, rawDoc("exercises", exercise.id), uni, Date.now());
+    if (exercise && fields) void store.put(fields, keyOf("exercises", exercise.id));
     toast(t(uni ? "wx.uniOn" : "wx.uniOff", { name: entryName(t, en) }), "success", {
       cat: "workout",
     });
