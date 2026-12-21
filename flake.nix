@@ -12,7 +12,7 @@
       devShells = forAll (pkgs:
         let
           default = pkgs.mkShell {
-            packages = [ pkgs.nodejs_24 pkgs.pnpm_12 ];
+            packages = [ pkgs.nodejs_24 pkgs.pnpm_12 pkgs.jdk25_headless ];
             pnpm_config_manage_package_manager_versions = "false";
           };
           abi = if pkgs.stdenv.hostPlatform.isAarch64 then "arm64-v8a" else "x86_64";

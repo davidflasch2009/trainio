@@ -26,6 +26,7 @@ Add mobile dependencies with `pnpm exec expo install <pkg>` in `apps/mobile`, so
 
 `nix develop` (or direnv) provides Node and pnpm.
 Vite+ (`vp`) runs everything: `vp check` formats, lints and type-checks, `vp test run` runs the tests, `vp run -r build` builds.
+`firestore.rules` is tested against the Firestore emulator with `pnpm --filter @trainio/firebase rules` (Java from the flake); CI runs it as `rules`. Deploying them is `firebase deploy --only firestore:rules`, by hand.
 CI runs these 3 on every PR. The pre-commit hook runs `vp staged`.
 Start with `pnpm dev` (web) and `pnpm dev:mobile` (Expo Go).
 `nix develop .#android` adds the Android SDK and creates the emulator `trainio`: run `emulator -avd trainio`, then `pnpm dev:mobile` and press `a`. `CI=1` turns off Metro's file watching, so edits stop reaching the app.
