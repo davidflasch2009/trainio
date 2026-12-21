@@ -185,3 +185,11 @@ export const plansWithout = (plans: readonly Plan[], templateId: string) =>
  *  deleted plan was not the active one. */
 export const activeAfterDelete = (plans: readonly Plan[], deletedId: string, activeId: string) =>
   activeId === deletedId ? (plans.find((p) => p.id !== deletedId)?.id ?? "") : null;
+
+/** A workout's stored fields without this exercise, for deleting the exercise. */
+export const withoutExercise = (fields: JsonObject, exerciseId: string): JsonObject => ({
+  ...fields,
+  exercises: Array.isArray(fields.exercises)
+    ? fields.exercises.filter((x) => !(isObject(x) && x.exerciseId === exerciseId))
+    : [],
+});

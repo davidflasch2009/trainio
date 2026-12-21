@@ -14,6 +14,7 @@ import {
   templateRow,
   plansWithout,
   templateSets,
+  withoutExercise,
   withoutTemplate,
 } from "./templates.ts";
 
@@ -91,6 +92,12 @@ test("the editors fill defaults, refuse what cannot be saved and drop missing wo
     fields: { schedule: ["push", null, null], createdAt: 3 },
   });
   expect(withoutTemplate(["push", "legs", "push"], "push")).toEqual([null, "legs", null]);
+  const day = { name: "Push", exercises: [{ exerciseId: "a" }, { exerciseId: "b" }, "junk"] };
+  expect(withoutExercise(day, "a")).toEqual({
+    name: "Push",
+    exercises: [{ exerciseId: "b" }, "junk"],
+  });
+  expect(withoutExercise({ name: "Empty" }, "a")).toEqual({ name: "Empty", exercises: [] });
 });
 
 test("duplicating copies the fields under a new name; deleting clears the plans and moves the active one", () => {

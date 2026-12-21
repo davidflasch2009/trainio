@@ -26,6 +26,7 @@ import {
 } from "@trainio/core/i18n";
 import type { Model } from "@trainio/core/model";
 import { newId } from "@trainio/core/store";
+import { withoutExercise } from "@trainio/core/templates";
 import { toUnit } from "@trainio/core/units";
 import { useState, type ReactNode } from "react";
 import { ChartBox, chartColors, fixLines, lineDS, nf, timeLine } from "./charts.tsx";
@@ -87,15 +88,11 @@ function deleteExercise(model: Model, exercise: Exercise, close: () => void) {
   const keys = [keyOf("exercises", id), ...templates.map((tpl) => keyOf("templates", tpl.id))];
   close();
   withUndo(t("exercise.deleted", { name: exerciseName(t, exercise) }), keys, () => {
-    for (const tpl of templates) {
-      const raw = rawDoc("templates", tpl.id) ?? {};
-      const exercises = Array.isArray(raw.exercises)
-        ? raw.exercises.filter(
-            (x) => !(x && typeof x === "object" && !Array.isArray(x) && x.exerciseId === id),
-          )
-        : [];
-      void store.put({ ...raw, exercises }, keyOf("templates", tpl.id));
-    }
+    for (const tpl of templates)
+      void store.put(
+        withoutExercise(rawDoc("templates", tpl.id) ?? {}, id),
+        keyOf("templates", tpl.id),
+      );
     void store.remove({ id: keyOf("exercises", id) });
   });
 }
