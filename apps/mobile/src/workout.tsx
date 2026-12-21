@@ -5,7 +5,6 @@ import {
   cardioValue,
   deleteSet,
   elapsedSeconds,
-  focusIndex,
   openIndex,
   restoreSet,
   completeSet,
@@ -23,7 +22,6 @@ import {
 } from "@trainio/core/draft";
 import { cardioOf, kindOf, type Cardio, type ExerciseKind } from "@trainio/core/exercises";
 import { formatter } from "@trainio/core/format";
-import { feature } from "@trainio/core/settings";
 import { write } from "@trainio/core/docs";
 import type { Model } from "@trainio/core/model";
 import { contextOf, saveWorkout } from "@trainio/core/save";
@@ -50,7 +48,7 @@ import { PlateSheet } from "./plates.tsx";
 import { Prompt } from "./prompt.tsx";
 import { useRestAlarm } from "./rest-alarm.ts";
 import { Swipe } from "./swipe.tsx";
-import { Collapsed, FocusBar } from "./workout-view.tsx";
+import { Collapsed } from "./workout-view.tsx";
 import { editPinNote, exerciseMenu, setMenu, workoutMenu, type Sheet } from "./workout-menus.tsx";
 
 const problemText = {
@@ -631,11 +629,6 @@ export function Workout({ draft }: { draft: Draft }) {
   const now = useNow();
   useRestAlarm(draft, model);
   const f = formatter(language, model.settings.unit);
-  const focus =
-    model.settings.focusView &&
-    feature(model.settingsFields, "f_focus") &&
-    draft.entries.length > 0;
-  const focusAt = focusIndex(draft);
   const openAt = openIndex(draft);
   const openUid = draft.entries[openAt]?.uid ?? null;
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -722,31 +715,28 @@ export function Workout({ draft }: { draft: Draft }) {
         keyboardShouldPersistTaps="handled"
       >
         <Rest draft={draft} now={now} c={c} />
-        {focus ? <FocusBar draft={draft} ei={focusAt} c={c} /> : null}
-        {draft.entries.map((en, ei) =>
-          focus && ei !== focusAt ? null : (
-            <View
-              key={en.uid}
-              onLayout={(e) => {
-                tops.current.set(en.uid, e.nativeEvent.layout.y);
-              }}
-            >
-              {!focus && model.settings.collapse && ei !== openAt ? (
-                <Collapsed model={model} en={en} ei={ei} f={f} c={c} />
-              ) : (
-                <Entry
-                  model={model}
-                  draft={draft}
-                  en={en}
-                  ei={ei}
-                  open={open}
-                  remove={remove}
-                  c={c}
-                />
-              )}
-            </View>
-          ),
-        )}
+        {draft.entries.map((en, ei) => (
+          <View
+            key={en.uid}
+            onLayout={(e) => {
+              tops.current.set(en.uid, e.nativeEvent.layout.y);
+            }}
+          >
+            {model.settings.collapse && ei !== openAt ? (
+              <Collapsed model={model} en={en} ei={ei} f={f} c={c} />
+            ) : (
+              <Entry
+                model={model}
+                draft={draft}
+                en={en}
+                ei={ei}
+                open={open}
+                remove={remove}
+                c={c}
+              />
+            )}
+          </View>
+        ))}
         <Pressable
           accessibilityRole="button"
           onPress={() => open(workoutMenu(model, draft, open))}
