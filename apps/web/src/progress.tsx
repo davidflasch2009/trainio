@@ -1,3 +1,4 @@
+import { exerciseName } from "@trainio/core/i18n";
 import { streak, workoutScore, type Index, type Row } from "@trainio/core/analytics";
 import { dayNumber, isoDate, isoWeek, weekday, weekStartOf } from "@trainio/core/dates";
 import { kindOf } from "@trainio/core/exercises";
@@ -492,7 +493,7 @@ function Overview({ model, f, today, range, full }: Ctx) {
             <>
               <div className="cc-big">
                 <b style={{ fontSize: 20 }}>
-                  {model.exerciseById.get(attempt.exerciseId)?.name ?? ""}
+                  {exerciseName(t, model.exerciseById.get(attempt.exerciseId))}
                 </b>
               </div>
               <div className="cc-sub">
@@ -696,7 +697,7 @@ function MoreStats({ model, f, today, range, full }: Ctx) {
   const c = chartColors();
   const rows = rowsIn(index.rows, range);
   const strengthRows = rows.filter((w) => !w.cardioOnly);
-  const name = (id: string) => model.exerciseById.get(id)?.name ?? "";
+  const name = (id: string) => exerciseName(t, model.exerciseById.get(id));
   const favAll = favourite(index.rows);
   const favRange = favourite(rows);
   const durations = rows

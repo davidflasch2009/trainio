@@ -1,3 +1,4 @@
+import { entryName } from "@trainio/core/i18n";
 import { formatClock } from "@trainio/core/dates";
 import {
   bumpEntryGoal,
@@ -87,7 +88,7 @@ export async function exerciseMenu(model: Model, ei: number) {
   const kind = kindIn(model, en.exerciseId);
   const cardio = kind === "cardio";
   const setTypes = feature(model.settingsFields, "f_setTypes");
-  const key = await actionMenu(en.exerciseName, [
+  const key = await actionMenu(entryName(t, en), [
     feature(model.settingsFields, "f_warmup") &&
       kind === "kg" && { key: "warm", label: t("wx.warmups"), icon: "flame" },
     !cardio && { key: "goal", label: t("wx.goal"), icon: "target" },
@@ -173,7 +174,7 @@ export async function exerciseMenu(model: Model, ei: number) {
         { ...rawDoc("exercises", exercise.id), unilateral: uni, updatedAt: Date.now() },
         keyOf("exercises", exercise.id),
       );
-    toast(t(uni ? "wx.uniOn" : "wx.uniOff", { name: en.exerciseName }), "success", {
+    toast(t(uni ? "wx.uniOn" : "wx.uniOff", { name: entryName(t, en) }), "success", {
       cat: "workout",
     });
     return commit(next);
@@ -181,7 +182,7 @@ export async function exerciseMenu(model: Model, ei: number) {
   if (key === "note") {
     const value = await promptDialog({
       title: t("wx.noteTitle"),
-      label: en.exerciseName,
+      label: entryName(t, en),
       value: en.note,
       placeholder: t("wx.notePlaceholder"),
     });
@@ -191,7 +192,7 @@ export async function exerciseMenu(model: Model, ei: number) {
   }
   if (key === "fix") {
     if (en.formFix) {
-      toast(t("wx.fixRemoved", { name: en.exerciseName }), "success", { cat: "workout" });
+      toast(t("wx.fixRemoved", { name: entryName(t, en) }), "success", { cat: "workout" });
       return commit(setFormFix(live, ei, null, Date.now()));
     }
     const value = await promptDialog({
@@ -202,7 +203,7 @@ export async function exerciseMenu(model: Model, ei: number) {
     });
     const now = workoutDraft.get();
     if (value === null || !now) return;
-    toast(t("wx.fixDone", { name: en.exerciseName }), "success", { cat: "workout" });
+    toast(t("wx.fixDone", { name: entryName(t, en) }), "success", { cat: "workout" });
     return commit(setFormFix(now, ei, value, Date.now()));
   }
   if (key === "rest") {
@@ -228,7 +229,7 @@ export async function exerciseMenu(model: Model, ei: number) {
     return commit(moveEntry(live, ei, key === "up" ? ei - 1 : ei + 1));
   if (key === "del") {
     commit(removeEntry(live, ei));
-    toast(t("wx.removed", { name: en.exerciseName }), "info", {
+    toast(t("wx.removed", { name: entryName(t, en) }), "info", {
       duration: 6000,
       action: {
         label: t("undo"),
@@ -253,7 +254,7 @@ export async function setMenu(model: Model, ei: number, si: number, f: Format) {
   const setTypes = feature(model.settingsFields, "f_setTypes");
   const cardio = kindIn(model, en.exerciseId) === "cardio";
   const key = await actionMenu(
-    t(cardio ? "sx.titleCardio" : "sx.title", { name: en.exerciseName }),
+    t(cardio ? "sx.titleCardio" : "sx.title", { name: entryName(t, en) }),
     cardio
       ? [
           { key: "dup", label: t("sx.duplicateCardio"), icon: "copy" },
@@ -362,7 +363,7 @@ function GoalEditor({ dialog, model, ei }: { dialog: Dialog<boolean>; model: Mod
   return (
     <Modal
       dialog={dialog.id}
-      title={en.exerciseName}
+      title={entryName(t, en)}
       size="sm"
       foot={
         <>
@@ -539,7 +540,7 @@ function Overview({ dialog, model, f }: { dialog: Dialog<null>; model: Model; f:
                 </span>
                 <div className="li-main">
                   <div className="li-title">
-                    {`${en.exerciseName} `}
+                    {`${entryName(t, en)} `}
                     <span className="small dim">{`${done.length}/${ws.length}`}</span>
                   </div>
                   <div className="li-sub">{goal}</div>

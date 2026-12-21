@@ -1,3 +1,4 @@
+import { exerciseName, type Translate } from "./i18n.ts";
 import { isoWeek, weekday, weekStartOf } from "./dates.ts";
 import { kindOf } from "./exercises.ts";
 import type { Model } from "./model.ts";
@@ -13,11 +14,12 @@ export function volumeProgress(
   muscle: string,
   range: Range,
   today: number,
+  t: Translate,
 ) {
   const { index, settings } = model;
   const unit = settings.unit;
   const u = (v: number) => toUnit(v, unit);
-  const name = (id: string) => model.exerciseById.get(id)?.name ?? "";
+  const name = (id: string) => exerciseName(t, model.exerciseById.get(id));
   const primaryOf = (id: string) => model.exerciseById.get(id)?.muscleGroups[0];
   const options = [...index.sessions.keys()]
     .filter((id) => {

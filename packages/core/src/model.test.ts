@@ -1,4 +1,5 @@
 import { strengthSelection, exerciseStrength, groupStrength } from "./strength-progress.ts";
+import { translator } from "./i18n.ts";
 import { trendLine } from "./strength.ts";
 import { volumeProgress } from "./volume-progress.ts";
 import { rangeOf, timeAvg } from "./progress.ts";
@@ -98,12 +99,20 @@ test("progress scopes use the primary muscle and keep assisting sets separate", 
   const group = groupStrength(model.index, selection.list, range, "monday", today);
   expect(group.now).toBeNull();
   expect(group.firstDay).toBe(today - 6);
-  const direct = volumeProgress(model, "muscle", "", "Brust", range, today);
+  const direct = volumeProgress(model, "muscle", "", "Brust", range, today, translator("en"));
   expect(direct.tonW.reduce((a, b) => a + b, 0)).toBe(500);
   expect(direct.share(0)).toContain(100);
   const helper = model.exerciseById.get(exerciseId)?.muscleGroups[1];
   expect(helper).toBeDefined();
-  const assisting = volumeProgress(model, "muscle", "", helper ?? "", range, today);
+  const assisting = volumeProgress(
+    model,
+    "muscle",
+    "",
+    helper ?? "",
+    range,
+    today,
+    translator("en"),
+  );
   expect(assisting.inRange).toHaveLength(0);
   expect(assisting.helpW).toContain(1);
 });

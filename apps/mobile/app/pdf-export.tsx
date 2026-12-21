@@ -1,3 +1,4 @@
+import { exerciseName } from "@trainio/core/i18n";
 import { dayNumber, isoDate } from "@trainio/core/dates";
 import { formatter } from "@trainio/core/format";
 import { pdfRanges, rangeStart, reportExercises, type PdfRange } from "@trainio/core/pdf";
@@ -19,7 +20,7 @@ export default function PdfExport() {
   const c = usePalette();
   const insets = useSafeAreaInsets();
   const model = useModel();
-  const ids = reportExercises(model);
+  const ids = reportExercises(model, t);
   const [type, setType] = useState<"log" | "ex">("log");
   const [range, setRange] = useState<PdfRange>("all");
   const [ex, setEx] = useState(ids[0] ?? "");
@@ -81,7 +82,9 @@ export default function PdfExport() {
           <Picker
             title={t("pdf.exercise")}
             value={ex}
-            options={ids.map((id) => [id, model.exerciseById.get(id)?.name ?? id] as const)}
+            options={ids.map(
+              (id) => [id, exerciseName(t, model.exerciseById.get(id)) || id] as const,
+            )}
             onChange={setEx}
           />
         ) : null}

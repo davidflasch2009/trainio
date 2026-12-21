@@ -1,3 +1,4 @@
+import { entryName, exerciseName } from "@trainio/core/i18n";
 import { workoutScore } from "@trainio/core/analytics";
 import { app } from "@trainio/core/app";
 import { formatter } from "@trainio/core/format";
@@ -12,8 +13,10 @@ import { Icon, iconPaths } from "./icons.tsx";
 import { toast } from "./toast.tsx";
 import { language, t } from "./ui.tsx";
 
-const entryName = (model: Model, en: WorkoutEntry) =>
-  model.exerciseById.get(en.exerciseId)?.name || en.exerciseName || t("exercise.unknown");
+const shownName = (model: Model, en: WorkoutEntry) =>
+  exerciseName(t, model.exerciseById.get(en.exerciseId)) ||
+  entryName(t, en) ||
+  t("exercise.unknown");
 const title = (workout: Workout) => workout.name || t("sum.untitled");
 const longDate = (date: string) =>
   new Date(`${date}T00:00`).toLocaleDateString(language, {
@@ -357,7 +360,7 @@ async function shareImage(model: Model, workout: Workout): Promise<Blob> {
       font("600", 38, body);
       x.fillStyle = C.text;
       x.fillText(
-        fit(entryName(model, en), W - 2 * P - 2 * li - bw - (pr ? 72 : 30)),
+        fit(shownName(model, en), W - 2 * P - 2 * li - bw - (pr ? 72 : 30)),
         P + li,
         ry + rowH * 0.49,
       );

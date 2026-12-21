@@ -1,3 +1,4 @@
+import { exerciseName } from "@trainio/core/i18n";
 import { app } from "@trainio/core/app";
 import type { Session } from "@trainio/core/analytics";
 import { dayNumber, isoDate } from "@trainio/core/dates";
@@ -292,7 +293,7 @@ function exerciseReportPdf(
   const last = ss.at(-1);
   const exercise = model.exerciseById.get(exerciseId);
   if (!first || !last || !exercise) throw new Error(t("pdf.noData"));
-  const exName = exercise.name;
+  const exName = exerciseName(t, exercise);
   const st: Sheet = { doc: new PDF({ unit: "mm", format: "a4" }), y: 20, page: 1 };
   const d = st.doc;
   d.setFont("helvetica", "bold");
@@ -359,7 +360,7 @@ function exerciseReportPdf(
 function PdfDialog({ dialog, today }: { dialog: Dialog<null>; today: string }) {
   const model = useModel();
   const f = useFormat();
-  const ids = reportExercises(model);
+  const ids = reportExercises(model, t);
   const [type, setType] = useState<"log" | "ex">("log");
   const [range, setRange] = useState<PdfRange>("all");
   const [ex, setEx] = useState(() => {
@@ -447,7 +448,7 @@ function PdfDialog({ dialog, today }: { dialog: Dialog<null>; today: string }) {
             className="select"
             value={ex}
             options={ids}
-            label={(id) => model.exerciseById.get(id)?.name ?? id}
+            label={(id) => exerciseName(t, model.exerciseById.get(id)) || id}
             onChange={setEx}
           />
         </label>

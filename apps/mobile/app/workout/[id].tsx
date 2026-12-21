@@ -1,3 +1,4 @@
+import { entryName, exerciseName } from "@trainio/core/i18n";
 import { formatClock } from "@trainio/core/dates";
 import { keyOf } from "@trainio/core/docs";
 import { cardioOf, kindOf, type Exercise } from "@trainio/core/exercises";
@@ -48,7 +49,7 @@ function Entry({
         }
       >
         <Text style={{ color: c.text, fontWeight: "700", fontSize: 17 }}>
-          {exercise?.name || entry.exerciseName || t("exercise.unknown")}
+          {exerciseName(t, exercise) || entryName(t, entry) || t("exercise.unknown")}
         </Text>
       </Pressable>
       {entry.formFix && (

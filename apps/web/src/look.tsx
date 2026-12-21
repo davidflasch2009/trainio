@@ -1,3 +1,4 @@
+import { exerciseName } from "@trainio/core/i18n";
 import { accents, accentVars, contrast, designSurfaces, validHex } from "@trainio/core/look";
 import type { JsonObject } from "@trainio/core/json";
 import type { Model } from "@trainio/core/model";
@@ -239,7 +240,7 @@ function TileChooser({ model }: { model: Model }) {
           <Icon name={active ? "checkCircle" : "plus"} />
           <span>
             {name}
-            {k === "lift" && lift ? <small>{lift.name}</small> : null}
+            {k === "lift" && lift ? <small>{exerciseName(t, lift)}</small> : null}
           </span>
         </button>
         {k === "lift" && active ? (

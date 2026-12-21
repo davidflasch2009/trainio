@@ -15,7 +15,13 @@ import {
   type ExerciseUnit,
 } from "@trainio/core/exercises";
 import { exerciseChartOptions, exerciseSeries, exerciseTiles } from "@trainio/core/exercise-detail";
-import { categoryLabel, equipmentLabel, muscleLabel } from "@trainio/core/i18n";
+import {
+  exerciseName,
+  exerciseTip,
+  categoryLabel,
+  equipmentLabel,
+  muscleLabel,
+} from "@trainio/core/i18n";
 import type { Model } from "@trainio/core/model";
 import { newId } from "@trainio/core/store";
 import { toUnit } from "@trainio/core/units";
@@ -78,7 +84,7 @@ function deleteExercise(model: Model, exercise: Exercise, close: () => void) {
   const templates = model.templates.filter((tpl) => tpl.exercises.some((x) => x.exerciseId === id));
   const keys = [keyOf("exercises", id), ...templates.map((tpl) => keyOf("templates", tpl.id))];
   close();
-  withUndo(t("exercise.deleted", { name: exercise.name }), keys, () => {
+  withUndo(t("exercise.deleted", { name: exerciseName(t, exercise) }), keys, () => {
     for (const tpl of templates) {
       const raw = rawDoc("templates", tpl.id) ?? {};
       const exercises = Array.isArray(raw.exercises)
@@ -149,7 +155,9 @@ function ExerciseDetail({ dialog, id }: { dialog: Dialog<string>; id: string }) 
         <ChartBox
           id="exd"
           label={
-            kind === "cardio" ? t("chart.history") : t("chart.historyOf", { name: exercise.name })
+            kind === "cardio"
+              ? t("chart.history")
+              : t("chart.historyOf", { name: exerciseName(t, exercise) })
           }
           draw={() => {
             const series = exerciseSeries(model, exercise, key, f, t);
@@ -327,7 +335,7 @@ function ExerciseDetail({ dialog, id }: { dialog: Dialog<string>; id: string }) 
   return (
     <Modal
       dialog={dialog.id}
-      title={exercise.name}
+      title={exerciseName(t, exercise)}
       size="lg"
       foot={
         <>
@@ -341,7 +349,9 @@ function ExerciseDetail({ dialog, id }: { dialog: Dialog<string>; id: string }) 
                 workoutDraft.set(addExercises(current, contextOf(model), [exercise]));
                 dialog.close();
                 uiState.set({ ...uiState.get(), tab: "training" });
-                toast(t("exercise.added", { name: exercise.name }), "success", { cat: "workout" });
+                toast(t("exercise.added", { name: exerciseName(t, exercise) }), "success", {
+                  cat: "workout",
+                });
               }}
             >
               <Icon name="plus" />
@@ -403,7 +413,7 @@ function ExerciseDetail({ dialog, id }: { dialog: Dialog<string>; id: string }) 
         onClick={async () => {
           const v = await promptDialog({
             title: t("pin.title"),
-            label: t("pin.label", { name: exercise.name }),
+            label: t("pin.label", { name: exerciseName(t, exercise) }),
             value: note,
             placeholder: t("pin.placeholder"),
           });
@@ -426,10 +436,10 @@ function ExerciseDetail({ dialog, id }: { dialog: Dialog<string>; id: string }) 
           <span className="dim">{t("pin.add")}</span>
         )}
       </button>
-      {exercise.notes ? (
+      {exerciseTip(t, exercise) ? (
         <div className="card tight mt-12" style={{ background: "var(--surface-2)" }}>
           <span className="bold">{t("detail.tip")}</span>
-          {` ${exercise.notes}`}
+          {` ${exerciseTip(t, exercise)}`}
         </div>
       ) : null}
       {sessions.length && kind === "cardio" ? (
@@ -507,7 +517,7 @@ function ExerciseForm({
     const dup = model.exercises.find(
       (x) => x.id !== exercise?.id && norm(x.name) === norm(trimmed),
     );
-    if (dup) return toast(t("form.exists", { name: dup.name }), "warn");
+    if (dup) return toast(t("form.exists", { name: exerciseName(t, dup) }), "warn");
     const id = exercise?.id ?? newId();
     const raw = exercise ? (model.exerciseFields.get(exercise.id) ?? {}) : {};
     const aliases = d.aliases

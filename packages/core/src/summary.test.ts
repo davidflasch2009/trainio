@@ -64,13 +64,13 @@ test("the summary counts done work sets and compares with the same workout befor
   expect(s).toMatchObject({ sets: 1, volume: 525, rpe: 8, real: [better], firsts: [] });
   expect(s.before?.id).toBe("old");
   expect(s.cardio.count).toBe(0);
-  expect(prLabel(f, model, better, t)).toBe("Bankdrücken 105 kg × 5");
+  expect(prLabel(f, model, better, t)).toBe("Bench Press 105 kg × 5");
   expect(workoutText(model, workout, f, t, "Trainio")).toBe(
     [
       "Push – 12/08/26",
       t("share.duration", { value: "1 h 00 min" }),
       t("share.volume", { value: "525 kg" }),
-      "• Bankdrücken: 105×5",
+      "• Bench Press: 105×5",
       "",
       t("share.tracked", { app: "Trainio" }),
     ].join("\n"),

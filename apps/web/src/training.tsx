@@ -3,7 +3,7 @@ import type { Draft } from "@trainio/core/draft";
 import type { Format } from "@trainio/core/format";
 import { keyOf } from "@trainio/core/docs";
 import { kindOf, muscles } from "@trainio/core/exercises";
-import { categoryLabel, muscleLabel, type Key } from "@trainio/core/i18n";
+import { exerciseName, categoryLabel, muscleLabel, type Key } from "@trainio/core/i18n";
 import type { Model } from "@trainio/core/model";
 import {
   analyzePlan,
@@ -597,7 +597,9 @@ function TemplateEditor({
           return (
             <div key={x.uid} className="pe-row">
               <div className="row">
-                <b className="grow ellipsis">{exercise(x.exerciseId)?.name ?? x.exerciseId}</b>
+                <b className="grow ellipsis">
+                  {exerciseName(t, exercise(x.exerciseId)) || x.exerciseId}
+                </b>
                 {cardio ? (
                   <span className="badge">
                     <Icon name="heart" size={13} />

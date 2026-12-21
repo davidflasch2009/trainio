@@ -10,7 +10,7 @@ import {
 } from "@trainio/core/arrow";
 import { muscles, norm } from "@trainio/core/exercises";
 import { formatter } from "@trainio/core/format";
-import { categoryLabel } from "@trainio/core/i18n";
+import { exerciseName, categoryLabel } from "@trainio/core/i18n";
 import { newId } from "@trainio/core/store";
 import { setStringAsync } from "expo-clipboard";
 import { File } from "expo-file-system";
@@ -194,7 +194,9 @@ function Preview({
         <>
           <Text style={heading}>{t("arrow.mapped")}</Text>
           <Text style={{ color: c.textDim, fontSize: 13 }}>
-            {aliased.map(([k, m]) => `${k} → ${m.name}`).join(" · ")}
+            {aliased
+              .map(([k, m]) => `${k} → ${exerciseName(t, { id: m.id ?? "", name: m.name })}`)
+              .join(" · ")}
           </Text>
         </>
       ) : null}

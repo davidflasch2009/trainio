@@ -1,3 +1,4 @@
+import { entryName } from "@trainio/core/i18n";
 import { formatClock } from "@trainio/core/dates";
 import {
   focusIndex,
@@ -80,7 +81,7 @@ function Nav({ draft, ei }: { draft: Draft; ei: number }) {
         onClick={() => go(-1)}
       >
         <Icon name="chevL" />
-        <span>{previous ? shortName(previous.exerciseName) : t("fc.start")}</span>
+        <span>{previous ? shortName(entryName(t, previous)) : t("fc.start")}</span>
       </button>
       <button
         className="btn btn-secondary"
@@ -89,7 +90,7 @@ function Nav({ draft, ei }: { draft: Draft; ei: number }) {
         disabled={!next}
         onClick={() => go(1)}
       >
-        <span>{next ? shortName(next.exerciseName) : t("fc.end")}</span>
+        <span>{next ? shortName(entryName(t, next)) : t("fc.end")}</span>
         <Icon name="chevR" />
       </button>
     </div>
@@ -121,7 +122,7 @@ function Head({ model, draft, ei }: { model: Model; draft: Draft; ei: number }) 
           data-id={en.exerciseId}
           onClick={() => void openExerciseDetail(en.exerciseId)}
         >
-          {en.exerciseName}
+          {entryName(t, en)}
         </button>
       </div>
       <button
@@ -445,10 +446,10 @@ function Done({ model, draft, ei }: { model: Model; draft: Draft; ei: number }) 
       <div className="big-check">
         <Icon name="check" />
       </div>
-      <h3>{t("fc.exerciseDone", { name: en.exerciseName })}</h3>
+      <h3>{t("fc.exerciseDone", { name: entryName(t, en) })}</h3>
       <p className="small dim mt-8">
         {t("fc.setsDone", { count: workSets(en).length })}
-        {next ? t("fc.continueWith", { name: next.exerciseName }) : ""}
+        {next ? t("fc.continueWith", { name: entryName(t, next) }) : ""}
       </p>
       <div className="row mt-16" style={{ justifyContent: "center", flexWrap: "wrap" }}>
         <button

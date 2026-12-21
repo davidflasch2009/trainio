@@ -1,3 +1,4 @@
+import { exerciseName } from "@trainio/core/i18n";
 import { scoreWeights, type Score } from "@trainio/core/analytics";
 import { keyOf } from "@trainio/core/docs";
 import type { Draft } from "@trainio/core/draft";
@@ -230,7 +231,7 @@ export default function Summary() {
                 <Icon name="target" size={22} color={c.accentText} />
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: c.text, fontWeight: "600" }}>
-                    {`${model.exerciseById.get(goal.exerciseId)?.name ?? ""} ${goalLabel(f, goal)}`}
+                    {`${exerciseName(t, model.exerciseById.get(goal.exerciseId))} ${goalLabel(f, goal)}`}
                   </Text>
                   <Text style={{ color: c.textDim, fontSize: 12 }}>
                     {goal.type === "wr"
@@ -244,12 +245,20 @@ export default function Summary() {
         ) : null}
         {s.fixes.length ? (
           <Text style={{ color: c.textDim, fontSize: 13 }}>
-            {t("sum.fixes", { list: s.fixes.map((r) => r.name).join(", ") })}
+            {t("sum.fixes", {
+              list: s.fixes
+                .map((r) => exerciseName(t, { id: r.exerciseId, name: r.name }))
+                .join(", "),
+            })}
           </Text>
         ) : null}
         {s.firsts.length ? (
           <Text style={{ color: c.textDim, fontSize: 13 }}>
-            {t("sum.firsts", { list: s.firsts.map((r) => r.name).join(", ") })}
+            {t("sum.firsts", {
+              list: s.firsts
+                .map((r) => exerciseName(t, { id: r.exerciseId, name: r.name }))
+                .join(", "),
+            })}
           </Text>
         ) : null}
         {name === null ? null : (

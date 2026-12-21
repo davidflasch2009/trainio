@@ -1,3 +1,4 @@
+import { entryName } from "@trainio/core/i18n";
 import { plateWeight, setValue, type DraftEntry } from "@trainio/core/draft";
 import type { Model } from "@trainio/core/model";
 import { allPlates, plateColor, platesFor } from "@trainio/core/plates";
@@ -113,7 +114,7 @@ function Plates({
             <Icon name="chevL" />
           </button>
           <div className="grow center" style={{ minWidth: 0 }}>
-            <div className="bold ellipsis">{en.exerciseName}</div>
+            <div className="bold ellipsis">{entryName(t, en)}</div>
             <div className="tiny dim">
               {`${t("pl.of", { label: setLabel(en, at.set), count: en.sets.length })}${set.done ? ` · ${t("pl.doneTag")}` : ""}${from ? ` · ${t(sourceLabel[from])}` : ""}`}
             </div>

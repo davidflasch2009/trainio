@@ -1,3 +1,4 @@
+import { exerciseName } from "@trainio/core/i18n";
 import { isoWeek } from "@trainio/core/dates";
 import { muscles } from "@trainio/core/exercises";
 import type { Format } from "@trainio/core/format";
@@ -36,7 +37,7 @@ export function Volume({ model, ui, f, today, range, full }: Props) {
   const kg = unit === "kg";
   const u = (v: number) => toUnit(v, unit);
   const tons = (v: number) => f.volume(fromUnit(v, unit));
-  const name = (id: string) => model.exerciseById.get(id)?.name ?? "";
+  const name = (id: string) => exerciseName(t, model.exerciseById.get(id));
   const scope = ui.volScope;
   const muscle = ui.volMuscle;
   const {
@@ -64,7 +65,7 @@ export function Volume({ model, ui, f, today, range, full }: Props) {
     perWeek,
     share,
     trend: pts,
-  } = volumeProgress(model, scope, ui.volEx, muscle, range, today);
+  } = volumeProgress(model, scope, ui.volEx, muscle, range, today, t);
   const avgLine = (values: readonly number[]) => meanLine(values, meanDone(values, running));
   const typeColor = (i: number) => c.series[i] ?? c.accent;
   const labels = weeks.map((w) => t("pg.cw", { n: isoWeek(w).week }));

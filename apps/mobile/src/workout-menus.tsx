@@ -1,3 +1,4 @@
+import { entryName, exerciseName } from "@trainio/core/i18n";
 import { formatClock } from "@trainio/core/dates";
 import { keyOf } from "@trainio/core/docs";
 import {
@@ -65,7 +66,7 @@ export function editPinNote(model: Model, id: string, open: Open) {
     kind: "prompt",
     spec: {
       title: t("wo.pinTitle"),
-      label: t("wo.pinLabel", { name: exercise.name }),
+      label: t("wo.pinLabel", { name: exerciseName(t, exercise) }),
       value: exercise.myNote ?? "",
       placeholder: t("wo.pinPlaceholder"),
       ok: (value) =>
@@ -125,7 +126,7 @@ export function exerciseMenu(model: Model, draft: Draft, ei: number, open: Open)
         kind: "prompt",
         spec: {
           title: t("wx.noteTitle"),
-          label: en.exerciseName,
+          label: entryName(t, en),
           value: en.note,
           placeholder: t("wx.notePlaceholder"),
           ok: (value) => commit((d) => setEntryNote(d, ei, value)),
@@ -170,7 +171,7 @@ export function exerciseMenu(model: Model, draft: Draft, ei: number, open: Open)
     else if (key === "up" || key === "down")
       commit((d) => moveEntry(d, ei, key === "up" ? ei - 1 : ei + 1));
     else if (key === "del")
-      Alert.alert(t("wx.remove"), en.exerciseName, [
+      Alert.alert(t("wx.remove"), entryName(t, en), [
         { text: t("dialog.cancel"), style: "cancel" },
         {
           text: t("wx.remove"),
@@ -181,7 +182,7 @@ export function exerciseMenu(model: Model, draft: Draft, ei: number, open: Open)
   };
   return {
     kind: "menu",
-    title: en.exerciseName,
+    title: entryName(t, en),
     items: [
       on("f_warmup") && kind === "kg" && { key: "warm", label: t("wx.warmups"), icon: "flame" },
       !cardio && { key: "goal", label: t("wx.goal"), icon: "target" },
@@ -233,7 +234,7 @@ export function setMenu(
   const cardio = kindOf(model.exerciseById.get(en.exerciseId)) === "cardio";
   return {
     kind: "menu",
-    title: t(cardio ? "sx.titleCardio" : "sx.title", { name: en.exerciseName }),
+    title: t(cardio ? "sx.titleCardio" : "sx.title", { name: entryName(t, en) }),
     items: cardio
       ? [
           { key: "dup", label: t("sx.duplicateCardio"), icon: "copy" },

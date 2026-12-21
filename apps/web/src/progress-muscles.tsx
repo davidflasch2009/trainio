@@ -1,3 +1,4 @@
+import { exerciseName } from "@trainio/core/i18n";
 import type { Row } from "@trainio/core/analytics";
 import { isoWeek } from "@trainio/core/dates";
 import { muscles as allMuscles, type Exercise, type Muscle } from "@trainio/core/exercises";
@@ -174,7 +175,7 @@ function RegionSheet({
               onClick={() => void openExerciseDetail(id)}
             >
               <span className="li-main">
-                <span className="li-title">{exercise(id)?.name ?? ""}</span>
+                <span className="li-title">{exerciseName(t, exercise(id))}</span>
                 <div className="li-sub">{t(main(id) ? "mu.main" : "mu.helper")}</div>
               </span>
               <span className="dim small">{t("sets.count", { count: f.number(n, 1) })}</span>
@@ -197,7 +198,7 @@ function RegionSheet({
                 data-id={e.id}
                 onClick={() => void openExerciseDetail(e.id)}
               >
-                {e.name}
+                {exerciseName(t, e)}
               </button>
             ))}
           </div>
@@ -444,7 +445,7 @@ export function Muscles({ model, ui, f, today, range, full }: Props) {
                       data-id={e.id}
                       onClick={() => void openExerciseDetail(e.id)}
                     >
-                      {e.name}
+                      {exerciseName(t, e)}
                     </button>
                   ))}
                 </span>

@@ -1,3 +1,4 @@
+import { entryName } from "@trainio/core/i18n";
 import { contextOf } from "@trainio/core/save";
 import { plateWeight, setValue, type DraftEntry } from "@trainio/core/draft";
 import { formatter } from "@trainio/core/format";
@@ -172,7 +173,7 @@ export function PlateSheet({
             )}
             <View style={{ flex: 1, alignItems: "center" }}>
               <Text numberOfLines={1} style={{ color: c.text, fontWeight: "700" }}>
-                {en.exerciseName}
+                {entryName(t, en)}
               </Text>
               <Text style={{ color: c.textDim, fontSize: 12 }}>
                 {`${t("pl.of", { label: setLabel(en, at.set), count: en.sets.length })}${set.done ? ` · ${t("pl.doneTag")}` : ""}${from ? ` · ${t(sourceLabel[from])}` : ""}`}

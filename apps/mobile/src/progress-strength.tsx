@@ -1,3 +1,4 @@
+import { exerciseName } from "@trainio/core/i18n";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { isoWeek } from "@trainio/core/dates";
@@ -37,7 +38,7 @@ export function Strength({ model, f, today, range, c }: ProgressProps) {
         <Text style={{ color: c.textDim }}>{t("st.emptyText")}</Text>
       </Card>
     );
-  const name = (id: string) => model.exerciseById.get(id)?.name ?? "";
+  const name = (id: string) => exerciseName(t, model.exerciseById.get(id));
   const list = scope === "muscle" ? muscleIds : ids;
   const what =
     scope === "muscle" && muscle

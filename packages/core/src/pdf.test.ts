@@ -59,7 +59,7 @@ test("the exercise report keeps the period's sessions and offers exercises with 
   const report = exerciseReport(model, "ex_bankdruecken", rangeStart("28", today));
   expect(report.kind).toBe("kg");
   expect(report.sessions).toHaveLength(2);
-  expect(reportExercises(model)).toEqual(["ex_bankdruecken"]);
+  expect(reportExercises(model, translator("en"))).toEqual(["ex_bankdruecken"]);
   const t = translator("en");
   const f = formatter("en", "kg");
   const spec = reportSpec(
@@ -74,5 +74,5 @@ test("the exercise report keeps the period's sessions and offers exercises with 
   expect(spec.boxes.at(-1)).toEqual([t("pdf.sessions"), "2"]);
   expect(spec.row(report.sessions[0] ?? report.sessions[1]!)[0]).toBe("90×5");
   const late = model.workouts.find((w) => w.id === "late");
-  expect(late && entryLine(model, f, late, 0, t)).toEqual(["Bankdrücken", "100×5"]);
+  expect(late && entryLine(model, f, late, 0, t)).toEqual(["Bench Press", "100×5"]);
 });

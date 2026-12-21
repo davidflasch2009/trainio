@@ -1,7 +1,13 @@
 import { dayNumber, isoDate } from "@trainio/core/dates";
 import { exerciseChartOptions, exerciseSeries, exerciseTiles } from "@trainio/core/exercise-detail";
 import { formatter } from "@trainio/core/format";
-import { categoryLabel, equipmentLabel, muscleLabel } from "@trainio/core/i18n";
+import {
+  exerciseName,
+  exerciseTip,
+  categoryLabel,
+  equipmentLabel,
+  muscleLabel,
+} from "@trainio/core/i18n";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
@@ -43,7 +49,7 @@ export default function ExerciseDetail() {
   };
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 16 + insets.bottom, gap: 12 }}>
-      <Stack.Screen options={{ headerShown: true, title: exercise.name }} />
+      <Stack.Screen options={{ headerShown: true, title: exerciseName(t, exercise) }} />
       <View style={card}>
         <Text style={{ color: c.text, fontWeight: "700" }}>
           {categoryLabel(t, exercise.category)} · {equipmentLabel(t, exercise.equipment)}
@@ -58,10 +64,10 @@ export default function ExerciseDetail() {
           <Text style={{ color: c.text }}>{exercise.myNote}</Text>
         </View>
       )}
-      {exercise.notes ? (
+      {exerciseTip(t, exercise) ? (
         <View style={card}>
           <Text style={{ color: c.text, fontWeight: "700" }}>{t("detail.tip")}</Text>
-          <Text style={{ color: c.text }}>{exercise.notes}</Text>
+          <Text style={{ color: c.text }}>{exerciseTip(t, exercise)}</Text>
         </View>
       ) : null}
       {tiles.length ? (

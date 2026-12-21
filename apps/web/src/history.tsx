@@ -1,3 +1,4 @@
+import { entryName, exerciseName } from "@trainio/core/i18n";
 import { e1rm, kmhValid, workoutScore, type Row } from "@trainio/core/analytics";
 import { formatClock, isoDate } from "@trainio/core/dates";
 import { keyOf } from "@trainio/core/docs";
@@ -305,7 +306,7 @@ function EntryTable({
 }) {
   const { settings } = model;
   const exercise = model.exerciseById.get(en.exerciseId);
-  const name = exercise?.name || en.exerciseName || t("exercise.unknown");
+  const name = exerciseName(t, exercise) || entryName(t, en) || t("exercise.unknown");
   const kind = kindOf(exercise);
   const w = (kg: number) => f.number(toUnit(kg, settings.unit), 1);
   const head = (
@@ -617,7 +618,7 @@ function WorkoutDetail({ dialog, id }: { dialog: Dialog<null>; id: string }) {
           {records.map((p) => (
             <span key={p.exerciseId} className="badge accent">
               <Icon name="trophy" />
-              {` ${model.exerciseById.get(p.exerciseId)?.name ?? ""} ${f.weight(p.weight)} × ${p.reps}`}
+              {` ${exerciseName(t, model.exerciseById.get(p.exerciseId))} ${f.weight(p.weight)} × ${p.reps}`}
             </span>
           ))}
         </div>

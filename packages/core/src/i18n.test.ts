@@ -1,9 +1,13 @@
 import { expect, onTestFinished, test, vi } from "vite-plus/test";
-import { categories, equipments, muscles, regions } from "./exercises.ts";
+import { seedRows } from "./exerciseSeeds.ts";
+import { seedEnglish } from "./exerciseSeedsEn.ts";
+import { categories, equipments, muscles, regions, seedExercises } from "./exercises.ts";
 import {
   categoryLabel,
   collectionCount,
   equipmentLabel,
+  exerciseName,
+  exerciseTip,
   muscleLabel,
   pickLanguage,
   regionLabel,
@@ -40,4 +44,17 @@ test("a count of 1 takes the singular, also when it comes formatted", () => {
   expect(t("sets.count", { count: "1" })).toBe("1 set");
   expect(t("sets.count", { count: "1.5" })).toBe("1.5 sets");
   expect(collectionCount(translator("de"), "workouts", 1)).toBe("1 Workout");
+});
+
+test("a built-in exercise shows English text in English until the user changes it", () => {
+  expect(Object.keys(seedEnglish).sort()).toEqual(seedRows.map(([id]) => id).sort());
+  const en = translator("en");
+  const de = translator("de");
+  const bench = seedExercises().find((e) => e.id === "ex_bankdruecken")!;
+  expect(exerciseName(en, bench)).toBe("Bench Press");
+  expect(exerciseTip(en, bench)).toMatch(/^Shoulder blades together/);
+  expect(exerciseName(de, bench)).toBe("Bankdrücken");
+  expect(exerciseName(en, { ...bench, name: "Mein Bankdrücken" })).toBe("Mein Bankdrücken");
+  expect(exerciseTip(en, { ...bench, notes: "" })).toBe("");
+  expect(exerciseName(en, { id: "custom1", name: "Bankdrücken" })).toBe("Bankdrücken");
 });

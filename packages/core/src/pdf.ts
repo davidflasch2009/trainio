@@ -2,7 +2,7 @@ import type { CardioSession, Session, SetItem, StrengthSession } from "./analyti
 import { dayNumber, formatClock } from "./dates.ts";
 import { cardioOf, kindOf, type Cardio } from "./exercises.ts";
 import type { Format } from "./format.ts";
-import type { Translate } from "./i18n.ts";
+import { entryName, exerciseName, type Translate } from "./i18n.ts";
 import type { Model } from "./model.ts";
 import { cardioTotals } from "./records.ts";
 import { cardioText } from "./summary.ts";
@@ -47,12 +47,12 @@ export function exerciseReport(model: Model, exerciseId: string, from: number) {
 }
 
 /** The exercises with sessions, by name: the report's choice. */
-export const reportExercises = (model: Model) =>
+export const reportExercises = (model: Model, t: Translate) =>
   [...model.index.sessions.keys()]
     .filter((id) => model.exerciseById.has(id))
     .toSorted((a, b) =>
-      (model.exerciseById.get(a)?.name ?? "").localeCompare(
-        model.exerciseById.get(b)?.name ?? "",
+      exerciseName(t, model.exerciseById.get(a)).localeCompare(
+        exerciseName(t, model.exerciseById.get(b)),
         "de",
       ),
     );
@@ -78,7 +78,7 @@ export function entryLine(model: Model, f: Format, w: Workout, i: number, t: Tra
   if (!sets.length) return null;
   const exercise = model.exerciseById.get(en.exerciseId);
   const kind = kindOf(exercise);
-  const name = exercise?.name || en.exerciseName || t("exercise.unknown");
+  const name = exerciseName(t, exercise) || entryName(t, en) || t("exercise.unknown");
   if (kind === "cardio" && exercise)
     return [name, cardioText(f, cardioTotals(sets), cardioOf(exercise), t)] as const;
   const line = sets

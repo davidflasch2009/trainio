@@ -1,3 +1,4 @@
+import { exerciseName } from "@trainio/core/i18n";
 import { cardioProgress } from "@trainio/core/cardio-progress";
 import { isoWeek } from "@trainio/core/dates";
 import { cardioOf, type Cardio } from "@trainio/core/exercises";
@@ -48,7 +49,7 @@ export function Cardio({ model, ui, f, today, range, full }: Props) {
   const { index, settingsFields } = model;
   const c = chartColors();
   const on = (k: string) => feature(settingsFields, k);
-  const name = (id: string) => model.exerciseById.get(id)?.name ?? "";
+  const name = (id: string) => exerciseName(t, model.exerciseById.get(id));
   const infoOf = (id: string): Cardio => {
     const ex = model.exerciseById.get(id);
     return ex ? cardioOf(ex) : { mode: "level", level: "level" };

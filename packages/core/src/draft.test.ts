@@ -113,9 +113,13 @@ test("completing a set fills it from last time, carries values on and starts the
   expect(done.draft.rest).toEqual({
     endsAt: ctx.now + 90_000,
     total: 90,
-    next: { name: "Bankdrücken", set: 2 },
+    next: { id: bench, name: "Bankdrücken", set: 2 },
   });
-  expect(adjustRest(done.draft, 15, ctx.now).rest?.next).toEqual({ name: "Bankdrücken", set: 2 });
+  expect(adjustRest(done.draft, 15, ctx.now).rest?.next).toEqual({
+    id: bench,
+    name: "Bankdrücken",
+    set: 2,
+  });
   expect(done.draft.entries[0]?.sets[0]).toMatchObject({
     weightKg: 62.5,
     reps: 12,

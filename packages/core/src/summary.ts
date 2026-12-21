@@ -4,7 +4,7 @@ import { workSets, type Draft } from "./draft.ts";
 import { cardioOf, kindOf, norm, type Cardio } from "./exercises.ts";
 import type { Format } from "./format.ts";
 import type { Goal } from "./goals.ts";
-import type { Translate } from "./i18n.ts";
+import { entryName, exerciseName, type Translate } from "./i18n.ts";
 import { isObject, type Json, type JsonObject } from "./json.ts";
 import type { Model } from "./model.ts";
 import { cardioTotals, type RecordResult } from "./records.ts";
@@ -45,16 +45,17 @@ export const goalLabel = (f: Format, goal: Pick<Goal, "type" | "kg" | "reps">) =
 
 /** A new record as one line: what it is and the set that made it. */
 export function prLabel(f: Format, model: Model, r: RecordResult, t: Translate) {
+  const name = exerciseName(t, { id: r.exerciseId, name: r.name });
   if (r.kind === "cardio") {
     const c = r.totals;
-    return `${r.name} ${r.kmh ? `${f.number(c.kmh, 1)} km/h` : r.km ? `${f.number(c.km, c.km < 100 ? 2 : 1)} km` : f.duration(c.seconds)}`;
+    return `${name} ${r.kmh ? `${f.number(c.kmh, 1)} km/h` : r.km ? `${f.number(c.km, c.km < 100 ? 2 : 1)} km` : f.duration(c.seconds)}`;
   }
   const b = r.bests;
   if (r.kind === "better" && r.weight && b.heavy)
-    return `${r.name} ${f.weight(b.heavy.weight)} × ${b.heavy.reps}`;
+    return `${name} ${f.weight(b.heavy.weight)} × ${b.heavy.reps}`;
   if (r.kind === "better" && r.e1rm && b.bestSet)
     return t("pr.e1rm", {
-      name: r.name,
+      name,
       weight: f.weight(b.best1),
       set: `${f.weight(b.bestSet.weight)} × ${b.bestSet.reps}`,
     });
@@ -62,11 +63,11 @@ export function prLabel(f: Format, model: Model, r: RecordResult, t: Translate) 
     return t("pr.reps", {
       name:
         kindOf(model.exerciseById.get(r.exerciseId)) === "reps" && !b.bestWeight
-          ? r.name
-          : `${r.name} ${f.weight(b.bestWeight)} ×`,
+          ? name
+          : `${name} ${f.weight(b.bestWeight)} ×`,
       reps: b.bestReps,
     });
-  return t("pr.volume", { name: r.name, volume: f.volume(b.volume) });
+  return t("pr.volume", { name, volume: f.volume(b.volume) });
 }
 
 /** What a record improved, as short words. */
@@ -163,7 +164,7 @@ export function workoutText(model: Model, workout: Workout, f: Format, t: Transl
     if (!done.length) continue;
     volume += done.reduce((sum, s) => sum + volumeReps(s) * s.weightKg, 0);
     const exercise = model.exerciseById.get(en.exerciseId);
-    const name = exercise?.name || en.exerciseName || t("exercise.unknown");
+    const name = exerciseName(t, exercise) || entryName(t, en) || t("exercise.unknown");
     const kind = kindOf(exercise);
     if (kind === "cardio" && exercise) {
       lines.push(`• ${name}: ${cardioText(f, cardioTotals(done), cardioOf(exercise), t)}`);

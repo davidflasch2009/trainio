@@ -1,3 +1,4 @@
+import { exerciseName } from "@trainio/core/i18n";
 import { scoreWeights, type Score } from "@trainio/core/analytics";
 import { keyOf } from "@trainio/core/docs";
 import { liveStats, type Draft } from "@trainio/core/draft";
@@ -358,7 +359,7 @@ function Summary({
                   </span>
                   <span className="li-main">
                     <span className="li-title">
-                      {`${model.exerciseById.get(goal.exerciseId)?.name ?? ""} ${goalLabel(f, goal)}`}
+                      {`${exerciseName(t, model.exerciseById.get(goal.exerciseId))} ${goalLabel(f, goal)}`}
                     </span>
                     <div className="li-sub">
                       {goal.type === "wr"
@@ -374,12 +375,16 @@ function Summary({
         {fixes.length ? (
           <p className="dim small mt-16">
             <Icon name="refresh" size={13} style={smallIcon} />
-            {` ${t("sum.fixes", { list: fixes.map((r) => r.name).join(", ") })}`}
+            {` ${t("sum.fixes", { list: fixes.map((r) => exerciseName(t, { id: r.exerciseId, name: r.name })).join(", ") })}`}
           </p>
         ) : null}
         {firsts.length ? (
           <p className="dim small mt-16">
-            {t("sum.firsts", { list: firsts.map((r) => r.name).join(", ") })}
+            {t("sum.firsts", {
+              list: firsts
+                .map((r) => exerciseName(t, { id: r.exerciseId, name: r.name }))
+                .join(", "),
+            })}
           </p>
         ) : null}
       </div>
@@ -446,7 +451,7 @@ export async function finishWorkout(model: Model) {
       () =>
         toast(
           t("sum.goalToast", {
-            label: `${fresh.exerciseById.get(goal.exerciseId)?.name ?? ""} ${goalLabel(f, goal)}`,
+            label: `${exerciseName(t, fresh.exerciseById.get(goal.exerciseId))} ${goalLabel(f, goal)}`,
           }),
           "pr",
         ),

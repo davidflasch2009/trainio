@@ -1,3 +1,4 @@
+import { exerciseName } from "@trainio/core/i18n";
 import { isoDate } from "@trainio/core/dates";
 import type { Format } from "@trainio/core/format";
 import { goalState, goalsOf, goalsWithout, type Goal } from "@trainio/core/goals";
@@ -18,7 +19,8 @@ const openGoal = (id: string) => router.push({ pathname: "/goal/[id]", params: {
 export function Goals({ model, f, c }: { model: Model; f: Format; c: Palette }) {
   const [menu, setMenu] = useState<Goal | null>(null);
   const goals = goalsOf(model.settingsFields);
-  const name = (g: Goal) => model.exerciseById.get(g.exerciseId)?.name ?? t("exercise.unknown");
+  const name = (g: Goal) =>
+    exerciseName(t, model.exerciseById.get(g.exerciseId)) || t("exercise.unknown");
   const w = (kg: number) => f.weight(kg, 1);
   return (
     <>

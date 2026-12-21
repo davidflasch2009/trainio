@@ -1,3 +1,4 @@
+import { entryName, exerciseName } from "@trainio/core/i18n";
 import { workoutScore } from "@trainio/core/analytics";
 import { app } from "@trainio/core/app";
 import { formatter } from "@trainio/core/format";
@@ -68,7 +69,9 @@ export default function ShareWorkout() {
             : []),
       ];
   const name = (en: (typeof items)[number]["en"]) =>
-    model.exerciseById.get(en.exerciseId)?.name || en.exerciseName || t("exercise.unknown");
+    exerciseName(t, model.exerciseById.get(en.exerciseId)) ||
+    entryName(t, en) ||
+    t("exercise.unknown");
   const perfect = (score?.score ?? 0) >= 100;
   const R = 52;
   const ring = 2 * Math.PI * R;

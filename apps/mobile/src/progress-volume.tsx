@@ -1,3 +1,4 @@
+import { exerciseName } from "@trainio/core/i18n";
 import { useState } from "react";
 import { Text, View } from "react-native";
 import { isoWeek } from "@trainio/core/dates";
@@ -32,10 +33,10 @@ export function Volume({ model, today, range, f, c }: ProgressProps) {
   const [scope, setScope] = useState<Scope>("total");
   const [exercise, setExercise] = useState("");
   const [muscle, setMuscle] = useState<(typeof muscleOptions)[number]>("Brust");
-  const d = volumeProgress(model, scope, exercise, muscle, range, today);
+  const d = volumeProgress(model, scope, exercise, muscle, range, today, t);
   const unit = model.settings.unit;
   const u = (kg: number) => toUnit(kg, unit);
-  const name = (id: string) => model.exerciseById.get(id)?.name ?? "";
+  const name = (id: string) => exerciseName(t, model.exerciseById.get(id));
   const labels = d.weeks.map((w) => weekLabel(isoWeek(w).week));
   const delta = (current: number, previous: number | null) =>
     previous === null ? null : <Delta c={c} f={f} current={current} previous={previous} />;

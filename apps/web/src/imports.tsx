@@ -11,7 +11,7 @@ import {
 import { keyOf } from "@trainio/core/docs";
 import { muscles, norm } from "@trainio/core/exercises";
 import type { Format } from "@trainio/core/format";
-import { categoryLabel } from "@trainio/core/i18n";
+import { exerciseName, categoryLabel } from "@trainio/core/i18n";
 import { isoDate } from "@trainio/core/dates";
 import {
   lastImport,
@@ -450,7 +450,7 @@ function Preview({
             {aliased.map(([k, m], i) => (
               <Fragment key={k}>
                 {`${i ? " · " : ""}${k} → `}
-                <b>{m.name}</b>
+                <b>{exerciseName(t, { id: m.id ?? "", name: m.name })}</b>
               </Fragment>
             ))}
           </div>
