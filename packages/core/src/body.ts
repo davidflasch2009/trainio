@@ -1,8 +1,8 @@
-import { weekStartOf, type WeekStart } from "./dates.ts";
+import { isDay, weekStartOf, type WeekStart } from "./dates.ts";
 import { isObject, type Json, type JsonObject } from "./json.ts";
 import type { Phase, PhaseType } from "./progress.ts";
 import { linearRegression } from "./strength.ts";
-import { fromUnit, parseNumber, toUnit, type Unit } from "./units.ts";
+import { fromUnit, parseNumber, toUnit, weightInput, type Unit } from "./units.ts";
 
 /** Body measurements in cm, as legacy stores them. */
 export const measures = [
@@ -199,3 +199,74 @@ export function phaseFromForm(id: string, form: PhaseForm, unit: Unit, defaultNa
 /** The stored phases without the one with this id. */
 export const phasesWithout = (stored: Json | undefined, id: string) =>
   (Array.isArray(stored) ? stored : []).filter((p) => !(isObject(p) && p.id === id));
+
+export type BodyForm = {
+  date: string;
+  weight: string;
+  fat: string;
+  sizes: Partial<Record<Measure, string>>;
+  notes: string;
+};
+
+const decimal = (v: number | null) => (v === null ? "" : String(v).replace(".", ","));
+
+/** The editor's fields for an entry, or for a new one on `today` with the last weight. */
+export const bodyForm = (
+  entry: {
+    date: string;
+    bodyWeightKg: number | null;
+    bodyFatPct: number | null;
+    measurements: ReadonlyMap<string, number>;
+    notes: string;
+  } | null,
+  lastKg: number | null,
+  unit: Unit,
+  today: string,
+): BodyForm => ({
+  date: entry?.date ?? today,
+  weight: weightInput(entry ? entry.bodyWeightKg : lastKg, unit),
+  fat: decimal(entry?.bodyFatPct ?? null),
+  sizes: Object.fromEntries(measures.map((k) => [k, decimal(entry?.measurements.get(k) ?? null)])),
+  notes: entry?.notes ?? "",
+});
+
+/** A body entry's stored fields from the editor, or why it cannot be saved. A photo counts as
+ *  a value, so an entry may hold only a photo. */
+export function savedBodyEntry(
+  form: BodyForm,
+  unit: Unit,
+  today: string,
+  photoId: string | null,
+  createdAt: number,
+) {
+  if (!isDay(form.date)) return { problem: "badDate" } as const;
+  if (form.date > today) return { problem: "futureDate" } as const;
+  const sizes: Record<string, number | null> = {};
+  for (const k of measures) {
+    const text = (form.sizes[k] ?? "").trim();
+    const v = text ? parseNumber(text) : null;
+    if (text && (v === null || v <= 0 || v > 300)) return { problem: "measureRange" } as const;
+    sizes[k] = v;
+  }
+  const any = Object.values(sizes).some((v) => v !== null);
+  const w = parseNumber(form.weight);
+  const kg = w === null ? null : Math.round(fromUnit(w, unit) * 100) / 100;
+  if (kg !== null && !validBodyWeight(kg)) return { problem: "weightRange" } as const;
+  const fat = parseNumber(form.fat);
+  if (fat !== null && (fat < 0 || fat > 70)) return { problem: "fatRange" } as const;
+  const notes = form.notes.trim();
+  if (kg === null && fat === null && !any && !photoId && !notes)
+    return { problem: "needValue" } as const;
+  return {
+    fields: {
+      date: form.date,
+      bodyWeightKg: kg,
+      bodyFatPct: fat,
+      measurements: any ? sizes : null,
+      photoUrl: null,
+      photoId,
+      notes,
+      createdAt,
+    },
+  } as const;
+}

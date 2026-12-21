@@ -12,6 +12,9 @@ import {
   type Measure,
   type RateGoal,
   weightEntry,
+  bodyForm,
+  savedBodyEntry,
+  type BodyForm,
 } from "@trainio/core/body";
 import { dayNumber, dayOfNumber, isoDate, isoWeek, weekStartOf } from "@trainio/core/dates";
 import { keyOf } from "@trainio/core/docs";
@@ -260,75 +263,25 @@ function BodyForm({
   const on = (k: string) => feature(model.settingsFields, k);
   const today = isoDate();
   const lastWeight = model.bodyWeights.at(-1)?.kg ?? null;
-  const [date, setDate] = useState(entry?.date ?? today);
-  const [weight, setWeight] = useState(
-    inputWeight(model.settings, entry ? entry.bodyWeightKg : lastWeight),
-  );
-  const [fat, setFat] = useState(
-    entry?.bodyFatPct === null || !entry ? "" : String(entry.bodyFatPct).replace(".", ","),
-  );
-  const [sizes, setSizes] = useState<Record<string, string>>(() =>
-    Object.fromEntries(
-      measures.map((k) => [
-        k,
-        entry?.measurements.get(k) ? String(entry.measurements.get(k)).replace(".", ",") : "",
-      ]),
-    ),
-  );
-  const [notes, setNotes] = useState(entry?.notes ?? "");
+  const [d, setD] = useState(() => bodyForm(entry, lastWeight, unit, today));
+  const set = (patch: Partial<BodyForm>) => setD({ ...d, ...patch });
   const [photo, setPhoto] = useState<string | null>(null);
   const existing = entry?.photoId ? model.photos.find((p) => p.id === entry.photoId) : undefined;
   const save = () => {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return toast(t("body.badDate"), "warn");
-    if (date > today) return toast(t("body.futureDate"), "warn");
-    const w = parseNumber(weight);
-    const bf = parseNumber(fat);
-    const meas: Record<string, number | null> = {};
-    let any = false;
-    let bad = false;
-    for (const k of measures) {
-      const text = sizes[k] ?? "";
-      const v = text.trim() ? parseNumber(text) : null;
-      if (v === null) {
-        meas[k] = null;
-        if (text.trim()) bad = true;
-      } else if (v <= 0 || v > 300) {
-        bad = true;
-        meas[k] = null;
-      } else {
-        meas[k] = v;
-        any = true;
-      }
-    }
-    if (bad) return toast(t("body.measureRange"), "warn");
-    if (w !== null && !validBodyWeight(round(fromUnit(w, unit), 2)))
-      return toast(t("body.weightRange", { range: weightRange(unit) }), "warn");
-    if (bf !== null && (bf < 0 || bf > 70)) return toast(t("body.fatRange"), "warn");
-    if (w === null && bf === null && !any && !photo && !existing && !notes.trim())
-      return toast(t("body.needValue"), "warn");
     const id = entry?.id ?? newId();
-    let photoId = entry?.photoId ?? null;
-    if (photo) {
-      photoId ??= newId();
+    const photoId = entry?.photoId ?? (photo ? newId() : null);
+    const result = savedBodyEntry(d, unit, today, photoId, entry?.createdAt || Date.now());
+    if (result.problem === "weightRange")
+      return toast(t("body.weightRange", { range: weightRange(unit) }), "warn");
+    if (result.problem) return toast(t(`body.${result.problem}`), "warn");
+    if (photo && photoId)
       void store.put(
-        { date, data: photo, entryId: id, createdAt: Date.now() },
+        { date: d.date, data: photo, entryId: id, createdAt: Date.now() },
         keyOf("photos", photoId),
       );
-    } else if (photoId && existing && existing.date !== date)
-      void store.put({ ...rawDoc("photos", photoId), date }, keyOf("photos", photoId));
-    void store.put(
-      {
-        date,
-        bodyWeightKg: w === null ? null : round(fromUnit(w, unit), 2),
-        bodyFatPct: bf,
-        measurements: any ? meas : null,
-        photoUrl: null,
-        photoId,
-        notes: notes.trim(),
-        createdAt: entry?.createdAt || Date.now(),
-      },
-      keyOf("progress", id),
-    );
+    else if (photoId && existing && existing.date !== d.date)
+      void store.put({ ...rawDoc("photos", photoId), date: d.date }, keyOf("photos", photoId));
+    void store.put(result.fields, keyOf("progress", id));
     dialog.close();
     toast(t("body.saved"), "success");
   };
@@ -382,9 +335,9 @@ function BodyForm({
               className="input"
               type="date"
               id="bfDate"
-              value={date}
+              value={d.date}
               max={today}
-              onChange={(e) => setDate(e.target.value)}
+              onChange={(e) => set({ date: e.target.value })}
             />
           </label>
           <label className="field">
@@ -393,9 +346,9 @@ function BodyForm({
               className="input"
               id="bfW"
               inputMode="decimal"
-              value={weight}
+              value={d.weight}
               placeholder={t("body.weightPh")}
-              onChange={(e) => setWeight(e.target.value)}
+              onChange={(e) => set({ weight: e.target.value })}
             />
           </label>
           <label className="field" hidden={!on("f_bodyFat")}>
@@ -404,9 +357,9 @@ function BodyForm({
               className="input"
               id="bfBf"
               inputMode="decimal"
-              value={fat}
+              value={d.fat}
               placeholder={t("body.optional")}
-              onChange={(e) => setFat(e.target.value)}
+              onChange={(e) => set({ fat: e.target.value })}
             />
           </label>
         </div>
@@ -420,8 +373,8 @@ function BodyForm({
                   className="input"
                   data-mk={k}
                   inputMode="decimal"
-                  value={sizes[k] ?? ""}
-                  onChange={(e) => setSizes({ ...sizes, [k]: e.target.value })}
+                  value={d.sizes[k] ?? ""}
+                  onChange={(e) => set({ sizes: { ...d.sizes, [k]: e.target.value } })}
                 />
               </label>
             ))}
@@ -469,8 +422,8 @@ function BodyForm({
             className="textarea"
             id="bfNotes"
             style={{ minHeight: 70 }}
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
+            value={d.notes}
+            onChange={(e) => set({ notes: e.target.value })}
           />
         </label>
       </div>
@@ -478,7 +431,7 @@ function BodyForm({
   );
 }
 
-const bodyForm = (model: Model, entry: Entry | null) =>
+const openBodyForm = (model: Model, entry: Entry | null) =>
   openDialog<null>((dialog) => <BodyForm dialog={dialog} model={model} entry={entry} />);
 
 const photoDate = (d: string) => formatDay(dayNumber(d), shortDate);
@@ -1060,7 +1013,7 @@ export function Body({ model, f, today, range, full }: Props) {
         <button
           className="btn btn-ghost btn-sm"
           data-act="bodyNew"
-          onClick={() => void bodyForm(model, null)}
+          onClick={() => void openBodyForm(model, null)}
         >
           <Icon name="plus" />
           {t("body.entry")}
@@ -1087,7 +1040,7 @@ export function Body({ model, f, today, range, full }: Props) {
             className="list-item"
             data-act="bodyEdit"
             data-id={p.id}
-            onClick={() => void bodyForm(model, p)}
+            onClick={() => void openBodyForm(model, p)}
           >
             <span className="li-icon">
               <Icon name={p.photoId && on("f_photos") ? "camera" : "scale"} />
