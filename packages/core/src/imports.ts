@@ -1,11 +1,10 @@
 import { isDay } from "./dates.ts";
-import { entriesOf, keyOf, type Fields } from "./docs.ts";
+import { entriesOf, keyOf, type Fields, type Put } from "./docs.ts";
 import { isObject, strings, type Json } from "./json.ts";
 import type { Doc } from "./store.ts";
 import { kgPerLb } from "./units.ts";
 
 type Docs = readonly Doc<Fields>[];
-export type Put = { key: string; fields: Fields };
 
 const number = (v: string | undefined) => {
   const s = (v ?? "").trim().replace(",", ".");

@@ -8,7 +8,7 @@ import {
   previousArrow,
   type ArrowAnalysis,
 } from "@trainio/core/arrow";
-import { keyOf } from "@trainio/core/docs";
+import { write, type Put } from "@trainio/core/docs";
 import { muscles, norm } from "@trainio/core/exercises";
 import type { Format } from "@trainio/core/format";
 import { exerciseName, categoryLabel } from "@trainio/core/i18n";
@@ -19,10 +19,9 @@ import {
   undoImportOf,
   weightDuplicates,
   weightImportOf,
-  type Put,
 } from "@trainio/core/imports";
 import { modelOf } from "@trainio/core/model";
-import { recomputeRecords } from "@trainio/core/records";
+import { recordWrites } from "@trainio/core/records";
 import { newId } from "@trainio/core/store";
 import { toUnit } from "@trainio/core/units";
 import { Fragment, useRef, useState } from "react";
@@ -34,21 +33,9 @@ import { language, t, useFormat } from "./ui.tsx";
 
 /** Writes puts and removes, then lets the records follow the workouts that are there now. */
 export async function apply(puts: readonly Put[], removes: readonly string[]) {
-  await Promise.all([
-    ...removes.map((id) => store.remove({ id })),
-    ...puts.map((p) => store.put(p.fields, p.key)),
-  ]);
-  const model = modelOf(store.docs());
-  const records = recomputeRecords(
-    model.index,
-    model.records.keys(),
-    (id) => model.exerciseById.get(id)?.name ?? "",
-    Date.now(),
-  );
-  await Promise.all([
-    ...records.puts.map((r) => store.put(r.fields, keyOf("prs", r.id))),
-    ...records.removes.map((id) => store.remove({ id: keyOf("prs", id) })),
-  ]);
+  await write(store, { puts, removes });
+  const records = recordWrites(modelOf(store.docs()), Date.now());
+  await write(store, records);
   return records.puts.length;
 }
 

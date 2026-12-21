@@ -1,6 +1,6 @@
 import { exerciseName } from "@trainio/core/i18n";
 import { scoreWeights, type Score } from "@trainio/core/analytics";
-import { keyOf } from "@trainio/core/docs";
+import { write } from "@trainio/core/docs";
 import { liveStats, type Draft } from "@trainio/core/draft";
 import { formatter } from "@trainio/core/format";
 import { goalsOf, goalsReached, type Goal } from "@trainio/core/goals";
@@ -417,11 +417,7 @@ export async function finishWorkout(model: Model) {
   const live = workoutDraft.get();
   if (!live) return;
   const result = saveWorkout(model, live, contextOf(model));
-  await Promise.all([
-    store.put(result.fields, keyOf("workouts", result.id)),
-    ...result.records.map((r) => store.put(r.fields, keyOf("prs", r.id))),
-    ...result.removes.map((id) => store.remove({ id: keyOf("prs", id) })),
-  ]);
+  await write(store, result.writes);
   save(null);
   goTab("start", "fx-zoom-out");
   if (live.editing) return toast(t("fin.updated"), "success");

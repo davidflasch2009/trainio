@@ -10,7 +10,8 @@ import {
 } from "./draft.ts";
 import { seedDocs } from "./legacy.ts";
 import { modelOf, type Model } from "./model.ts";
-import { recordsWithout, saveWorkout } from "./save.ts";
+import { recordWrites } from "./records.ts";
+import { saveWorkout, workoutRemoval } from "./save.ts";
 
 const doc = (collection: Parameters<typeof keyOf>[0], id: string, data: Fields) => ({
   id: keyOf(collection, id),
@@ -54,11 +55,12 @@ test("a new workout saves its doc and only the records it beat", () => {
   const saved = saveWorkout(model, done, ctx(model));
   expect(saved.id).toBe("new-workout-id");
   expect(saved.fields.entries).toHaveLength(1);
-  expect(saved.records.map((r) => [r.id, r.fields.bestWeightKg])).toEqual([
-    ["ex_bankdruecken", 105],
+  expect(saved.writes.puts.map((p) => [p.key, p.fields.bestWeightKg])).toEqual([
+    ["workouts/new-workout-id", undefined],
+    ["prs/ex_bankdruecken", 105],
   ]);
   expect(saved.results[0]).toMatchObject({ kind: "better", weight: true });
-  expect(saved.removes).toEqual([]);
+  expect(saved.writes.removes).toEqual([]);
 });
 
 test("an edit recomputes every record and drops the ones without sessions", () => {
@@ -70,9 +72,9 @@ test("an edit recomputes every record and drops the ones without sessions", () =
   );
   const saved = saveWorkout(model, setValue(draft, 0, 0, "weightKg", 90), ctx(model));
   expect(saved.id).toBe("old");
-  expect(saved.records).toEqual([
+  expect(saved.writes.puts.slice(1)).toEqual([
     {
-      id: "ex_bankdruecken",
+      key: "prs/ex_bankdruecken",
       fields: expect.objectContaining({
         bestWeightKg: 90,
         exerciseName: "Bankdrücken",
@@ -80,7 +82,8 @@ test("an edit recomputes every record and drops the ones without sessions", () =
       }),
     },
   ]);
-  expect(saved.removes).toEqual(["ex_gone"]);
+  expect(saved.writes.puts[0]?.key).toBe("workouts/old");
+  expect(saved.writes.removes).toEqual(["prs/ex_gone"]);
   expect(saved.results).toEqual([]);
 });
 
@@ -95,8 +98,18 @@ test("a stored draft is recognised, junk is not", () => {
   ).toBe(false);
 });
 
-test("removing the only workout of an exercise drops its records", () => {
-  const { puts, removes } = recordsWithout(model, "old", 9000);
-  expect(puts).toEqual([]);
-  expect(removes.toSorted()).toEqual(["ex_bankdruecken", "ex_gone"]);
+test("removing the only workout of an exercise drops it and its records", () => {
+  expect(workoutRemoval(model, "old", 9000)).toEqual({
+    puts: [],
+    removes: ["workouts/old", "prs/ex_bankdruecken", "prs/ex_gone"],
+  });
+});
+
+test("recomputing the records follows the workouts there are, by the formula given", () => {
+  const epley = recordWrites(model, 7);
+  expect(epley.puts.map((p) => [p.key, p.fields.best1RM])).toEqual([
+    ["prs/ex_bankdruecken", 116.7],
+  ]);
+  expect(epley.removes).toEqual(["prs/ex_gone"]);
+  expect(recordWrites(model, 7, model.workouts, "brzycki").puts[0]?.fields.best1RM).toBe(112.5);
 });

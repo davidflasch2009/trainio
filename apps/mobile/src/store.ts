@@ -1,7 +1,7 @@
-import { keyOf, type Collection, type Fields } from "@trainio/core/docs";
+import { keyOf, write, type Collection, type Fields } from "@trainio/core/docs";
 import { seedDocs } from "@trainio/core/legacy";
 import { modelOf, settingsKey } from "@trainio/core/model";
-import { recomputeRecords } from "@trainio/core/records";
+import { recordWrites } from "@trainio/core/records";
 import { createStore } from "@trainio/core/store";
 import { guestState, syncStateOf, type SyncState } from "@trainio/core/sync";
 import { Storage } from "expo-sqlite/kv-store";
@@ -49,18 +49,9 @@ export const saveSettings = (patch: Fields) =>
 
 /** Records follow the workouts that are there now, e.g. after merged workouts came in. */
 export async function refreshRecords() {
-  const model = modelOf(store.docs());
-  const { puts, removes } = recomputeRecords(
-    model.index,
-    model.records.keys(),
-    (id) => model.exerciseById.get(id)?.name ?? "",
-    Date.now(),
-  );
-  await Promise.all([
-    ...puts.map((r) => store.put(r.fields, keyOf("prs", r.id))),
-    ...removes.map((id) => store.remove({ id: keyOf("prs", id) })),
-  ]);
-  return puts.length;
+  const records = recordWrites(modelOf(store.docs()), Date.now());
+  await write(store, records);
+  return records.puts.length;
 }
 
 /** Writes puts and removes, then lets the records follow; resolves with the records written. */
@@ -68,10 +59,7 @@ export async function applyChanges(
   puts: readonly { key: string; fields: Fields }[],
   removes: readonly string[],
 ) {
-  await Promise.all([
-    ...removes.map((id) => store.remove({ id })),
-    ...puts.map((p) => store.put(p.fields, p.key)),
-  ]);
+  await write(store, { puts, removes });
   return refreshRecords();
 }
 

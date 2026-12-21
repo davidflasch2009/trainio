@@ -1,14 +1,14 @@
 import { entryName, exerciseName } from "@trainio/core/i18n";
 import { e1rm, kmhValid, workoutScore, type Row } from "@trainio/core/analytics";
 import { formatClock, isoDate } from "@trainio/core/dates";
-import { keyOf } from "@trainio/core/docs";
+import { keyOf, write } from "@trainio/core/docs";
 import { cardioOf, kindOf } from "@trainio/core/exercises";
 import { formatter, type Format } from "@trainio/core/format";
 import { intervalLength } from "@trainio/core/heart";
 import { historyPage } from "@trainio/core/history";
 import { modelOf, type Model } from "@trainio/core/model";
 import { cardioTotals } from "@trainio/core/records";
-import { recordsWithout } from "@trainio/core/save";
+import { workoutRemoval } from "@trainio/core/save";
 import { bodyWeightMax, bodyWeightMin } from "@trainio/core/body";
 import { workoutMetaFields, workoutMetaForm } from "@trainio/core/workout-meta";
 import { feature } from "@trainio/core/settings";
@@ -524,12 +524,7 @@ function WorkoutDetail({ dialog, id }: { dialog: Dialog<null>; id: string }) {
       withUndo(
         t("wd.deleted", { name, date: f.day(workout.date, { day: "numeric", month: "numeric" }) }),
         [keyOf("workouts", id), ...[...model.records.keys()].map((k) => keyOf("prs", k))],
-        () => {
-          const { puts, removes } = recordsWithout(model, id, Date.now());
-          void store.remove({ id: keyOf("workouts", id) });
-          for (const r of puts) void store.put(r.fields, keyOf("prs", r.id));
-          for (const r of removes) void store.remove({ id: keyOf("prs", r) });
-        },
+        () => void write(store, workoutRemoval(model, id, Date.now())),
       );
     }
   };

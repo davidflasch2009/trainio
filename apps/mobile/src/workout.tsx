@@ -24,7 +24,7 @@ import {
 import { cardioOf, kindOf, type Cardio, type ExerciseKind } from "@trainio/core/exercises";
 import { formatter } from "@trainio/core/format";
 import { feature } from "@trainio/core/settings";
-import { keyOf } from "@trainio/core/docs";
+import { write } from "@trainio/core/docs";
 import type { Model } from "@trainio/core/model";
 import { contextOf, saveWorkout } from "@trainio/core/save";
 import { goalsOf, goalsReached } from "@trainio/core/goals";
@@ -76,11 +76,7 @@ async function finish(model: Model) {
   const draft = workoutDraft.get();
   if (!draft) return;
   const result = saveWorkout(model, draft, ctxOf(model));
-  await Promise.all([
-    store.put(result.fields, keyOf("workouts", result.id)),
-    ...result.records.map((r) => store.put(r.fields, keyOf("prs", r.id))),
-    ...result.removes.map((id) => store.remove({ id: keyOf("prs", id) })),
-  ]);
+  await write(store, result.writes);
   workoutDraft.set(null);
   const workout = workoutOf(result.id, result.fields);
   if (draft.editing || !workout) {

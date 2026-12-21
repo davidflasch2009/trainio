@@ -1,12 +1,12 @@
-import { buildIndex, e1rmFormulas } from "@trainio/core/analytics";
+import { e1rmFormulas } from "@trainio/core/analytics";
 import { app } from "@trainio/core/app";
 import { formatClock } from "@trainio/core/dates";
-import { keyOf } from "@trainio/core/docs";
+import { write } from "@trainio/core/docs";
 import { plateTarget } from "@trainio/core/draft";
 import { heartPlanOf, maxHeartRate } from "@trainio/core/heart";
 import { modelOf, type Model } from "@trainio/core/model";
 import { phasesOf, startPeriod } from "@trainio/core/progress";
-import { recomputeRecords } from "@trainio/core/records";
+import { recordWrites } from "@trainio/core/records";
 import {
   birthYearInput,
   feature,
@@ -332,14 +332,7 @@ const signOut = () => void sync().then((m) => m.signOut());
 
 function recalcRecords(model: Model, picked: string) {
   const formula = e1rmFormulas.find((x) => x === picked) ?? "epley";
-  const { puts, removes } = recomputeRecords(
-    buildIndex(model.workouts, model.meta, formula),
-    model.records.keys(),
-    (id) => model.exerciseById.get(id)?.name ?? "",
-    Date.now(),
-  );
-  for (const r of puts) void store.put(r.fields, keyOf("prs", r.id));
-  for (const id of removes) void store.remove({ id: keyOf("prs", id) });
+  void write(store, recordWrites(model, Date.now(), model.workouts, formula));
   toast(t("more.recalced"), "success", { cat: "always" });
 }
 

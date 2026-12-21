@@ -1,4 +1,5 @@
 import {
+  buildIndex,
   e1rm,
   kmhValid,
   strengthSessions,
@@ -6,8 +7,10 @@ import {
   type Index,
   type StrengthSession,
 } from "./analytics.ts";
+import { keyOf, type Writes } from "./docs.ts";
 import type { ExerciseKind } from "./exercises.ts";
 import type { JsonObject } from "./json.ts";
+import type { Model } from "./model.ts";
 import { strengthReps, volumeReps, type Workout, type WorkoutSet } from "./workouts.ts";
 
 const round = (value: number, digits: number) => {
@@ -373,16 +376,24 @@ export const weightStepKg = (
     ? baseKg * 2
     : baseKg;
 
-export function recomputeRecords(
-  index: Index,
-  stored: Iterable<string>,
-  nameOf: (exerciseId: string) => string,
+/** The `prs` docs that make the records follow these workouts: every exercise with sessions
+ *  rewritten, every record without one removed. */
+export function recordWrites(
+  model: Model,
   now: number,
-) {
+  workouts = model.workouts,
+  formula = model.settings.e1rmFormula,
+): Writes {
+  const index =
+    workouts === model.workouts && formula === model.settings.e1rmFormula
+      ? model.index
+      : buildIndex(workouts, model.meta, formula);
   const puts = [...index.sessions.keys()].flatMap((id) => {
-    const fields = recordOf(index, id, nameOf(id), now);
-    return fields ? [{ id, fields }] : [];
+    const fields = recordOf(index, id, model.exerciseById.get(id)?.name ?? "", now);
+    return fields ? [{ key: keyOf("prs", id), fields }] : [];
   });
-  const removes = [...stored].filter((id) => !index.sessions.has(id));
+  const removes = [...model.records.keys()]
+    .filter((id) => !index.sessions.has(id))
+    .map((id) => keyOf("prs", id));
   return { puts, removes };
 }

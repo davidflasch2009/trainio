@@ -1,5 +1,5 @@
 import { isDay } from "./dates.ts";
-import { entriesOf, keyOf, type Fields } from "./docs.ts";
+import { entriesOf, keyOf, type Fields, type Put } from "./docs.ts";
 import {
   categories,
   equipments,
@@ -10,7 +10,6 @@ import {
   type Exercise,
   type Muscle,
 } from "./exercises.ts";
-import type { Put } from "./imports.ts";
 import { isObject, type Json, type JsonObject } from "./json.ts";
 import type { Doc } from "./store.ts";
 import { measures } from "./body.ts";
