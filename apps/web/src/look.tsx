@@ -362,8 +362,9 @@ const previewCard: ReactNode = (
   </div>
 );
 
-/** The page "Darstellung" of the More tab: a preview on top, then design, mode, colours and fine-tuning. */
-export function lookPage(model: Model, openLook: () => void) {
+/** The page "Darstellung" of the More tab: a preview, design, mode, accent and the Start page; the
+ *  rest in its subpage "Weitere Optionen". */
+export function lookPages(model: Model, open: (id: "look" | "lookMore") => void) {
   const fields = model.settingsFields;
   const raw = fields.design;
   const design = designs.find((id) => id === raw) ?? "balance";
@@ -379,7 +380,7 @@ export function lookPage(model: Model, openLook: () => void) {
             className="list-item"
             data-act="moreSub"
             data-v="look"
-            onClick={openLook}
+            onClick={() => open("look")}
           >
             <span className="li-icon">
               <Icon name="sun" />
@@ -439,6 +440,61 @@ export function lookPage(model: Model, openLook: () => void) {
         st(t("look.accent"), t("look.accentSub"), <Swatches model={model} />, "farbe eigene farbe"),
       ],
     },
+    {
+      head: t("look.home"),
+      items: [
+        ...(feature(fields, "homeStats")
+          ? [
+              st(
+                t("look.tiles"),
+                t("look.tilesSub"),
+                <TileChooser model={model} />,
+                "kacheln reihenfolge streak volumen score sätze trainingszeit monat letztes workout konsistenz prs kraft 1rm körpergewicht cardio ruhepuls vo2max herz startseite",
+              ),
+            ]
+          : []),
+        st(
+          t("look.recent"),
+          t("look.recentSub"),
+          <LookSeg
+            model={model}
+            k="homeRecent"
+            opts={[
+              [0, t("more.off")],
+              [3, "3"],
+              [5, "5"],
+              [8, "8"],
+            ]}
+          />,
+          "start",
+        ),
+      ],
+    },
+    {
+      head: "",
+      items: [
+        mRow(
+          <button
+            key="lookMore"
+            className="list-item"
+            data-act="moreSub"
+            data-v="lookMore"
+            onClick={() => open("lookMore")}
+          >
+            <span className="li-icon">
+              <Icon name="sliders" />
+            </span>
+            <span className="li-main">
+              <span className="li-title">{t("more.g.lookMore")}</span>
+            </span>
+            <Icon name="chevR" className="li-chev" />
+          </button>,
+          t("more.g.lookMore"),
+        ),
+      ],
+    },
+  ];
+  const more: Section[] = [
     {
       head: t("look.fine"),
       items: [
@@ -560,16 +616,6 @@ export function lookPage(model: Model, openLook: () => void) {
       head: t("look.home"),
       items: [
         toggle("homeStats", t("look.homeStats"), "", "start"),
-        ...(feature(fields, "homeStats")
-          ? [
-              st(
-                t("look.tiles"),
-                t("look.tilesSub"),
-                <TileChooser model={model} />,
-                "kacheln reihenfolge streak volumen score sätze trainingszeit monat letztes workout konsistenz prs kraft 1rm körpergewicht cardio ruhepuls vo2max herz startseite",
-              ),
-            ]
-          : []),
         ...(feature(fields, "f_heart")
           ? [
               toggle(
@@ -580,37 +626,24 @@ export function lookPage(model: Model, openLook: () => void) {
               ),
             ]
           : []),
-        st(
-          t("look.recent"),
-          t("look.recentSub"),
-          <LookSeg
-            model={model}
-            k="homeRecent"
-            opts={[
-              [0, t("more.off")],
-              [3, "3"],
-              [5, "5"],
-              [8, "8"],
-            ]}
-          />,
-          "start",
-        ),
       ],
     },
   ];
   return {
-    ic: "sun" as const,
-    head: previewCard,
-    sections,
-    foot: (
-      <button
-        className="btn btn-secondary btn-block mt-24"
-        data-act="lookReset"
-        onClick={() => resetLook(model)}
-      >
-        <Icon name="undo" />
-        {` ${t("look.reset")}`}
-      </button>
-    ),
+    look: { ic: "sun" as const, head: previewCard, sections },
+    lookMore: {
+      ic: "sliders" as const,
+      sections: more,
+      foot: (
+        <button
+          className="btn btn-secondary btn-block mt-24"
+          data-act="lookReset"
+          onClick={() => resetLook(model)}
+        >
+          <Icon name="undo" />
+          {` ${t("look.reset")}`}
+        </button>
+      ),
+    },
   };
 }

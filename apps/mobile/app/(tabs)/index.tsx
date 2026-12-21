@@ -53,11 +53,13 @@ export default function Start() {
           <Text style={{ color: c.text, fontWeight: "700", fontSize: 18 }}>{draft.name}</Text>
         </Pressable>
       ) : null}
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
-        {tilesOf(model.settings.homeTiles, model.settingsFields).on.map((k) => (
-          <StartTile key={k} kind={k} model={model} today={today} now={now} f={f} c={c} />
-        ))}
-      </View>
+      {model.settings.homeStats ? (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+          {tilesOf(model.settings.homeTiles, model.settingsFields).on.map((k) => (
+            <StartTile key={k} kind={k} model={model} today={today} now={now} f={f} c={c} />
+          ))}
+        </View>
+      ) : null}
       <Pressable
         onPress={() => startNext(model, today)}
         style={{

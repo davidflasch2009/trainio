@@ -341,39 +341,11 @@ export default function More() {
         <Row title={t("look.accent")} sub={t("look.accentSub")} stack>
           <Swatches />
         </Row>
-        <Row title={t("look.radius")} stack>
-          <Seg
-            k="radius"
-            opts={[
-              ["auto", t("look.byDesign")],
-              ["sharp", t("look.sharp")],
-              ["medium", t("look.medium")],
-              ["round", t("look.round")],
-            ]}
-          />
-        </Row>
-        <Row title={t("look.contrast")} sub={t("look.contrastSub")}>
-          <Toggle k="contrast" />
-        </Row>
-        <Row title={t("look.navLabels")}>
-          <Toggle k="navLabels" />
-        </Row>
-        <Row title={t("look.startTab")} sub={t("look.startTabSub")} stack>
-          <Seg
-            k="startTab"
-            opts={[
-              ["start", t("tab.start")],
-              ["training", t("tab.training")],
-              ["last", t("look.lastTab")],
-            ]}
-          />
-        </Row>
-        <Row title={t("look.haptics")} sub={t("look.hapticsSub")}>
-          <Toggle k="haptics" />
-        </Row>
-        <Row title={t("look.tiles")} sub={t("look.tilesSub")} stack>
-          <TileChooser />
-        </Row>
+        {s.homeStats ? (
+          <Row title={t("look.tiles")} sub={t("look.tilesSub")} stack>
+            <TileChooser />
+          </Row>
+        ) : null}
         <Row title={t("look.recent")} sub={t("look.recentSub")} stack>
           <Seg
             k="homeRecent"
@@ -385,6 +357,11 @@ export default function More() {
             ]}
           />
         </Row>
+        <Pressable accessibilityRole="button" onPress={() => router.push("/look-more")}>
+          <Row title={t("more.g.lookMore")}>
+            <Icon name="chevR" size={18} color={c.textFaint} />
+          </Row>
+        </Pressable>
       </Section>
       {feature(f, "f_tools") ? (
         <Section head={t("more.g.tools")}>

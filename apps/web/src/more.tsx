@@ -40,7 +40,7 @@ import { open1RM, openWarmupConfig } from "./tools.tsx";
 import { EmptyState, InfoBtn, goTab, motionFull, replay, t } from "./ui.tsx";
 import { column } from "./workout-actions.tsx";
 import { contextOf } from "./workout-context.ts";
-import { lookPage } from "./look.tsx";
+import { lookPages } from "./look.tsx";
 import { dataPage } from "./data.tsx";
 import {
   LinkRow,
@@ -66,6 +66,7 @@ const groupIds = [
   "workout",
   "rest",
   "look",
+  "lookMore",
   "toasts",
   "features",
   "data",
@@ -100,6 +101,8 @@ const subscribe = (listener: () => void) => {
 export const useMore = () => useSyncExternalStore(subscribe, () => state);
 
 const asGroup = (v: unknown) => groupIds.find((id) => id === v) ?? null;
+/** The page a subpage of a page goes back to; the others go back to the overview. */
+export const parentOf = (id: GroupId) => (id === "lookMore" ? "look" : null);
 /** On the iPhone the system swipes through a web app's history itself, with old screenshots;
  * there a page gets no history entry, its back button closes it. */
 const isIOS =
@@ -119,6 +122,8 @@ function slide(kind: "fx-pg-fwd" | "fx-pg-back", update: () => void, top: number
 
 export function openMoreSub(id: GroupId) {
   if (!state.sub) overviewScroll = column()?.scrollTop ?? 0;
+  const parent = parentOf(id);
+  if (!isIOS && parent && state.sub !== parent) history.pushState({ moreSub: parent }, "");
   if (!isIOS) history.pushState({ moreSub: id }, "");
   if (uiState.get().tab !== "more") {
     set({ sub: id });
@@ -131,7 +136,8 @@ export function openMoreSub(id: GroupId) {
 export function closeMoreSub() {
   if (!state.sub) return;
   if (asGroup(history.state?.moreSub)) return history.back();
-  slide("fx-pg-back", () => set({ sub: null }), overviewScroll);
+  const parent = parentOf(state.sub);
+  slide("fx-pg-back", () => set({ sub: parent }), parent ? 0 : overviewScroll);
 }
 
 /** The More button again: a page closes, else the search clears. */
@@ -166,8 +172,9 @@ export function edgeBack() {
   if (uiState.get().tab === "more" && sub)
     return {
       show: () => {
-        flushSync(() => set({ sub: null }));
-        col?.scrollTo({ top: overviewScroll });
+        const parent = parentOf(sub);
+        flushSync(() => set({ sub: parent }));
+        col?.scrollTo({ top: parent ? 0 : overviewScroll });
       },
       undo: () => {
         flushSync(() => set({ sub }));
@@ -199,7 +206,8 @@ addEventListener("popstate", () => {
   if (isIOS || !state.sub) return;
   const sub = asGroup(history.state?.moreSub);
   if (uiState.get().tab !== "more") return set({ sub });
-  slide(sub ? "fx-pg-fwd" : "fx-pg-back", () => set({ sub }), sub ? 0 : overviewScroll);
+  const back = !sub || parentOf(state.sub) === sub;
+  slide(back ? "fx-pg-back" : "fx-pg-fwd", () => set({ sub }), sub ? 0 : overviewScroll);
 });
 
 /** Another tab: the open page and the search close, More starts at the overview again. */
@@ -211,7 +219,7 @@ uiState.subscribe(() => {
   if (!state.sub && !state.query) return;
   const open = state.sub;
   set({ sub: null, query: "" });
-  if (open && asGroup(history.state?.moreSub)) history.back();
+  if (open && asGroup(history.state?.moreSub)) history.go(parentOf(open) ? -2 : -1);
 });
 
 const isInstallPrompt = (e: Event): e is InstallPrompt => "prompt" in e && "userChoice" in e;
@@ -413,6 +421,7 @@ function groupsOf(
   const f = model.settingsFields;
   const s = model.settings;
   const on = (k: string) => feature(f, k);
+  const look = lookPages(model, openMoreSub);
   const unit = s.unit;
   const plans = model.plans.toSorted((a, b) => a.name.localeCompare(b.name, "de"));
   const active = model.activePlan;
@@ -987,7 +996,8 @@ function groupsOf(
         },
       ],
     },
-    { id: "look", ...lookPage(model, () => openMoreSub("look")) },
+    { id: "look", ...look.look },
+    { id: "lookMore", ...look.lookMore },
     {
       id: "toasts",
       ic: "info",
@@ -1229,11 +1239,14 @@ export function More({ model, today }: { model: Model; today: number }) {
   const q = query.trim();
   const hits = q
     ? groups.flatMap((g) => {
+        const parent = parentOf(g.id);
         const title = t(`more.g.${g.id}`);
         const list = g.sections.flatMap((sec) =>
           sec.items.filter((it) => matches([title, sec.head, it.t, it.s, it.kw], q)),
         );
-        return list.length ? [{ g, title, list }] : [];
+        return list.length
+          ? [{ g, title: parent ? `${t(`more.g.${parent}`)} · ${title}` : title, list }]
+          : [];
       })
     : [];
   return (
