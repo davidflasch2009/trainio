@@ -10,22 +10,14 @@ import {
 import { feature } from "@trainio/core/settings";
 import { router } from "expo-router";
 import { useState } from "react";
-import {
-  Alert,
-  Pressable,
-  ScrollView,
-  Switch,
-  Text,
-  TextInput,
-  Vibration,
-  View,
-} from "react-native";
+import { Alert, Pressable, ScrollView, Switch, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EditorHead } from "../src/editor-head.tsx";
 import { language, t } from "../src/i18n.ts";
 import { Icon } from "../src/icon.tsx";
 import { saveSettings, useModel } from "../src/store.ts";
 import { usePalette } from "../src/theme.ts";
+import { vibrate } from "../src/haptics.ts";
 
 const unit = { sessions: "", hard: "×", z2: " min" } as const;
 
@@ -46,7 +38,7 @@ export default function HeartPlanEditor() {
   };
   const step = (k: keyof typeof heartPlanLimits, d: number) => {
     setP(stepHeartPlan(p, k, d));
-    Vibration.vibrate(8);
+    vibrate(8);
   };
   const row = (k: keyof typeof heartPlanLimits, label: string, d: number) => (
     <View

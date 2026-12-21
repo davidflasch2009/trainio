@@ -1,6 +1,8 @@
 import type { IconName } from "@trainio/core/icons";
 import { feature } from "@trainio/core/settings";
-import { Tabs } from "expo-router";
+import { router, Tabs } from "expo-router";
+import { Storage } from "expo-sqlite/kv-store";
+import { useEffect } from "react";
 import type { ColorValue } from "react-native";
 import { t } from "../../src/i18n.ts";
 import { Icon } from "../../src/icon.tsx";
@@ -20,16 +22,43 @@ const tabs = [
   ["more", "tab.more", tabIcon("grid")],
 ] as const;
 
+const lastTabKey = "trainio.tab";
+const paths = {
+  index: "/",
+  training: "/training",
+  exercises: "/exercises",
+  progress: "/progress",
+  more: "/more",
+} as const;
+let opened = false;
+
 /** The PWA's 5 tabs as the native tab bar. */
 export default function TabsLayout() {
   const c = usePalette();
-  const { settingsFields } = useModel();
+  const { settings, settingsFields } = useModel();
   const hidden = (name: string) =>
     (name === "exercises" && !feature(settingsFields, "f_exercises")) ||
     (name === "progress" && !feature(settingsFields, "f_progress"));
+  const start = settingsFields.startTab;
+  useEffect(() => {
+    if (opened) return;
+    opened = true;
+    const first =
+      start === "start"
+        ? "index"
+        : start === "training"
+          ? "training"
+          : Storage.getItemSync(lastTabKey);
+    const tab = tabs.find(([name]) => name === first && !hidden(name))?.[0];
+    if (tab && tab !== "index") router.navigate(paths[tab]);
+  });
   return (
     <Tabs
+      screenListeners={({ route }) => ({
+        focus: () => Storage.setItemSync(lastTabKey, route.name),
+      })}
       screenOptions={{
+        tabBarShowLabel: settings.navLabels,
         headerShown: false,
         sceneStyle: { backgroundColor: c.bg },
         tabBarStyle: { backgroundColor: c.surface, borderTopColor: c.border },

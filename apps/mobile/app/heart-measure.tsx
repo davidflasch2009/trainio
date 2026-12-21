@@ -2,7 +2,7 @@ import { dayNumber, isoDate } from "@trainio/core/dates";
 import { bpmOf, restingNow } from "@trainio/core/heart";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Alert, Pressable, ScrollView, Text, TextInput, Vibration, View } from "react-native";
+import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle } from "react-native-svg";
 import { Segments } from "../src/choices.tsx";
@@ -11,6 +11,7 @@ import { t } from "../src/i18n.ts";
 import { Icon } from "../src/icon.tsx";
 import { saveSettings, useModel } from "../src/store.ts";
 import { usePalette, type Palette } from "../src/theme.ts";
+import { vibrate } from "../src/haptics.ts";
 
 const rhrTaps = 20;
 const ring = 2 * Math.PI * 52;
@@ -73,7 +74,7 @@ export default function HeartMeasure() {
       setLeft(rest);
       if (rest > 0) return;
       clearInterval(timer);
-      Vibration.vibrate([0, 200, 80, 200]);
+      vibrate([0, 200, 80, 200]);
       setStage("countInput");
     }, 100);
     return () => clearInterval(timer);
@@ -97,7 +98,7 @@ export default function HeartMeasure() {
   const show = (r: { bpm: number; shaky: boolean } | null, how: string) => {
     setResult(r ? { ...r, how } : { bpm: 0, shaky: false, how });
     setStage("result");
-    Vibration.vibrate(r && r.bpm >= 30 && r.bpm <= 130 ? [0, 30, 60, 30] : 120);
+    vibrate(r && r.bpm >= 30 && r.bpm <= 130 ? [0, 30, 60, 30] : 120);
   };
   const tap = (time: number) => {
     const prev = taps.at(-1);
@@ -107,11 +108,11 @@ export default function HeartMeasure() {
       setHint(t("hr.restarted"));
     }
     setTaps(next);
-    Vibration.vibrate(6);
+    vibrate(6);
     if (next.length >= rhrTaps) show(bpmOf(next), "tap");
   };
   const countStart = (at: number) => {
-    Vibration.vibrate(40);
+    vibrate(40);
     setCountFrom(at);
     setStage("counting");
   };

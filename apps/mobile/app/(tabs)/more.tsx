@@ -1,6 +1,7 @@
 import { app } from "@trainio/core/app";
 import { formatClock } from "@trainio/core/dates";
 import { maxHeartRate } from "@trainio/core/heart";
+import { accents, contrast, validHex } from "@trainio/core/look";
 import { phasesOf } from "@trainio/core/progress";
 import {
   birthYearInput,
@@ -12,7 +13,7 @@ import {
 import { plannedDays } from "@trainio/core/templates";
 import { fromUnit, toUnit } from "@trainio/core/units";
 import { router } from "expo-router";
-import { Alert, Pressable, ScrollView, Text } from "react-native";
+import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AccountSection } from "../../src/account.tsx";
 import { Icon } from "../../src/icon.tsx";
@@ -334,6 +335,39 @@ export default function More() {
             ]}
           />
         </Row>
+        <Row title={t("look.accent")} sub={t("look.accentSub")} stack>
+          <Swatches />
+        </Row>
+        <Row title={t("look.radius")} stack>
+          <Seg
+            k="radius"
+            opts={[
+              ["auto", t("look.byDesign")],
+              ["sharp", t("look.sharp")],
+              ["medium", t("look.medium")],
+              ["round", t("look.round")],
+            ]}
+          />
+        </Row>
+        <Row title={t("look.contrast")} sub={t("look.contrastSub")}>
+          <Toggle k="contrast" />
+        </Row>
+        <Row title={t("look.navLabels")}>
+          <Toggle k="navLabels" />
+        </Row>
+        <Row title={t("look.startTab")} sub={t("look.startTabSub")} stack>
+          <Seg
+            k="startTab"
+            opts={[
+              ["start", t("tab.start")],
+              ["training", t("tab.training")],
+              ["last", t("look.lastTab")],
+            ]}
+          />
+        </Row>
+        <Row title={t("look.haptics")} sub={t("look.hapticsSub")}>
+          <Toggle k="haptics" />
+        </Row>
       </Section>
       <Section head="">
         <Pressable accessibilityRole="button" onPress={() => router.push("/data")}>
@@ -365,5 +399,46 @@ export default function More() {
         {`${app.name} · ${t("more.version", { v: app.version })}`}
       </Text>
     </ScrollView>
+  );
+}
+
+/** The design's own accent, the preset colours and an own one chosen on the web. */
+function Swatches() {
+  const c = usePalette();
+  const { settingsFields } = useModel();
+  const accent = validHex(settingsFields.accent) ? settingsFields.accent.toLowerCase() : "";
+  const own = accent && !accents.some(([h]) => h === accent) ? [[accent, ""] as const] : [];
+  const swatch = (color: string, label: string, onColor: string) => (
+    <Pressable
+      key={color || "default"}
+      accessibilityRole="radio"
+      accessibilityLabel={label}
+      accessibilityState={{ checked: accent === color }}
+      onPress={() => void saveSettings({ accent: color })}
+      style={{
+        width: 34,
+        height: 34,
+        borderRadius: 17,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: color || c.surface2,
+        borderWidth: color ? 0 : 1,
+        borderColor: c.borderStrong,
+      }}
+    >
+      {accent === color ? <Icon name="check" size={18} color={onColor} /> : null}
+    </Pressable>
+  );
+  return (
+    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+      {swatch("", t("look.accentDefault"), c.text)}
+      {[...accents, ...own].map(([h, name]) =>
+        swatch(
+          h,
+          name ? t(`accent.${name}`) : t("look.accentOwn"),
+          contrast("#ffffff", h) > 2.2 ? "#ffffff" : "#111111",
+        ),
+      )}
+    </View>
   );
 }
