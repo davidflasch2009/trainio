@@ -31,6 +31,7 @@ import {
   Toggle,
 } from "../../src/settings.tsx";
 import { playSound } from "../../src/sound.ts";
+import { TileChooser } from "../../src/tile-chooser.tsx";
 import { refreshRecords, saveSettings, useModel } from "../../src/store.ts";
 import { mobileDesigns, usePalette } from "../../src/theme.ts";
 
@@ -380,6 +381,20 @@ export default function More() {
         </Row>
         <Row title={t("look.haptics")} sub={t("look.hapticsSub")}>
           <Toggle k="haptics" />
+        </Row>
+        <Row title={t("look.tiles")} sub={t("look.tilesSub")} stack>
+          <TileChooser />
+        </Row>
+        <Row title={t("look.recent")} sub={t("look.recentSub")} stack>
+          <Seg
+            k="homeRecent"
+            opts={[
+              [0, t("more.off")],
+              [3, "3"],
+              [5, "5"],
+              [8, "8"],
+            ]}
+          />
         </Row>
       </Section>
       {feature(f, "f_tools") ? (
