@@ -25,6 +25,7 @@ import {
 import {
   cardioOf,
   kindOf,
+  withNote,
   type Cardio,
   type Exercise,
   type ExerciseKind,
@@ -372,10 +373,7 @@ export async function editPinNote(model: Model, id: string) {
     placeholder: t("wo.pinPlaceholder"),
   });
   if (value === null) return;
-  void store.put(
-    { ...rawDoc("exercises", id), myNote: value.trim(), updatedAt: Date.now() },
-    keyOf("exercises", id),
-  );
+  void store.put(withNote(rawDoc("exercises", id), value, Date.now()), keyOf("exercises", id));
   toast(t(value.trim() ? "wo.pinSaved" : "wo.pinRemoved"), "success");
 }
 

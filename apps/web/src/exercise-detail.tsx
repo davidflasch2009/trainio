@@ -6,13 +6,15 @@ import {
   cardioOf,
   categories,
   equipments,
-  exerciseOf,
+  exerciseForm,
+  formExercise,
   isUnilateral,
   kindOf,
   muscles,
-  type CardioMode,
   type Exercise,
-  type ExerciseUnit,
+  savedExercise,
+  withNote,
+  type ExerciseForm,
 } from "@trainio/core/exercises";
 import { exerciseChartOptions, exerciseSeries, exerciseTiles } from "@trainio/core/exercise-detail";
 import {
@@ -418,9 +420,8 @@ function ExerciseDetail({ dialog, id }: { dialog: Dialog<string>; id: string }) 
             placeholder: t("pin.placeholder"),
           });
           if (v === null) return;
-          const fields = model.exerciseFields.get(id) ?? {};
           void store.put(
-            { ...fields, myNote: v.trim(), updatedAt: Date.now() },
+            withNote(model.exerciseFields.get(id), v, Date.now()),
             keyOf("exercises", id),
           );
           toast(v.trim() ? t("pin.saved") : t("pin.removed"), "success");
@@ -458,18 +459,6 @@ function ExerciseDetail({ dialog, id }: { dialog: Dialog<string>; id: string }) 
 export const openExerciseDetail = (id: string) =>
   openDialog<string>((dialog) => <ExerciseDetail dialog={dialog} id={id} />);
 
-type Draft = {
-  name: string;
-  category: Exercise["category"];
-  equipment: Exercise["equipment"];
-  defaultUnit: ExerciseUnit;
-  cardioMode?: CardioMode;
-  unilateral?: boolean;
-  muscleGroups: Exercise["muscleGroups"];
-  notes: string;
-  aliases: string;
-};
-
 const formUnits = [
   ["kg", "form.unit.kg"],
   ["reps", "form.unit.reps"],
@@ -482,8 +471,6 @@ const formModes = [
   ["time", "form.mode.time"],
 ] as const;
 
-const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
-
 function ExerciseForm({
   dialog,
   model,
@@ -495,55 +482,25 @@ function ExerciseForm({
   exercise: Exercise | null;
   name: string;
 }) {
-  const [d, setD] = useState<Draft>(() => ({
-    name: exercise?.name ?? name,
-    category: exercise?.category ?? "Push",
-    equipment: exercise?.equipment ?? "Langhantel",
-    defaultUnit: exercise?.defaultUnit ?? "kg",
-    ...(exercise?.cardioMode ? { cardioMode: exercise.cardioMode } : {}),
-    ...(exercise?.unilateral === undefined ? {} : { unilateral: exercise.unilateral }),
-    muscleGroups: exercise ? [...exercise.muscleGroups] : [],
-    notes: exercise?.notes ?? "",
-    aliases: exercise ? exercise.aliases.join(", ") : "",
-  }));
-  const asExercise = (): Exercise =>
-    exerciseOf(exercise?.id ?? "", { ...d, aliases: d.aliases, isCustom: true });
-  const kind = kindOf(asExercise());
-  const set = (patch: Partial<Draft>) => setD({ ...d, ...patch });
+  const [d, setD] = useState(() => exerciseForm(exercise, name));
+  const shown = formExercise(d, exercise);
+  const kind = kindOf(shown);
+  const set = (patch: Partial<ExerciseForm>) => setD({ ...d, ...patch });
 
   const save = () => {
-    const trimmed = d.name.trim();
-    if (!trimmed) return toast(t("form.needName"), "warn");
-    const dup = model.exercises.find(
-      (x) => x.id !== exercise?.id && norm(x.name) === norm(trimmed),
+    const result = savedExercise(
+      d,
+      exercise,
+      exercise ? model.exerciseFields.get(exercise.id) : undefined,
+      model.exercises,
+      Date.now(),
     );
-    if (dup) return toast(t("form.exists", { name: exerciseName(t, dup) }), "warn");
+    if (result.problem === "needName") return toast(t("form.needName"), "warn");
+    if (result.problem === "exists")
+      return toast(t("form.exists", { name: exerciseName(t, result.dup) }), "warn");
     const id = exercise?.id ?? newId();
-    const raw = exercise ? (model.exerciseFields.get(exercise.id) ?? {}) : {};
-    const aliases = d.aliases
-      .split(",")
-      .map((a) => a.trim())
-      .filter(Boolean);
-    const now = Date.now();
-    void store.put(
-      {
-        ...raw,
-        name: trimmed,
-        category: d.category,
-        muscleGroups: d.muscleGroups,
-        equipment: d.equipment,
-        defaultUnit: d.defaultUnit,
-        ...(d.cardioMode ? { cardioMode: d.cardioMode } : {}),
-        notes: d.notes.trim(),
-        aliases,
-        isCustom: exercise ? exercise.isCustom : true,
-        unilateral: isUnilateral(asExercise()),
-        createdAt: typeof raw.createdAt === "number" ? raw.createdAt : now,
-        updatedAt: now,
-      },
-      keyOf("exercises", id),
-    );
-    toast(exercise ? t("form.saved") : t("form.created", { name: trimmed }), "success");
+    void store.put(result.fields, keyOf("exercises", id));
+    toast(exercise ? t("form.saved") : t("form.created", { name: result.name }), "success");
     dialog.close(id);
   };
 
@@ -632,7 +589,7 @@ function ExerciseForm({
                 <button
                   key={k}
                   data-cm={k}
-                  className={cardioOf(asExercise()).mode === k ? "active" : ""}
+                  className={cardioOf(shown).mode === k ? "active" : ""}
                   onClick={() => set({ cardioMode: k })}
                 >
                   {t(l)}
@@ -654,7 +611,7 @@ function ExerciseForm({
                 ref={(el) => el?.setAttribute("switch", "")}
                 type="checkbox"
                 data-uni
-                checked={isUnilateral(asExercise())}
+                checked={isUnilateral(shown)}
                 aria-label={t("form.unilateralShort")}
                 onChange={(e) => set({ unilateral: e.target.checked })}
               />

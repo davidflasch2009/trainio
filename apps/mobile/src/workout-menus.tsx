@@ -24,7 +24,7 @@ import {
   toggleUnilateral,
   type Draft,
 } from "@trainio/core/draft";
-import { isUnilateral, kindOf } from "@trainio/core/exercises";
+import { kindOf, withNote, withUnilateral } from "@trainio/core/exercises";
 import type { Format } from "@trainio/core/format";
 import type { Model } from "@trainio/core/model";
 import { contextOf } from "@trainio/core/save";
@@ -71,10 +71,7 @@ export function editPinNote(model: Model, id: string, open: Open) {
       placeholder: t("wo.pinPlaceholder"),
       ok: (value) =>
         void store.put(
-          Object.assign({}, rawDoc("exercises", id), {
-            myNote: value.trim(),
-            updatedAt: Date.now(),
-          }),
+          withNote(rawDoc("exercises", id), value, Date.now()),
           keyOf("exercises", id),
         ),
     },
@@ -112,14 +109,9 @@ export function exerciseMenu(model: Model, draft: Draft, ei: number, open: Open)
       const next = toggleUnilateral(live, ei);
       const uni = next.entries[ei]?.uni ?? false;
       const exercise = model.exerciseById.get(en.exerciseId);
-      if (exercise && isUnilateral(exercise) !== uni)
-        void store.put(
-          Object.assign({}, rawDoc("exercises", exercise.id), {
-            unilateral: uni,
-            updatedAt: Date.now(),
-          }),
-          keyOf("exercises", exercise.id),
-        );
+      const fields =
+        exercise && withUnilateral(exercise, rawDoc("exercises", exercise.id), uni, Date.now());
+      if (exercise && fields) void store.put(fields, keyOf("exercises", exercise.id));
       commit(() => next);
     } else if (key === "note")
       open({
