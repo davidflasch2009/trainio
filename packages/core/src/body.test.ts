@@ -10,6 +10,9 @@ import {
   weeklyChanges,
   weightTrend,
   weightEntry,
+  bodyForm,
+  savedBodyEntry,
+  type BodyForm,
 } from "./body.ts";
 import { dayNumber } from "./dates.ts";
 import { phasesOf } from "./progress.ts";
@@ -113,4 +116,56 @@ test("the phase form checks dates and rate and fills the default name", () => {
     "",
   ]);
   expect(phasesWithout([{ id: "a" }, { id: "b" }, 3], "a")).toEqual([{ id: "b" }, 3]);
+});
+
+test("the body editor saves what is valid, in kg, and names the first problem", () => {
+  const empty = bodyForm(null, 80, "kg", "2026-12-20");
+  expect(empty).toMatchObject({ date: "2026-12-20", weight: "80", fat: "", notes: "" });
+  const save = (patch: Partial<BodyForm>, photo: string | null = null) =>
+    savedBodyEntry({ ...empty, ...patch }, "kg", "2026-12-20", photo, 5);
+  expect(save({ date: "20.12.2026" })).toEqual({ problem: "badDate" });
+  expect(save({ date: "2026-12-21" })).toEqual({ problem: "futureDate" });
+  expect(save({ sizes: { waistCm: "abc" } })).toEqual({ problem: "measureRange" });
+  expect(save({ sizes: { waistCm: "301" } })).toEqual({ problem: "measureRange" });
+  expect(save({ weight: "5" })).toEqual({ problem: "weightRange" });
+  expect(save({ fat: "71" })).toEqual({ problem: "fatRange" });
+  expect(save({ weight: "" })).toEqual({ problem: "needValue" });
+  expect(save({ weight: "" }, "p1").fields).toMatchObject({ bodyWeightKg: null, photoId: "p1" });
+  expect(save({ weight: "80,456", fat: "15,5", sizes: { waistCm: "82" }, notes: " ok " })).toEqual({
+    fields: {
+      date: "2026-12-20",
+      bodyWeightKg: 80.46,
+      bodyFatPct: 15.5,
+      measurements: {
+        chestCm: null,
+        waistCm: 82,
+        hipCm: null,
+        armCm: null,
+        thighCm: null,
+        shoulderCm: null,
+        neckCm: null,
+        calfCm: null,
+      },
+      photoUrl: null,
+      photoId: null,
+      notes: "ok",
+      createdAt: 5,
+    },
+  });
+  const lb = savedBodyEntry({ ...empty, weight: "200" }, "lb", "2026-12-20", null, 5);
+  expect(lb.fields?.bodyWeightKg).toBe(90.72);
+  const entry = {
+    date: "2026-12-01",
+    bodyWeightKg: 79.5,
+    bodyFatPct: 14.2,
+    measurements: new Map([["armCm", 38.5]]),
+    notes: "n",
+  };
+  expect(bodyForm(entry, 80, "kg", "2026-12-20")).toMatchObject({
+    date: "2026-12-01",
+    weight: "79,5",
+    fat: "14,2",
+    sizes: { armCm: "38,5", waistCm: "" },
+    notes: "n",
+  });
 });
