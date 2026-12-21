@@ -54,12 +54,15 @@ function account() {
   };
 }
 
-async function device(remote: Remote, initial: Doc<Fields>[], answer = false) {
-  const store = createStore<Fields>({
-    load: async () => initial,
-    save: async () => {},
-    clear: async () => {},
-  });
+async function device(remote: Remote, initial: Doc<Fields>[], answer = false, clock = Date.now) {
+  const store = createStore<Fields>(
+    {
+      load: async () => initial,
+      save: async () => {},
+      clear: async () => {},
+    },
+    clock,
+  );
   await store.ready;
   let current: SyncState = guestState;
   const asked: boolean[] = [];
@@ -162,7 +165,40 @@ test("a snapshot never overwrites a change still waiting to go out", async () =>
   expect(a.store.docs().find((d) => d.id === settingsKey)?.data).toEqual({ displayName: "mine" });
   acc.setOffline(false);
   await a.sync.push();
-  expect(acc.docs.get("u/meta/settings")).toEqual({ displayName: "mine" });
+  expect(acc.docs.get("u/meta/settings")).toMatchObject({ displayName: "mine" });
+});
+
+test("a change waiting to go out yields to a newer one from another device", async () => {
+  const acc = account();
+  let time = 100;
+  const a = await device(acc.remote, [], false, () => time);
+  await a.sync.attach("u");
+  await a.store.put({ note: "first" }, keyOf("workouts", "w"));
+  await a.settle();
+  acc.setOffline(true);
+  time = 200;
+  await a.store.put({ note: "older, from A" }, keyOf("workouts", "w"));
+  await a.settle();
+  acc.setOffline(false);
+  acc.change("u", "workouts", "w", { note: "newer, from B", updatedAt: 300 });
+  await a.sync.push();
+  await a.settle();
+  expect(a.store.docs().find((d) => d.id === "workouts/w")?.data.note).toBe("newer, from B");
+  expect(acc.docs.get("u/workouts/w")?.note).toBe("newer, from B");
+});
+
+test("an older write from another device does not replace a newer doc", async () => {
+  const acc = account();
+  let time = 300;
+  const b = await device(acc.remote, [], false, () => time);
+  await b.sync.attach("u");
+  await b.store.put({ note: "newer, from B" }, keyOf("workouts", "w"));
+  await b.settle();
+  acc.change("u", "workouts", "w", { note: "older, from A", updatedAt: 200 });
+  await b.settle();
+  await b.settle();
+  expect(b.store.docs().find((d) => d.id === "workouts/w")?.data.note).toBe("newer, from B");
+  expect(acc.docs.get("u/workouts/w")).toEqual({ note: "newer, from B", updatedAt: 300 });
 });
 
 test("an unreachable account leaves the guest's data and tries again later", async () => {
@@ -192,6 +228,7 @@ test("signing out wipes the device copy and the personal settings, pushes nothin
   expect(a.store.docs().find((d) => d.id === settingsKey)?.data).toEqual({
     displayName: "",
     unit: "lb",
+    updatedAt: 5,
   });
   expect(a.state()).toEqual(guestState);
   expect(acc.ids("u", "workouts")).toEqual(["a1"]);
