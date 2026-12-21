@@ -13,6 +13,16 @@ import {
   bodyForm,
   savedBodyEntry,
   type BodyForm,
+  bodyRatios,
+  fatSeries,
+  goalWeightOut,
+  measureSeries,
+  pickRateGoal,
+  rateForm,
+  rateState,
+  rateText,
+  savedRate,
+  type Measure,
 } from "./body.ts";
 import { dayNumber } from "./dates.ts";
 import { phasesOf } from "./progress.ts";
@@ -168,4 +178,79 @@ test("the body editor saves what is valid, in kg, and names the first problem", 
     sizes: { armCm: "38,5", waistCm: "" },
     notes: "n",
   });
+});
+
+test("the rate goal editor suggests, keeps typed ranges and saves in order", () => {
+  expect(rateForm({}, "kg")).toEqual({ type: "", min: "", max: "" });
+  const stored = rateForm({ bwRate: { type: "cut", min: -0.5, max: -0.25 } }, "kg");
+  expect(stored).toEqual({ type: "cut", min: "-500", max: "-250" });
+  // the suggested cut range follows to bulk; a typed range stays
+  expect(pickRateGoal(stored, "bulk", "kg")).toEqual({ type: "bulk", min: "0", max: "200" });
+  const typed = { type: "cut", min: "-300", max: "-100" } as const;
+  expect(pickRateGoal(typed, "bulk", "kg")).toEqual({ ...typed, type: "bulk" });
+  expect(pickRateGoal({ type: "", min: "", max: "" }, "maintain", "kg").min).toBe("-200");
+  expect(savedRate({ type: "", min: "1", max: "" }, "kg")).toEqual({ bwRate: null });
+  expect(savedRate({ type: "cut", min: " ", max: "" }, "kg")).toEqual({ problem: "body.rateNeed" });
+  expect(savedRate({ type: "cut", min: "-100", max: "" }, "kg")).toEqual({
+    problem: "phase.needBoth",
+  });
+  expect(savedRate({ type: "cut", min: "−100", max: "-400" }, "kg")).toEqual({
+    bwRate: { type: "cut", min: -0.4, max: -0.1 },
+  });
+  expect([rateState(0.1, null), rateState(-0.5, { lo: -0.4, hi: 0 })]).toEqual(["none", "low"]);
+  expect([rateState(0, { lo: -0.4, hi: 0 }), rateState(0.1, { lo: -0.4, hi: 0 })]).toEqual([
+    "ok",
+    "high",
+  ]);
+  expect([goalWeightOut("75,5", "kg"), goalWeightOut("20", "kg"), goalWeightOut("", "kg")]).toEqual(
+    [75.5, null, null],
+  );
+  expect(goalWeightOut("165", "lb")).toBeCloseTo(74.84, 2);
+  expect([
+    rateText(0.15, "kg", fixed),
+    rateText(-0.25, "lb", fixed),
+    rateText(0, "kg", fixed),
+  ]).toEqual(["+150 g", "−0.55 lb", "0 g"]);
+});
+
+const fixed = (v: number, d: number) => v.toFixed(d);
+
+const entry = (date: string, kg: number | null, pct: number | null, m: [Measure, number][]) => ({
+  date,
+  bodyWeightKg: kg,
+  bodyFatPct: pct,
+  measurements: new Map(m),
+});
+
+test("body fat, lean mass, measurements and ratios from the entries", () => {
+  const entries = [
+    entry("2026-11-02", 80, 20, [
+      ["waistCm", 90],
+      ["hipCm", 100],
+    ]),
+    entry("2026-11-09", null, 19, [["waistCm", 88]]),
+    entry("2026-11-16", 79, null, [["shoulderCm", 120]]),
+  ];
+  const { fat, lean } = fatSeries(entries, mon, mon + 10);
+  expect(fat).toEqual([
+    { x: mon, y: 20 },
+    { x: mon + 7, y: 19 },
+  ]);
+  // lean mass needs the weight of the same entry
+  expect(lean).toEqual([{ x: mon, y: 64 }]);
+  expect(fatSeries(entries, mon + 1, mon + 5).fat).toEqual([]);
+  expect(measureSeries(entries, mon, mon + 30).map((s) => [s.k, s.data.length])).toEqual([
+    ["waistCm", 2],
+    ["hipCm", 1],
+    ["shoulderCm", 1],
+  ]);
+  // the latest of each measurement, even from different entries
+  const r = bodyRatios(entries, "m");
+  expect(r.waistHip).toBeCloseTo(0.88, 6);
+  expect(r.shoulderWaist).toBeCloseTo(120 / 88, 6);
+  expect([r.waistHipHealthy, bodyRatios(entries, "f").waistHipHealthy, r.armThigh]).toEqual([
+    true,
+    false,
+    null,
+  ]);
 });

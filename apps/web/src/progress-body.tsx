@@ -1,11 +1,18 @@
 import {
-  generalRate,
+  bodyRatios,
+  fatSeries,
+  goalWeightOut,
   measures,
+  measureSeries,
+  pickRateGoal,
   rateDefaults,
+  rateForm,
   rateGoals,
   rateIn,
-  rateOut,
   rateRuleAt,
+  rateState,
+  rateText,
+  savedRate,
   validBodyWeight,
   weeklyChanges,
   weightTrend,
@@ -54,11 +61,8 @@ const ddmm = { day: "2-digit", month: "2-digit" } as const;
 const shortDate = { day: "2-digit", month: "2-digit", year: "2-digit" } as const;
 const measureKey = (k: Measure) => `measure.${k}` as const;
 
-/** "+150 g", "−0,25 lb". */
-const rateText = (kg: number, unit: Unit) =>
-  `${kg > 0.0005 ? "+" : kg < -0.0005 ? "−" : ""}${unit === "kg" ? `${nf(Math.abs(kg) * 1000, 0)} g` : `${nf(Math.abs(toUnit(kg, unit)), 2)} lb`}`;
 const rangeText = (lo: number, hi: number, unit: Unit) =>
-  t("body.rateRange", { lo: rateText(lo, unit), hi: rateText(hi, unit) });
+  t("body.rateRange", { lo: rateText(lo, unit, nf), hi: rateText(hi, unit, nf) });
 
 function StatRow({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
@@ -105,27 +109,10 @@ const weightRange = (unit: Unit) =>
 
 function RateGoalEditor({ dialog, model }: { dialog: Dialog<null>; model: Model }) {
   const unit = model.settings.unit;
-  const g = generalRate(model.settingsFields);
-  const [type, setType] = useState<RateGoal | "">(g?.type ?? (g ? "maintain" : ""));
-  const first = rateDefaults[type || "bulk"];
-  const [min, setMin] = useState(
-    g ? rateIn(g.lo, unit) : type && first ? rateIn(first[0], unit) : "",
-  );
-  const [max, setMax] = useState(
-    g ? rateIn(g.hi, unit) : type && first ? rateIn(first[1], unit) : "",
-  );
+  const [form, setForm] = useState(() => rateForm(model.settingsFields, unit));
+  const { type, min, max } = form;
   const suggested = rateDefaults[type || "bulk"];
-  const pick = (next: RateGoal | "") => {
-    const prev = type ? rateDefaults[type] : null;
-    const to = rateDefaults[next || "other"];
-    const untouched =
-      (!min && !max) || (prev && min === rateIn(prev[0], unit) && max === rateIn(prev[1], unit));
-    if (untouched) {
-      setMin(to ? rateIn(to[0], unit) : "");
-      setMax(to ? rateIn(to[1], unit) : "");
-    }
-    setType(next);
-  };
+  const pick = (next: RateGoal | "") => setForm(pickRateGoal(form, next, unit));
   const unitLabel = unit === "kg" ? "g" : "lb";
   return (
     <Modal
@@ -142,15 +129,9 @@ function RateGoalEditor({ dialog, model }: { dialog: Dialog<null>; model: Model 
             className="btn btn-primary"
             data-x="ok"
             onClick={() => {
-              if (!type) void saveSettings({ bwRate: null });
-              else {
-                if (!min.trim() && !max.trim()) return toast(t("body.rateNeed"), "warn");
-                const lo = rateOut(min, unit);
-                const hi = rateOut(max, unit);
-                if (lo === null || hi === null) return toast(t("phase.needBoth"), "warn");
-                const [a, b] = lo <= hi ? [lo, hi] : [hi, lo];
-                void saveSettings({ bwRate: { type, min: a, max: b } });
-              }
+              const saved = savedRate(form, unit);
+              if ("problem" in saved) return toast(t(saved.problem), "warn");
+              void saveSettings(saved);
               toast(t("body.rateSaved"), "success");
               dialog.close();
             }}
@@ -187,7 +168,7 @@ function RateGoalEditor({ dialog, model }: { dialog: Dialog<null>; model: Model 
                 placeholder={suggested ? rateIn(suggested[0], unit) : ""}
                 autoComplete="off"
                 enterKeyHint="next"
-                onChange={(e) => setMin(e.target.value)}
+                onChange={(e) => setForm({ ...form, min: e.target.value })}
               />
             </label>
             <label className="field">
@@ -199,7 +180,7 @@ function RateGoalEditor({ dialog, model }: { dialog: Dialog<null>; model: Model 
                 placeholder={suggested ? rateIn(suggested[1], unit) : ""}
                 autoComplete="off"
                 enterKeyHint="done"
-                onChange={(e) => setMax(e.target.value)}
+                onChange={(e) => setForm({ ...form, max: e.target.value })}
               />
             </label>
           </div>
@@ -222,9 +203,7 @@ async function goalWeight(model: Model) {
     inputMode: "decimal",
     okLabel: t("phase.save"),
   });
-  if (v === null) return;
-  const n = parseNumber(v);
-  void saveSettings({ bwGoal: n && n > 20 ? round(fromUnit(n, unit), 2) : null });
+  if (v !== null) void saveSettings({ bwGoal: goalWeightOut(v, unit) });
 }
 
 /** Shrinks a photo to at most `max` px on its long side as JPEG. */
@@ -543,42 +522,16 @@ export function Body({ model, f, today, range, full }: Props) {
   const latest = all.at(-1) ?? null;
   const monthAgo = latest ? all.findLast((p) => p.day <= latest.day - 28) : undefined;
   const entries = model.bodyEntries;
-  const fat = entries.filter(
-    (p) =>
-      p.bodyFatPct !== null &&
-      p.bodyFatPct > 0 &&
-      dayNumber(p.date) >= range.from &&
-      dayNumber(p.date) <= range.to,
+  const { fat, lean } = fatSeries(entries, range.from, range.to);
+  const { shoulderWaist, waistHip, waistHipHealthy, armThigh } = bodyRatios(
+    entries,
+    settingsFields.sex,
   );
-  const lean = fat.flatMap((p) =>
-    p.bodyWeightKg && p.bodyFatPct
-      ? [{ x: dayNumber(p.date), y: u(p.bodyWeightKg * (1 - p.bodyFatPct / 100)) }]
-      : [],
-  );
-  const latestMeasure = (k: Measure) =>
-    entries.findLast((p) => (p.measurements.get(k) ?? 0) > 0)?.measurements.get(k) ?? null;
-  const ratio = (a: Measure, b: Measure) => {
-    const x = latestMeasure(a);
-    const y = latestMeasure(b);
-    return x && y ? x / y : null;
-  };
-  const shoulderWaist = ratio("shoulderCm", "waistCm");
-  const waistHip = ratio("waistCm", "hipCm");
-  const armThigh = ratio("armCm", "thighCm");
-  const sizeSeries = measures
-    .map((k, i) => ({
-      k,
-      color: c.series[i] ?? c.accent,
-      data: entries
-        .filter(
-          (p) =>
-            (p.measurements.get(k) ?? 0) > 0 &&
-            dayNumber(p.date) >= range.from &&
-            dayNumber(p.date) <= range.to,
-        )
-        .map((p) => ({ x: dayNumber(p.date), y: p.measurements.get(k) ?? 0 })),
-    }))
-    .filter((s) => s.data.length);
+  const sizeSeries = measureSeries(entries, range.from, range.to).map(({ k, data }) => ({
+    k,
+    data,
+    color: c.series[measures.indexOf(k)] ?? c.accent,
+  }));
   const goal =
     typeof settingsFields.bwGoal === "number" && settingsFields.bwGoal > 0
       ? settingsFields.bwGoal
@@ -592,10 +545,8 @@ export function Body({ model, f, today, range, full }: Props) {
   const rules = changes.map((x) => rule(x.w));
   const rateName = rate?.phase?.name || (rate?.type ? t(`body.goal.${rate.type}`) : t("hr.goal"));
   const rateLabel = rate ? `${rateName}: ${rangeText(rate.lo, rate.hi, unit)}` : t("body.setRate");
-  const hits = changes.filter((x, i) => {
-    const r = rules[i];
-    return r && x.d >= r.lo - 1e-6 && x.d <= r.hi + 1e-6;
-  }).length;
+  const state = changes.map((x, i) => rateState(x.d, rules[i] ?? null));
+  const hits = state.filter((k) => k === "ok").length;
   const first = inRange[0];
   const last = inRange.at(-1);
   const min = inRange.length ? inRange.reduce((m, p) => (p.kg < m.kg ? p : m)) : null;
@@ -605,7 +556,7 @@ export function Body({ model, f, today, range, full }: Props) {
   const version = [range.from, range.to, all, entries, settingsFields];
   const [quick, setQuick] = useState<HTMLInputElement | null>(null);
   const lastChange = changes.at(-1);
-  const tip = (v: number) => rateText(fromUnit(v, unit), unit);
+  const tip = (v: number) => rateText(fromUnit(v, unit), unit, nf);
   const sub: ReactNode = [
     monthAgo ? t("body.vs4w") : "",
     perWeek === null ? "" : t("body.trend", { delta: signed(perWeek) }),
@@ -779,10 +730,6 @@ export function Body({ model, f, today, range, full }: Props) {
                 ],
                 { stacked: true, legend: true, running, tooltipFmt: tip, yFmt: signedTick },
               );
-            const state = changes.map((x, i) => {
-              const r = rules[i];
-              return !r ? "none" : x.d < r.lo - 1e-6 ? "low" : x.d > r.hi + 1e-6 ? "high" : "ok";
-            });
             const pick = (k: string) => vals.map((v, i) => (state[i] === k ? v : null));
             return barChart(
               labels,
@@ -864,24 +811,15 @@ export function Body({ model, f, today, range, full }: Props) {
               id="b2"
               title={t("body.fat")}
               info={t("body.fatInfo")}
-              big={fat.length ? `${nf(fat.at(-1)?.bodyFatPct ?? 0, 1)} %` : "–"}
+              big={fat.length ? `${nf(fat.at(-1)?.y ?? 0, 1)} %` : "–"}
               version={version}
               full={full}
               draw={() =>
                 fat.length
-                  ? timeLine(
-                      [
-                        lineDS(
-                          t("body.fatLegend"),
-                          fat.map((p) => ({ x: dayNumber(p.date), y: p.bodyFatPct ?? 0 })),
-                          c.accent,
-                        ),
-                      ],
-                      {
-                        tooltipFmt: (v) => `${nf(v, 1)} %`,
-                        ySuffix: " %",
-                      },
-                    )
+                  ? timeLine([lineDS(t("body.fatLegend"), fat, c.accent)], {
+                      tooltipFmt: (v) => `${nf(v, 1)} %`,
+                      ySuffix: " %",
+                    })
                   : null
               }
             />
@@ -889,14 +827,23 @@ export function Body({ model, f, today, range, full }: Props) {
               id="b3"
               title={t("body.lean")}
               info={t("body.leanInfo")}
-              big={lean.length ? f.weight(fromUnit(lean.at(-1)?.y ?? 0, unit)) : "–"}
+              big={lean.length ? f.weight(lean.at(-1)?.y ?? 0) : "–"}
               version={version}
               full={full}
               draw={() =>
                 lean.length
-                  ? timeLine([lineDS(t("body.lean"), lean, c.accent)], {
-                      tooltipFmt: (v) => f.weight(fromUnit(v, unit)),
-                    })
+                  ? timeLine(
+                      [
+                        lineDS(
+                          t("body.lean"),
+                          lean.map((p) => ({ x: p.x, y: u(p.y) })),
+                          c.accent,
+                        ),
+                      ],
+                      {
+                        tooltipFmt: (v) => f.weight(fromUnit(v, unit)),
+                      },
+                    )
                   : null
               }
             />
@@ -955,11 +902,11 @@ export function Body({ model, f, today, range, full }: Props) {
                 <span className="grow">{t("body.waistHip")}</span>
                 <b>{waistHip ? nf(waistHip, 2) : "–"}</b>
                 <span className="tiny dim">
-                  {waistHip
-                    ? waistHip < (settingsFields.sex === "f" ? 0.85 : 0.9)
+                  {waistHipHealthy === null
+                    ? ""
+                    : waistHipHealthy
                       ? t("body.healthy")
-                      : t("body.raised")
-                    : ""}
+                      : t("body.raised")}
                 </span>
               </div>
               <div className="ratio-row">
