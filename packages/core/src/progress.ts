@@ -274,24 +274,12 @@ export const scoredRows = (index: Index, rows: readonly Row[]) =>
     return s ? [{ x, s }] : [];
   });
 
-/* ---------- Milestones ---------- */
-
-export const tierColors = ["#cd7f32", "#b8c0cc", "#f5c542", "#6ee7d8", "#a78bfa"] as const;
 /** Big 3 lifts by their exercise ids, as legacy matches them. */
 export const big3 = [
   ["ex_bankdruecken"],
   ["ex_kniebeuge", "ex_kniebeuge_lowbar"],
   ["ex_kreuzheben", "ex_sumo_kreuzheben"],
 ] as const;
-
-/** Tiers reached of a value against its thresholds, and the progress to the next one. */
-export function tierOf(value: number, thresholds: readonly number[]) {
-  const n = thresholds.filter((x) => value >= x).length;
-  const next = thresholds[n];
-  const prev = n ? (thresholds[n - 1] ?? 0) : 0;
-  const share = next === undefined ? 1 : Math.min(1, Math.max(0, (value - prev) / (next - prev)));
-  return { n, next: next ?? null, share };
-}
 
 /** Mean over a time window (days): smooths alternating training days. */
 export const timeAvg = (points: readonly { x: number; y: number }[], days = 21) =>
