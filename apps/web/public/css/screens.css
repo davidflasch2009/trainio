@@ -313,7 +313,7 @@
 /* Übungs-Bibliothek */
 .ex-list { display: grid; grid-template-columns: 1fr; gap: 8px; }
 /* Grid-Kinder dürfen schrumpfen – sonst sprengt Text mit nowrap/ellipsis die Spalte */
-.ex-list > *, .charts-grid > *, .stat-grid > *, .grid-2 > *, .grid-3 > *, .pr-grid > *, .form-grid > *, .measure-grid > * { min-width: 0; }
+.ex-list > *, .charts-grid > *, .stat-grid > *, .grid-2 > *, .grid-3 > *, .pr-grid > *, .form-grid > * { min-width: 0; }
 @media (min-width: 720px) { .ex-list { grid-template-columns: repeat(2, 1fr); } }
 @media (min-width: 1100px) { .ex-list { grid-template-columns: repeat(3, 1fr); } }
 .ex-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--surface); border: var(--bw) solid var(--border); border-radius: var(--radius); text-align: left; width: 100%; color: var(--text); min-height: 64px; box-shadow: var(--card-shadow); }
@@ -519,17 +519,6 @@ button.score-ring { display: block; border: 0; background: none; padding: 0; col
 .history-month.revealing.open { grid-template-rows: 1fr; opacity: 1; transform: none; }
 .history-more.revealing svg { animation: historyArrow .28s ease; }
 @keyframes historyArrow { 50% { transform: translateY(4px); } }
-
-/* Körper / Fotos */
-.photo-strip { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; -webkit-overflow-scrolling: touch; scroll-snap-type: x mandatory; }
-.photo-strip button { flex-shrink: 0; width: 104px; border: 0; padding: 0; background: none; color: var(--text-dim); font-size: calc(11.5px * var(--fs)); font-weight: var(--fw-b); scroll-snap-align: start; }
-.photo-strip img { width: 104px; height: 138px; object-fit: cover; border-radius: calc(12px * var(--rs)); display: block; margin-bottom: 4px; background: var(--surface-2); }
-.compare { position: relative; width: 100%; max-width: 420px; margin: 0 auto; aspect-ratio: 3 / 4; border-radius: calc(14px * var(--rs)); overflow: hidden; background: var(--surface-2); touch-action: none; }
-.compare img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.compare .cmp-line { position: absolute; top: 0; bottom: 0; width: 3px; background: var(--accent); transform: translateX(-50%); pointer-events: none; }
-.compare .cmp-tag { position: absolute; top: 10px; padding: 3px 8px; border-radius: calc(8px * var(--rs)); background: rgba(0,0,0,.6); color: #fff; font-size: calc(12px * var(--fs)); font-weight: var(--fw-b); }
-.measure-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-@media (min-width: 560px) { .measure-grid { grid-template-columns: repeat(4, 1fr); } }
 
 /* Mehr */
 .acc-card { display: flex; align-items: center; gap: 14px; }
