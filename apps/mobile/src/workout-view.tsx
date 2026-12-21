@@ -3,7 +3,6 @@ import {
   cardioTotals,
   draftRepsText,
   draftSecText,
-  focusOn,
   goalReps,
   goalWeight,
   openEntry,
@@ -99,46 +98,5 @@ export function Collapsed({
         {`${en.sets.filter((s) => s.done).length}/${en.sets.length}`}
       </Text>
     </Pressable>
-  );
-}
-
-/** The focus view's way between exercises: previous, "Exercise n of m", next. */
-export function FocusBar({ draft, ei, c }: { draft: Draft; ei: number; c: Palette }) {
-  const previous = draft.entries[ei - 1];
-  const next = draft.entries[ei + 1];
-  const button = (d: -1 | 1, name: string | undefined) => (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={t(d < 0 ? "fc.prev" : "fc.next")}
-      disabled={!name}
-      onPress={() => change((x) => focusOn(x, ei + d))}
-      style={{
-        flex: 1,
-        flexDirection: d < 0 ? "row" : "row-reverse",
-        alignItems: "center",
-        gap: 4,
-        padding: 10,
-        borderRadius: c.radius,
-        borderWidth: 1,
-        borderColor: c.border,
-        opacity: name ? 1 : 0.4,
-      }}
-    >
-      <Icon name={d < 0 ? "chevL" : "chevR"} size={18} color={c.text} />
-      <Text numberOfLines={1} style={{ color: c.text, flexShrink: 1, fontSize: 13 }}>
-        {name ?? t(d < 0 ? "fc.start" : "fc.end")}
-      </Text>
-    </Pressable>
-  );
-  return (
-    <View style={{ gap: 6 }}>
-      <Text style={{ color: c.textDim, fontSize: 12, textAlign: "center" }}>
-        {t("fc.of", { n: ei + 1, total: draft.entries.length })}
-      </Text>
-      <View style={{ flexDirection: "row", gap: 8 }}>
-        {button(-1, previous && entryName(t, previous))}
-        {button(1, next && entryName(t, next))}
-      </View>
-    </View>
   );
 }
