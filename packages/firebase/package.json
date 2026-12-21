@@ -5,11 +5,18 @@
   "exports": {
     "./*": "./src/*.ts"
   },
+  "scripts": {
+    "rules": "firebase emulators:exec --config ../../firebase.json --only firestore --project demo-trainio \"vp test run src/rules.test.ts\""
+  },
   "dependencies": {
     "@trainio/core": "workspace:*",
     "firebase": "13.4.0"
   },
   "devDependencies": {
-    "typescript": "catalog:"
+    "@firebase/rules-unit-testing": "6.0.0",
+    "@types/node": "^24.19.4",
+    "firebase-tools": "16.0.1",
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
   }
 }
