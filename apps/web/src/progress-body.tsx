@@ -12,6 +12,7 @@ import {
   type Measure,
   type RateGoal,
   weightEntry,
+  bodyEntryLabel,
   bodyForm,
   savedBodyEntry,
   type BodyForm,
@@ -616,16 +617,7 @@ export function Body({ model, f, today, range, full }: Props) {
     .join(" · ");
   const photos = model.photos;
   const label = (p: Entry) =>
-    [
-      p.bodyWeightKg ? f.weight(p.bodyWeightKg) : "",
-      on("f_bodyFat") && p.bodyFatPct ? t("body.fatShort", { pct: nf(p.bodyFatPct, 1) }) : "",
-      on("f_measures") && p.measurements.size
-        ? t("body.sizes", { n: measures.filter((k) => p.measurements.get(k)).length })
-        : "",
-      p.notes,
-    ]
-      .filter(Boolean)
-      .join(" · ") || "–";
+    bodyEntryLabel(t, f, p, { fat: on("f_bodyFat"), measures: on("f_measures") });
   return (
     <>
       <div className="card mt-12 bw-quick">

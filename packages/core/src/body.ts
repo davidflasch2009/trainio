@@ -1,4 +1,6 @@
 import { isDay, weekStartOf, type WeekStart } from "./dates.ts";
+import type { Format } from "./format.ts";
+import type { Translate } from "./i18n.ts";
 import { isObject, type Json, type JsonObject } from "./json.ts";
 import type { Phase, PhaseType } from "./progress.ts";
 import { linearRegression } from "./strength.ts";
@@ -270,3 +272,27 @@ export function savedBodyEntry(
     },
   } as const;
 }
+
+/** One line about an entry for the list: weight, body fat and how many measurements, as far as
+ *  they are switched on, and the notes. */
+export const bodyEntryLabel = (
+  t: Translate,
+  f: Format,
+  p: {
+    bodyWeightKg: number | null;
+    bodyFatPct: number | null;
+    measurements: ReadonlyMap<string, number>;
+    notes: string;
+  },
+  shown: { fat: boolean; measures: boolean },
+) =>
+  [
+    p.bodyWeightKg ? f.weight(p.bodyWeightKg) : "",
+    shown.fat && p.bodyFatPct ? t("body.fatShort", { pct: f.number(p.bodyFatPct, 1) }) : "",
+    shown.measures && p.measurements.size
+      ? t("body.sizes", { n: measures.filter((k) => p.measurements.get(k)).length })
+      : "",
+    p.notes,
+  ]
+    .filter(Boolean)
+    .join(" · ") || "–";

@@ -1,9 +1,17 @@
-import { validBodyWeight, weeklyChanges, weightEntry, weightTrend } from "@trainio/core/body";
+import {
+  bodyEntryLabel,
+  validBodyWeight,
+  weeklyChanges,
+  weightEntry,
+  weightTrend,
+} from "@trainio/core/body";
 import { dayNumber, isoDate } from "@trainio/core/dates";
 import { keyOf } from "@trainio/core/docs";
 import type { Model } from "@trainio/core/model";
+import { feature } from "@trainio/core/settings";
 import { newId } from "@trainio/core/store";
 import { fromUnit, parseNumber, toUnit, weightInput } from "@trainio/core/units";
+import { router } from "expo-router";
 import { useState } from "react";
 import { Alert, Pressable, Text, TextInput, View } from "react-native";
 import { BarChart, dateLabel, LineChart } from "./charts.tsx";
@@ -163,21 +171,44 @@ export function Body({ model, f, today, range, c }: ProgressProps) {
           />
         </Card>
       ) : null}
-      {entries.length ? (
-        <Card title={t("body.history")} c={c}>
-          {entries.map((p) => (
-            <View
-              key={p.id}
-              style={{ flexDirection: "row", justifyContent: "space-between", paddingVertical: 4 }}
-            >
-              <Text style={{ color: c.textDim }}>{dateLabel(dayNumber(p.date))}</Text>
+      <Card title={t("body.history")} c={c}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push("/body-entry")}
+          style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 6 }}
+        >
+          <Icon name="plus" size={18} color={c.accentText} />
+          <Text style={{ color: c.accentText, fontWeight: "700" }}>{t("body.entry")}</Text>
+        </Pressable>
+        {entries.map((p) => (
+          <Pressable
+            key={p.id}
+            accessibilityRole="button"
+            onPress={() => router.push({ pathname: "/body-entry", params: { id: p.id } })}
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 10,
+              paddingVertical: 8,
+              borderTopWidth: 1,
+              borderTopColor: c.border,
+            }}
+          >
+            <View style={{ flex: 1 }}>
               <Text style={{ color: c.text, fontWeight: "600" }}>
-                {p.bodyWeightKg ? f.weight(p.bodyWeightKg) : "–"}
+                {dateLabel(dayNumber(p.date))}
+              </Text>
+              <Text numberOfLines={1} style={{ color: c.textDim, fontSize: 12.5 }}>
+                {bodyEntryLabel(t, f, p, {
+                  fat: feature(settingsFields, "f_bodyFat"),
+                  measures: feature(settingsFields, "f_measures"),
+                })}
               </Text>
             </View>
-          ))}
-        </Card>
-      ) : null}
+            <Icon name="chevR" size={16} color={c.textFaint} />
+          </Pressable>
+        ))}
+      </Card>
     </>
   );
 }
