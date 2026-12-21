@@ -335,12 +335,28 @@ export default function More() {
           />
         </Row>
       </Section>
+      {feature(f, "f_tools") ? (
+        <Section head={t("more.g.tools")}>
+          <Pressable accessibilityRole="button" onPress={() => router.push("/one-rm")}>
+            <Row title={t("more.oneRm")} sub={t("more.oneRmSub")}>
+              <Icon name="chevR" size={18} color={c.textFaint} />
+            </Row>
+          </Pressable>
+        </Section>
+      ) : null}
       <Section head="">
-        <Pressable accessibilityRole="button" onPress={() => router.push("/data")}>
-          <Row title={t("more.g.data")}>
-            <Icon name="chevR" size={18} color={c.textFaint} />
-          </Row>
-        </Pressable>
+        {(
+          [
+            ["/data", t("more.g.data")],
+            ["/errlog", t("err.title")],
+          ] as const
+        ).map(([path, title]) => (
+          <Pressable key={path} accessibilityRole="button" onPress={() => router.push(path)}>
+            <Row title={title}>
+              <Icon name="chevR" size={18} color={c.textFaint} />
+            </Row>
+          </Pressable>
+        ))}
       </Section>
       {feature(f, "f_exercises") ? null : (
         <Section head="">

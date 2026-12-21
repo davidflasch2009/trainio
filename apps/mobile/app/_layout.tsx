@@ -2,6 +2,7 @@ import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import "../src/errlog.ts";
 import { ready } from "../src/store.ts";
 import { startSync } from "../src/sync.ts";
 import { usePalette } from "../src/theme.ts";
