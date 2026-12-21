@@ -7,6 +7,7 @@ import {
   workoutsCsv,
   type Backup,
 } from "@trainio/core/backup";
+import { collectionCount } from "@trainio/core/i18n";
 import { isoDate } from "@trainio/core/dates";
 import type { IconName } from "@trainio/core/icons";
 import { lastImport, undoImportOf } from "@trainio/core/imports";
@@ -48,7 +49,7 @@ const backup = () =>
 function confirmRestore(parsed: Backup, replace: boolean) {
   const when = parsed.exportedAt ? new Date(parsed.exportedAt).toLocaleString(language) : "?";
   const counts = backupCounts(parsed)
-    .map(([c, n]) => `${n} ${c}`)
+    .map(([c, n]) => collectionCount(t, c, n))
     .join(", ");
   Alert.alert(t("data.restoreSure"), t("data.restoreText", { when, counts }), [
     { text: t("dialog.cancel"), style: "cancel" },

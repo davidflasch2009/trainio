@@ -79,7 +79,7 @@ function BodySvg({
   const id = `body-${view}`;
   const defs: ReactNode[] = [];
   const muscle = (k: Region, d: string, key: string, clip?: string) => {
-    const label = `${t(`region.${k}`)}: ${t("mu.perWeekValue", { n: nf(value(k), 1) })}`;
+    const label = `${t(`region.${k}`)}: ${t("mu.perWeekValue", { count: nf(value(k), 1) })}`;
     return (
       <path
         key={key}
@@ -177,7 +177,7 @@ function RegionSheet({
                 <span className="li-title">{exercise(id)?.name ?? ""}</span>
                 <div className="li-sub">{t(main(id) ? "mu.main" : "mu.helper")}</div>
               </span>
-              <span className="dim small">{t("mu.nSets", { n: f.number(n, 1) })}</span>
+              <span className="dim small">{t("sets.count", { count: f.number(n, 1) })}</span>
               <Icon name="chevR" className="li-chev" />
             </button>
           ))}
@@ -350,7 +350,7 @@ export function Muscles({ model, ui, f, today, range, full }: Props) {
               horizontal: true,
               stacked: true,
               legend: true,
-              tooltipFmt: (v) => t("pg.nSets", { n: nf(v, 1) }),
+              tooltipFmt: (v) => t("sets.count", { count: nf(v, 1) }),
               thresholds: bandLines(c, "x"),
               max: Math.max(
                 24,
@@ -393,7 +393,8 @@ export function Muscles({ model, ui, f, today, range, full }: Props) {
             {
               horizontal: true,
               yFmt: (v) => `${v} %`,
-              tooltipFmt: (v, i) => `${nf(v, 0)} % · ${t("pg.nSets", { n: all[i]?.[1] ?? 0 })}`,
+              tooltipFmt: (v, i) =>
+                `${nf(v, 0)} % · ${t("sets.count", { count: all[i]?.[1] ?? 0 })}`,
             },
           );
         }}
@@ -505,7 +506,7 @@ export function Muscles({ model, ui, f, today, range, full }: Props) {
               stacked: true,
               legend: sum(h) > 0,
               running,
-              tooltipFmt: (v) => t("pg.nSets", { n: v }),
+              tooltipFmt: (v) => t("sets.count", { count: v }),
               thresholds: bandLines(c, "y"),
             },
           );
@@ -545,7 +546,7 @@ export function Muscles({ model, ui, f, today, range, full }: Props) {
                   stacked: true,
                   legend: true,
                   running,
-                  tooltipFmt: (v) => t("pg.nSets", { n: nf(v, 0) }),
+                  tooltipFmt: (v) => t("sets.count", { count: nf(v, 0) }),
                 },
               )
             : null
@@ -571,7 +572,7 @@ export function Muscles({ model, ui, f, today, range, full }: Props) {
                     c.series[0] ?? c.accent,
                   ),
                 ],
-                { horizontal: true, tooltipFmt: (v) => t("mu.nExercises", { n: v }) },
+                { horizontal: true, tooltipFmt: (v) => t("mu.nExercises", { count: v }) },
               )
             : null
         }

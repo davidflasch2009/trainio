@@ -108,7 +108,7 @@ async function pickOfDay(model: Model, date: string) {
     rows.map((r) => ({
       key: r.id,
       label: r.name,
-      sub: `${r.startedAt ? `${clockTime(r.startedAt)} · ` : ""}${f.duration(r.durationSec)}${r.cardioOnly ? ` · ${t("sum.cardio")}` : ` · ${t("hist.sets", { count: r.sets })}`}`,
+      sub: `${r.startedAt ? `${clockTime(r.startedAt)} · ` : ""}${f.duration(r.durationSec)}${r.cardioOnly ? ` · ${t("sum.cardio")}` : ` · ${t("sets.count", { count: r.sets })}`}`,
       icon: r.cardioOnly ? ("heart" as const) : ("dumbbell" as const),
     })),
   );

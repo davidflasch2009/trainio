@@ -214,7 +214,7 @@ function Overview({
           <Card title={t("pg.streak")} c={c}>
             <Big value={run.current} small={t("pg.weeksInRow", { count: run.current })} c={c} />
             <Text style={{ color: c.textDim, fontSize: 13 }}>
-              {t("pg.longest", { n: run.best })}
+              {t("pg.longest", { count: run.best })}
             </Text>
           </Card>
           <Card title={t("pg.workoutsTotal")} c={c}>
