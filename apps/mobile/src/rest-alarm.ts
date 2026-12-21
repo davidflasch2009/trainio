@@ -14,7 +14,8 @@ import {
   setNotificationHandler,
 } from "expo-notifications";
 import { useEffect } from "react";
-import { Platform, Vibration } from "react-native";
+import { Platform } from "react-native";
+import { vibrate } from "./haptics.ts";
 import { t } from "./i18n.ts";
 import { playSound } from "./sound.ts";
 
@@ -66,7 +67,7 @@ export function useRestAlarm(draft: Draft, model: Model) {
     if (left <= 0) return undefined;
     const timers = [
       setTimeout(() => {
-        Vibration.vibrate([0, 200, 100, 200]);
+        vibrate([0, 200, 100, 200]);
         if (ring) playSound(restSound);
       }, left),
     ];
@@ -74,7 +75,7 @@ export function useRestAlarm(draft: Draft, model: Model) {
       timers.push(
         setTimeout(
           () => {
-            Vibration.vibrate(80);
+            vibrate(80);
             if (ring) playSound("warn");
           },
           left - restWarnSec * 1000,
