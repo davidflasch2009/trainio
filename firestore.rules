@@ -1,0 +1,13 @@
+rules_version = '2';
+
+// Each account reads and writes only its own docs, at users/{uid}/{collection}/{id}
+// (`@trainio/firebase/remote`), in the collections of `@trainio/core/docs`.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/{collection}/{id} {
+      allow read, write: if request.auth != null
+        && request.auth.uid == uid
+        && collection in ['exercises', 'templates', 'plans', 'workouts', 'progress', 'prs', 'meta', 'imports', 'photos', 'heart'];
+    }
+  }
+}
