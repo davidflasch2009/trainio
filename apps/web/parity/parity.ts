@@ -168,6 +168,12 @@ const openMore = (id: string) => async (page: Page) => {
   await page.locator(".tab.active .more-title").waitFor();
 };
 
+const openLookMore = async (page: Page) => {
+  await openMore("look")(page);
+  await page.locator('[data-act="moreSub"][data-v="lookMore"]').click();
+  await page.locator('.tab.active [data-act="lookReset"]').waitFor();
+};
+
 const openArrow = async (page: Page) => {
   await openMore("data")(page);
   await page.locator('[data-act="openArrow"]').click();
@@ -421,9 +427,8 @@ const steps: Step[] = [
   ...(
     [
       ["more-look-colors", ".swatches"],
-      ["more-look-fine", '[data-k="radius"]'],
       ["more-look-tiles", ".tile-list"],
-      ["more-look-end", '[data-act="lookReset"]'],
+      ["more-look-end", '[data-v="lookMore"]'],
     ] as const
   ).map(([name, target]) => ({
     name,
@@ -432,6 +437,14 @@ const steps: Step[] = [
       await scrollTo(page, target);
     },
   })),
+  { name: "more-look-more", go: openLookMore },
+  {
+    name: "more-look-more-end",
+    go: async (page) => {
+      await openLookMore(page);
+      await scrollTo(page, '[data-act="lookReset"]');
+    },
+  },
   {
     name: "more-look-accent",
     go: async (page) => {
