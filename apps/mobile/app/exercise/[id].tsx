@@ -1,5 +1,7 @@
 import { dayNumber, isoDate } from "@trainio/core/dates";
 import { exerciseChartOptions, exerciseSeries, exerciseTiles } from "@trainio/core/exercise-detail";
+import { keyOf } from "@trainio/core/docs";
+import type { Exercise } from "@trainio/core/exercises";
 import { formatter } from "@trainio/core/format";
 import {
   exerciseName,
@@ -8,14 +10,18 @@ import {
   equipmentLabel,
   muscleLabel,
 } from "@trainio/core/i18n";
-import { Stack, useLocalSearchParams } from "expo-router";
+import { modelOf } from "@trainio/core/model";
+import { withoutExercise } from "@trainio/core/templates";
+import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useMinute } from "../../src/draft.ts";
 import { language, t } from "../../src/i18n.ts";
-import { useModel } from "../../src/store.ts";
+import { Icon } from "../../src/icon.tsx";
+import { rawDoc, store, useModel } from "../../src/store.ts";
 import { usePalette } from "../../src/theme.ts";
+import { withUndo } from "../../src/undo.tsx";
 import { LineChart } from "../../src/charts.tsx";
 import { Segments } from "../../src/choices.tsx";
 
@@ -23,6 +29,26 @@ function Chart({ series }: { series: ReturnType<typeof exerciseSeries> }) {
   const c = usePalette();
   if (!series) return <Text style={{ color: c.textDim, padding: 16 }}>{t("chart.noData")}</Text>;
   return <LineChart series={[{ label: series.label, points: series.data, dots: true }]} />;
+}
+
+/** Deleting an exercise also takes it out of every workout; undo brings both back. */
+function remove(exercise: Exercise) {
+  const id = exercise.id;
+  const model = modelOf(store.docs());
+  const templates = model.templates.filter((tpl) => tpl.exercises.some((x) => x.exerciseId === id));
+  router.back();
+  withUndo(
+    t("exercise.deleted", { name: exerciseName(t, exercise) }),
+    [keyOf("exercises", id), ...templates.map((tpl) => keyOf("templates", tpl.id))],
+    () => {
+      for (const tpl of templates)
+        void store.put(
+          withoutExercise(rawDoc("templates", tpl.id) ?? {}, id),
+          keyOf("templates", tpl.id),
+        );
+      void store.remove({ id: keyOf("exercises", id) });
+    },
+  );
 }
 
 export default function ExerciseDetail() {
@@ -96,6 +122,38 @@ export default function ExerciseDetail() {
           <Text style={{ color: c.textDim }}>{t("detail.emptyText")}</Text>
         </View>
       )}
+      <View style={{ flexDirection: "row", gap: 8 }}>
+        {(
+          [
+            [
+              "edit",
+              t("detail.edit"),
+              c.text,
+              () => router.push({ pathname: "/exercise-form", params: { id } }),
+            ],
+            ["trash", t("detail.delete"), c.danger, () => remove(exercise)],
+          ] as const
+        ).map(([icon, label, color, onPress]) => (
+          <Pressable
+            key={icon}
+            accessibilityRole="button"
+            onPress={onPress}
+            style={{
+              flex: 1,
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 8,
+              minHeight: 44,
+              borderRadius: c.radius,
+              backgroundColor: c.surface2,
+            }}
+          >
+            <Icon name={icon} size={18} color={color} />
+            <Text style={{ color, fontWeight: "700" }}>{label}</Text>
+          </Pressable>
+        ))}
+      </View>
     </ScrollView>
   );
 }
