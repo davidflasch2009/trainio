@@ -5,6 +5,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ready } from "../src/store.ts";
 import { startSync } from "../src/sync.ts";
 import { usePalette } from "../src/theme.ts";
+import { UndoBar } from "../src/undo.tsx";
 
 export const unstable_settings = { initialRouteName: "(tabs)" };
 
@@ -22,6 +23,7 @@ function Root() {
           contentStyle: { backgroundColor: c.bg },
         }}
       />
+      <UndoBar />
     </>
   );
 }
