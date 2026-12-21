@@ -1,4 +1,4 @@
-import { isDay, weekStartOf, type WeekStart } from "./dates.ts";
+import { dayNumber, isDay, weekStartOf, type WeekStart } from "./dates.ts";
 import type { Format } from "./format.ts";
 import type { Translate } from "./i18n.ts";
 import { isObject, type Json, type JsonObject } from "./json.ts";
@@ -162,6 +162,49 @@ export const rateOut = (text: string, unit: Unit) => {
   return Math.round((unit === "kg" ? n / 1000 : fromUnit(n, unit)) * 1e4) / 1e4;
 };
 
+/** A typed goal weight in kg; anything not above 20 clears the goal. */
+export const goalWeightOut = (text: string, unit: Unit) => {
+  const n = parseNumber(text);
+  return n && n > bodyWeightMin ? Math.round(fromUnit(n, unit) * 100) / 100 : null;
+};
+
+export type RateForm = { type: RateGoal | ""; min: string; max: string };
+
+/** The rate goal editor's fields from the settings. */
+export function rateForm(settings: JsonObject, unit: Unit): RateForm {
+  const g = generalRate(settings);
+  return g
+    ? { type: g.type ?? "maintain", min: rateIn(g.lo, unit), max: rateIn(g.hi, unit) }
+    : { type: "", min: "", max: "" };
+}
+
+/** Picks a goal: a range left empty or as the last goal suggested takes the new goal's range. */
+export function pickRateGoal(form: RateForm, next: RateGoal | "", unit: Unit): RateForm {
+  const prev = form.type ? rateDefaults[form.type] : null;
+  const to = rateDefaults[next || "other"];
+  const untouched =
+    (!form.min && !form.max) ||
+    (prev && form.min === rateIn(prev[0], unit) && form.max === rateIn(prev[1], unit));
+  return untouched
+    ? { type: next, min: to ? rateIn(to[0], unit) : "", max: to ? rateIn(to[1], unit) : "" }
+    : { ...form, type: next };
+}
+
+/** The `bwRate` setting the editor saves, or the message key of what is wrong. */
+export function savedRate(form: RateForm, unit: Unit) {
+  if (!form.type) return { bwRate: null };
+  if (!form.min.trim() && !form.max.trim()) return { problem: "body.rateNeed" } as const;
+  const lo = rateOut(form.min, unit);
+  const hi = rateOut(form.max, unit);
+  if (lo === null || hi === null) return { problem: "phase.needBoth" } as const;
+  const [min, max] = lo <= hi ? [lo, hi] : [hi, lo];
+  return { bwRate: { type: form.type, min, max } };
+}
+
+/** Where a week's change sits against its goal range. */
+export const rateState = (d: number, rule: { lo: number; hi: number } | null) =>
+  !rule ? "none" : d < rule.lo - 1e-6 ? "low" : d > rule.hi + 1e-6 ? "high" : "ok";
+
 export type PhaseForm = {
   type: PhaseType;
   name: string;
@@ -296,3 +339,53 @@ export const bodyEntryLabel = (
   ]
     .filter(Boolean)
     .join(" · ") || "–";
+
+type BodyEntryValues = {
+  date: string;
+  bodyWeightKg: number | null;
+  bodyFatPct: number | null;
+  measurements: ReadonlyMap<string, number>;
+};
+
+/** Body fat and lean mass (kg) over the days `from`–`to`. */
+export function fatSeries(entries: readonly BodyEntryValues[], from: number, to: number) {
+  const fat = entries.flatMap((p) => {
+    const x = dayNumber(p.date);
+    return p.bodyFatPct && p.bodyFatPct > 0 && x >= from && x <= to
+      ? [{ x, pct: p.bodyFatPct, kg: p.bodyWeightKg }]
+      : [];
+  });
+  return {
+    fat: fat.map((p) => ({ x: p.x, y: p.pct })),
+    lean: fat.flatMap((p) => (p.kg ? [{ x: p.x, y: p.kg * (1 - p.pct / 100) }] : [])),
+  };
+}
+
+/** Each measurement taken over the days `from`–`to`, in cm. */
+export const measureSeries = (entries: readonly BodyEntryValues[], from: number, to: number) =>
+  measures.flatMap((k) => {
+    const data = entries.flatMap((p) => {
+      const x = dayNumber(p.date);
+      const y = p.measurements.get(k) ?? 0;
+      return y > 0 && x >= from && x <= to ? [{ x, y }] : [];
+    });
+    return data.length ? [{ k, data }] : [];
+  });
+
+/** The ratios of the latest measurements; waist to hip is healthy below 0.85 (women) or 0.9. */
+export function bodyRatios(entries: readonly BodyEntryValues[], sex: Json | undefined) {
+  const latest = (k: Measure) =>
+    entries.findLast((p) => (p.measurements.get(k) ?? 0) > 0)?.measurements.get(k) ?? null;
+  const ratio = (a: Measure, b: Measure) => {
+    const x = latest(a);
+    const y = latest(b);
+    return x && y ? x / y : null;
+  };
+  const waistHip = ratio("waistCm", "hipCm");
+  return {
+    shoulderWaist: ratio("shoulderCm", "waistCm"),
+    waistHip,
+    waistHipHealthy: waistHip === null ? null : waistHip < (sex === "f" ? 0.85 : 0.9),
+    armThigh: ratio("armCm", "thighCm"),
+  };
+}
