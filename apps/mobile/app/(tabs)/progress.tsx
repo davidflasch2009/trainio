@@ -1,9 +1,9 @@
 import { streak } from "@trainio/core/analytics";
-import { dayNumber, dayOfNumber, isoDate, weekStartOf } from "@trainio/core/dates";
-import { formatter, type Format } from "@trainio/core/format";
+import { dayNumber, dayOfNumber, isoDate, weekday, weekStartOf } from "@trainio/core/dates";
+import { formatter } from "@trainio/core/format";
+import { weekdayLabel } from "@trainio/core/i18n";
 import { statsBetween, phasesOf, startPeriod, rangeOf } from "@trainio/core/progress";
 import { feature } from "@trainio/core/settings";
-import type { Model } from "@trainio/core/model";
 import { useState, type ReactNode } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -13,7 +13,8 @@ import { useModel } from "../../src/store.ts";
 import { Delta } from "../../src/ui.tsx";
 import { usePalette, type Palette } from "../../src/theme.ts";
 import { Segments } from "../../src/choices.tsx";
-import { Card, Big } from "../../src/progress-ui.tsx";
+import { Card, Big, type ProgressProps } from "../../src/progress-ui.tsx";
+import { Highlights, MoreStats } from "../../src/progress-overview.tsx";
 import { Strength } from "../../src/progress-strength.tsx";
 import { Volume } from "../../src/progress-volume.tsx";
 import { PeriodPicker } from "../../src/progress-period.tsx";
@@ -95,18 +96,18 @@ export default function Progress() {
         value={tab}
         onChange={pick}
       />
+      <PeriodPicker
+        {...{ phases, period, custom, today }}
+        onChange={choose}
+        onCustom={(bounds) => {
+          setCustom(bounds);
+          choose("custom");
+        }}
+      />
       {tab === "overview" ? (
-        <Overview {...{ model, now, today, c, f }} />
+        <Overview {...props} now={now} />
       ) : (
         <>
-          <PeriodPicker
-            {...{ phases, period, custom, today }}
-            onChange={choose}
-            onCustom={(bounds) => {
-              setCustom(bounds);
-              choose("custom");
-            }}
-          />
           {tab === "body" ? (
             <Body {...props} />
           ) : tab === "cardio" ? (
@@ -136,20 +137,10 @@ export default function Progress() {
   );
 }
 
-function Overview({
-  model,
-  c,
-  now,
-  today,
-  f,
-}: {
-  model: Model;
-  c: Palette;
-  now: Date;
-  today: number;
-  f: Format;
-}) {
+function Overview({ now, ...props }: ProgressProps & { now: Date }) {
+  const { model, c, today, f } = props;
   const { index, settings } = model;
+  const on = (k: string) => feature(model.settingsFields, k);
   const run = streak(index.rows, today, settings.weekStart);
   const week = weekStartOf(today, settings.weekStart);
   const end = index.rows.some((r) => r.day === today) ? today : today - 1;
@@ -206,18 +197,21 @@ function Overview({
     ),
   );
   const monthDays = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-  const expected = avg6 * (Math.max(0, end - ms + 1) / monthDays);
+  const monthFrac = Math.max(0, end - ms + 1) / monthDays;
+  const expected = avg6 * monthFrac;
+  const wkFull = statsBetween(index, week - 7, week - 1);
+  const moFull = statsBetween(index, pms, ms - 1);
   return (
     <>
       {index.rows.length ? (
         <>
-          <Card title={t("pg.streak")} c={c}>
+          <Card title={t("pg.streak")} info={t("pg.streakInfo")} c={c}>
             <Big value={run.current} small={t("pg.weeksInRow", { count: run.current })} c={c} />
             <Text style={{ color: c.textDim, fontSize: 13 }}>
               {t("pg.longest", { count: run.best })}
             </Text>
           </Card>
-          <Card title={t("pg.workoutsTotal")} c={c}>
+          <Card title={t("pg.workoutsTotal")} info={t("pg.workoutsInfo")} c={c}>
             <Big
               value={index.rows.length}
               small={t("pg.perWeek", { n: f.number(mean(counts.slice(0, 11)), 1) })}
@@ -241,14 +235,29 @@ function Overview({
               ))}
             </View>
           </Card>
-          <Card title={t("pg.weekCompare")} c={c}>
+          <Card
+            title={t("pg.weekCompare")}
+            info={t("pg.weekInfo", {
+              day: end < week ? "" : ` (${weekdayLabel(t, weekday(end))})`,
+              workouts: t("pg.nWorkouts", { count: wkFull.workouts }),
+              volume: f.volume(wkFull.volume),
+            })}
+            c={c}
+          >
             <Compare
               head={[t("pg.thisWeek"), t("pg.lastWeek")]}
               rows={compare(wkNow, wkPrev)}
               c={c}
             />
           </Card>
-          <Card title={t("pg.daysIn", { month: monthName(now) })} c={c}>
+          <Card
+            title={t("pg.daysIn", { month: monthName(now) })}
+            info={t("pg.daysInfo", {
+              expected: f.number(expected, 1),
+              projection: f.number(monthFrac ? curMonth / monthFrac : 0, 0),
+            })}
+            c={c}
+          >
             <View style={{ flexDirection: "row", alignItems: "baseline", gap: 8 }}>
               <Big value={curMonth} small={t("pg.perMonth", { n: f.number(avg6, 1) })} c={c} />
               {now.getDate() >= 3 ? (
@@ -256,7 +265,15 @@ function Overview({
               ) : null}
             </View>
           </Card>
-          <Card title={t("pg.monthReview")} c={c}>
+          <Card
+            title={t("pg.monthReview")}
+            info={t("pg.monthInfo", {
+              month: monthName(pm),
+              workouts: t("pg.nWorkouts", { count: moFull.workouts }),
+              volume: f.volume(moFull.volume),
+            })}
+            c={c}
+          >
             <Compare
               head={[monthName(now), monthName(pm)]}
               c={c}
@@ -287,15 +304,15 @@ function Overview({
               ]}
             />
           </Card>
+          <Highlights {...props} />
+          {on("f_moreStats") ? <MoreStats {...props} /> : null}
         </>
       ) : (
         <Card title={t("pg.emptyTitle")} c={c}>
           <Text style={{ color: c.textDim }}>{t("pg.emptyText")}</Text>
         </Card>
       )}
-      {feature(model.settingsFields, "f_badges") ? (
-        <Milestones model={model} f={f} today={today} c={c} />
-      ) : null}
+      {on("f_badges") ? <Milestones model={model} f={f} today={today} c={c} /> : null}
     </>
   );
 }

@@ -1,13 +1,21 @@
 import { exerciseName } from "@trainio/core/i18n";
-import { streak, workoutScore, type Index, type Row } from "@trainio/core/analytics";
+import { streak, type Index, type Row } from "@trainio/core/analytics";
 import { dayNumber, isoDate, isoWeek, weekday, weekStartOf } from "@trainio/core/dates";
 import { kindOf } from "@trainio/core/exercises";
 import type { Format } from "@trainio/core/format";
 import type { Model } from "@trainio/core/model";
 import {
+  activePrs,
+  durationBins,
+  durationsOf,
   favourite,
   heatLevels,
+  lastDays,
   nextPrAttempt,
+  pplSplit,
+  prsPerMonth,
+  recordWorkout,
+  scoredRows,
   phaseColors,
   phasesOf,
   previousRange,
@@ -301,17 +309,8 @@ function Overview({ model, f, today, range, full }: Ctx) {
   const monthDays = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
   const monthFrac = Math.max(0, end - ms + 1) / monthDays;
   const expected = avg6 * monthFrac;
-  const last4 = index.rows.filter((r) => r.day > today - 28);
-  const cat = (k: string) => sum(last4.map((r) => r.categories[k] ?? 0));
-  const ppl = [
-    cat("Push"),
-    cat("Pull"),
-    cat("Legs"),
-    cat("Core") + cat("Cardio") + cat("Full Body"),
-  ];
-  const activePrs = new Set(
-    index.prEvents.filter((p) => p.day > today - 28).map((p) => p.exerciseId),
-  );
+  const ppl = pplSplit(index.rows, today);
+  const active = activePrs(index, today);
   const weighted = (id: string) => kindOf(model.exerciseById.get(id)) === "kg";
   const attempt = nextPrAttempt(
     index,
@@ -319,25 +318,9 @@ function Overview({ model, f, today, range, full }: Ctx) {
     today,
     fromUnit(settings.weightSteps, settings.unit),
   );
-  const maxDay = Math.max(1, ...index.rows.filter((r) => r.day > today - 90).map((r) => r.volume));
-  const days7 = Array.from({ length: 7 }, (_, i) => {
-    const day = today - 6 + i;
-    const rows = index.rows.filter((r) => r.day === day);
-    const volume = sum(rows.map((r) => r.volume));
-    return {
-      day,
-      rows,
-      volume,
-      level: rows.length ? Math.max(1, Math.ceil((volume / maxDay) * 4)) : 0,
-    };
-  });
-  const scored = (rows: readonly Row[]) =>
-    rows.flatMap((x) => {
-      const s = workoutScore(index, x.id);
-      return s ? [{ x, s }] : [];
-    });
-  const cur = scored(rowsIn(index.rows, range));
-  const prv = scored(rowsIn(index.rows, previousRange(range)));
+  const days7 = lastDays(index.rows, today);
+  const cur = scoredRows(index, rowsIn(index.rows, range));
+  const prv = scoredRows(index, rowsIn(index.rows, previousRange(range)));
   const a = cur.length ? mean(cur.map((o) => o.s.score)) : null;
   const b = prv.length ? mean(prv.map((o) => o.s.score)) : null;
   return (
@@ -516,10 +499,10 @@ function Overview({ model, f, today, range, full }: Ctx) {
         <div className="chart-card">
           <Head title={t("pg.activePrs")} info={t("pg.activePrsInfo")} icon="trophy" />
           <div className="cc-big">
-            <b>{activePrs.size}</b>
+            <b>{active}</b>
             <small>{t("pg.activePrsSmall")}</small>
           </div>
-          {activePrs.size ? null : <div className="cc-sub">{t("pg.newRecords")}</div>}
+          {active ? null : <div className="cc-sub">{t("pg.newRecords")}</div>}
         </div>
         <div className="chart-card">
           <Head title={t("pg.last7")} info={t("pg.last7Info")} />
@@ -682,16 +665,6 @@ function Heatmap({
   );
 }
 
-const durationBins = [
-  [0, 30, "< 30"],
-  [30, 45, "30–45"],
-  [45, 60, "45–60"],
-  [60, 75, "60–75"],
-  [75, 90, "75–90"],
-  [90, 120, "90–120"],
-  [120, 1e9, "120+"],
-] as const;
-
 function MoreStats({ model, f, today, range, full }: Ctx) {
   const { index, settings } = model;
   const c = chartColors();
@@ -700,18 +673,9 @@ function MoreStats({ model, f, today, range, full }: Ctx) {
   const name = (id: string) => exerciseName(t, model.exerciseById.get(id));
   const favAll = favourite(index.rows);
   const favRange = favourite(rows);
-  const durations = rows
-    .filter((w) => w.durationSec > 60 && !w.estimatedDuration)
-    .map((w) => w.durationSec / 60);
-  const now = dayNumberToDate(today);
-  const months12 = Array.from(
-    { length: 12 },
-    (_, i) => new Date(now.getFullYear(), now.getMonth() - 11 + i, 1),
-  );
-  const prMonth = months12.map(
-    (d) => index.prEvents.filter((p) => p.date.startsWith(isoDate(d).slice(0, 7))).length,
-  );
-  const record = index.rows.reduce<Row | null>((a, r) => (!a || r.volume > a.volume ? r : a), null);
+  const { minutes: durations, bins } = durationsOf(rows);
+  const prMonth = prsPerMonth(index, dayNumberToDate(today));
+  const record = recordWorkout(index.rows);
   const total = sum(index.rows.map((w) => w.volume));
   const lights = trafficLights(index, (id) => kindOf(model.exerciseById.get(id)) === "kg", today);
   const lightColor = { green: c.success, yellow: c.warning, red: c.danger };
@@ -744,15 +708,7 @@ function MoreStats({ model, f, today, range, full }: Ctx) {
           durations.length
             ? barChart(
                 durationBins.map((x) => x[2]),
-                [
-                  barDS(
-                    t("pg.workouts"),
-                    durationBins.map(
-                      ([lo, hi]) => durations.filter((d) => d >= lo && d < hi).length,
-                    ),
-                    c.accent,
-                  ),
-                ],
+                [barDS(t("pg.workouts"), bins, c.accent)],
                 { tooltipFmt: (v) => t("pg.nWorkoutsTip", { count: v }) },
               )
             : null
@@ -787,14 +743,20 @@ function MoreStats({ model, f, today, range, full }: Ctx) {
         id="prm"
         title={t("pg.prsPerMonth")}
         info={t("pg.prsPerMonthInfo")}
-        big={sum(prMonth)}
+        big={sum(prMonth.map((m) => m.count))}
         small={t("pg.prsIn12")}
         version={version}
         full={full}
         draw={() =>
           barChart(
-            months12.map((d) => t(months[d.getMonth()] ?? "month.0")),
-            [barDS(t("pg.prs"), prMonth, c.accent)],
+            prMonth.map((m) => t(months[m.month] ?? "month.0")),
+            [
+              barDS(
+                t("pg.prs"),
+                prMonth.map((m) => m.count),
+                c.accent,
+              ),
+            ],
             { tooltipFmt: (v) => t("pg.nPrs", { count: v }), running: 11 },
           )
         }

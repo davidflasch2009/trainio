@@ -1,5 +1,5 @@
-import type { Index, Row, StrengthSession } from "./analytics.ts";
-import { dayNumber } from "./dates.ts";
+import { workoutScore, type Index, type Row, type StrengthSession } from "./analytics.ts";
+import { dayNumber, isoDate } from "./dates.ts";
 import type { Json, JsonObject } from "./json.ts";
 
 /* ---------- Period: the range every progress view looks at ---------- */
@@ -198,6 +198,81 @@ export function favourite(rows: readonly Row[]) {
   for (const entry of counts) if (!top || entry[1] > top[1]) top = entry;
   return top;
 }
+
+const sum = (list: readonly number[]) => list.reduce((s, v) => s + v, 0);
+
+/** Sets of push, pull, legs and everything else over the last 4 weeks. */
+export function pplSplit(rows: readonly Row[], today: number) {
+  const recent = rows.filter((r) => r.day > today - 28);
+  const cat = (k: string) => sum(recent.map((r) => r.categories[k] ?? 0));
+  return [cat("Push"), cat("Pull"), cat("Legs"), cat("Core") + cat("Cardio") + cat("Full Body")];
+}
+
+/** How many exercises set a record in the last 4 weeks. */
+export const activePrs = (index: Index, today: number) =>
+  new Set(index.prEvents.filter((p) => p.day > today - 28).map((p) => p.exerciseId)).size;
+
+/** The last 7 days up to today: their workouts, volume and heat 0–4 against the busiest day of
+ *  the last 90. */
+export function lastDays(rows: readonly Row[], today: number) {
+  const busiest = Math.max(1, ...rows.filter((r) => r.day > today - 90).map((r) => r.volume));
+  return Array.from({ length: 7 }, (_, i) => {
+    const day = today - 6 + i;
+    const list = rows.filter((r) => r.day === day);
+    const volume = sum(list.map((r) => r.volume));
+    return {
+      day,
+      rows: list,
+      volume,
+      level: list.length ? Math.max(1, Math.ceil((volume / busiest) * 4)) : 0,
+    };
+  });
+}
+
+/** Workout lengths in minutes, from under 30 to over 120. */
+export const durationBins = [
+  [0, 30, "< 30"],
+  [30, 45, "30–45"],
+  [45, 60, "45–60"],
+  [60, 75, "60–75"],
+  [75, 90, "75–90"],
+  [90, 120, "90–120"],
+  [120, 1e9, "120+"],
+] as const;
+
+/** The measured lengths of these workouts in minutes and how many fall in each bin. */
+export function durationsOf(rows: readonly Row[]) {
+  const minutes = rows
+    .filter((w) => w.durationSec > 60 && !w.estimatedDuration)
+    .map((w) => w.durationSec / 60);
+  return {
+    minutes,
+    bins: durationBins.map(([lo, hi]) => minutes.filter((d) => d >= lo && d < hi).length),
+  };
+}
+
+/** Records per month over the 12 months up to `now`'s, oldest first. */
+export function prsPerMonth(index: Index, now: Date) {
+  return Array.from({ length: 12 }, (_, i) => {
+    const d = new Date(now.getFullYear(), now.getMonth() - 11 + i, 1);
+    const key = isoDate(d).slice(0, 7);
+    return {
+      month: d.getMonth(),
+      count: index.prEvents.filter((p) => p.date.startsWith(key)).length,
+    };
+  });
+}
+
+/** The workout that moved the most. */
+export const recordWorkout = (rows: readonly Row[]) =>
+  rows.reduce<Row | null>((a, r) => (!a || r.volume > a.volume ? r : a), null);
+
+/** These workouts with their score, the ones without one left out. */
+export const scoredRows = (index: Index, rows: readonly Row[]) =>
+  rows.flatMap((x) => {
+    const s = workoutScore(index, x.id);
+    return s ? [{ x, s }] : [];
+  });
 
 /* ---------- Milestones ---------- */
 

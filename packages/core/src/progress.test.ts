@@ -2,7 +2,13 @@ import { expect, test } from "vite-plus/test";
 import { buildIndex, type ExerciseMeta } from "./analytics.ts";
 import { dayNumber } from "./dates.ts";
 import {
+  activePrs,
+  durationsOf,
   favourite,
+  lastDays,
+  pplSplit,
+  prsPerMonth,
+  recordWorkout,
   heatLevels,
   nextPrAttempt,
   phasesOf,
@@ -87,4 +93,28 @@ test("progress cards: stats, next record, traffic lights, favourite, heat levels
   expect([0, 100, 200, 300, 400].map(level)).toEqual([1, 1, 1, 2, 3]);
   expect(tierOf(30, [10, 50, 100])).toEqual({ n: 1, next: 50, share: 0.5 });
   expect(tierOf(120, [10, 50, 100])).toEqual({ n: 3, next: null, share: 1 });
+});
+
+test("overview cards: push/pull/legs, active records, the last 7 days, lengths and records per month", () => {
+  // the last 4 weeks hold workouts c and d: bench (push) 2 sets, row (pull) 1 set
+  expect(pplSplit(index.rows, today)).toEqual([2, 1, 0, 0]);
+  // bench's 105 in workout b, 40 days ago, is the only record of the 4 weeks before day 30
+  expect([activePrs(index, today), activePrs(index, today - 30)]).toEqual([0, 1]);
+  // workout d (512.5 kg) against b, the busiest of 90 days (1125 kg): level 2 of 4
+  const days = lastDays(index.rows, today - 4);
+  expect(days.map((d) => d.level)).toEqual([2, 0, 0, 0, 0, 0, 0]);
+  expect(days[0]?.day).toBe(today - 10);
+  const lengths = durationsOf(
+    index.rows.map((r, i) =>
+      Object.assign({}, r, { durationSec: ([20, 50, 130, 0][i] ?? 0) * 60 }),
+    ),
+  );
+  expect(lengths.minutes).toEqual([20, 50, 130]);
+  expect(lengths.bins).toEqual([1, 0, 1, 0, 0, 0, 1]);
+  const months = prsPerMonth(index, new Date(2026, 11, 9));
+  expect(months).toHaveLength(12);
+  expect(months.at(-1)?.month).toBe(11);
+  expect(months.reduce((s, m) => s + m.count, 0)).toBe(index.prEvents.length);
+  expect(recordWorkout(index.rows)?.id).toBe("b");
+  expect(recordWorkout([])).toBeNull();
 });

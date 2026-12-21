@@ -4594,6 +4594,25 @@ export function translator(language: Language) {
 
 export type Translate = ReturnType<typeof translator>;
 
+const weekdayKeys = ["wd.0", "wd.1", "wd.2", "wd.3", "wd.4", "wd.5", "wd.6"] as const;
+const monthKeys = [
+  "month.0",
+  "month.1",
+  "month.2",
+  "month.3",
+  "month.4",
+  "month.5",
+  "month.6",
+  "month.7",
+  "month.8",
+  "month.9",
+  "month.10",
+  "month.11",
+] as const;
+/** The short name of a weekday, 0 being Sunday. */
+export const weekdayLabel = (t: Translate, day: number) => t(weekdayKeys[day] ?? "wd.0");
+/** The short name of a month, 0 being January. */
+export const monthLabel = (t: Translate, month: number) => t(monthKeys[month] ?? "month.0");
 export const categoryLabel = (t: Translate, category: Category) => t(`category.${category}`);
 export const equipmentLabel = (t: Translate, equipment: Equipment) => t(`equipment.${equipment}`);
 export const muscleLabel = (t: Translate, muscle: Muscle) => t(`muscle.${muscle}`);
