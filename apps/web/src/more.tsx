@@ -1041,7 +1041,7 @@ function groupsOf(
         ],
       })),
     },
-    { id: "data", ...dataPage(model) },
+    { id: "data", ...dataPage() },
     ...(on("f_tools")
       ? [
           {

@@ -12,9 +12,20 @@ import {
 } from "./exercises.ts";
 import { isObject, type Json, type JsonObject } from "./json.ts";
 import type { Doc } from "./store.ts";
-import { measures } from "./body.ts";
 import type { Format } from "./format.ts";
 import { categoryLabel, muscleLabel, type Translate } from "./i18n.ts";
+
+/** Body measurements in cm, as legacy stores them. */
+const measures = [
+  "chestCm",
+  "waistCm",
+  "hipCm",
+  "armCm",
+  "thighCm",
+  "shoulderCm",
+  "neckCm",
+  "calfCm",
+] as const;
 
 type Docs = readonly Doc<Fields>[];
 

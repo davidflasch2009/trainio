@@ -1,48 +1,37 @@
-import { bodyForm, measures, photoPut, savedBodyEntry, type BodyForm } from "@trainio/core/body";
+import { bodyForm, savedBodyEntry, type BodyForm } from "@trainio/core/body";
 import { isoDate } from "@trainio/core/dates";
 import { keyOf } from "@trainio/core/docs";
 import { formatter } from "@trainio/core/format";
-import { feature } from "@trainio/core/settings";
 import { newId } from "@trainio/core/store";
 import { toUnit } from "@trainio/core/units";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Alert, Image, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EditorHead } from "../src/editor-head.tsx";
 import { language, t } from "../src/i18n.ts";
 import { Icon } from "../src/icon.tsx";
-import { pickPhoto } from "../src/photo.ts";
-import { store, useModel } from "../src/store.ts";
+import { rawDoc, store, useModel } from "../src/store.ts";
 import { usePalette } from "../src/theme.ts";
 import { withUndo } from "../src/undo.tsx";
 
-/** Neuer Eintrag / Eintrag bearbeiten: weight, body fat, measurements and notes of one day. */
+/** Neuer Eintrag / Eintrag bearbeiten: weight and notes of one day. */
 export default function BodyEntry() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const c = usePalette();
   const insets = useSafeAreaInsets();
   const model = useModel();
   const unit = model.settings.unit;
-  const on = (k: string) => feature(model.settingsFields, k);
   const today = isoDate();
   const entry = model.bodyEntries.find((e) => e.id === id) ?? null;
   const [d, setD] = useState(() =>
     bodyForm(entry, model.bodyWeights.at(-1)?.kg ?? null, unit, today),
   );
   const set = (patch: Partial<BodyForm>) => setD({ ...d, ...patch });
-  const [photo, setPhoto] = useState<string | null>(null);
-  const existing = entry?.photoId ? model.photos.find((p) => p.id === entry.photoId) : undefined;
-  const [photoId] = useState(() => entry?.photoId ?? newId());
-  const choose = (camera: boolean) =>
-    pickPhoto(camera).then(
-      (data) => data && setPhoto(data),
-      () => Alert.alert(t("body.photoUnreadable")),
-    );
   const save = () => {
     const entryId = entry?.id ?? newId();
-    const kept = entry?.photoId ?? (photo ? photoId : null);
-    const result = savedBodyEntry(d, unit, today, kept, entry?.createdAt || Date.now());
+    const raw = entry ? rawDoc("progress", entry.id) : undefined;
+    const result = savedBodyEntry(d, unit, today, raw, entry?.createdAt || Date.now());
     if (result.problem === "weightRange") {
       const range = t("body.between", {
         lo: Math.round(toUnit(20, unit)),
@@ -52,16 +41,6 @@ export default function BodyEntry() {
       return Alert.alert(t("body.weightRange", { range }));
     }
     if (result.problem) return Alert.alert(t(`body.${result.problem}`));
-    const key = kept ? keyOf("photos", kept) : "";
-    const put = photoPut(
-      entryId,
-      kept,
-      d.date,
-      photo,
-      store.docs().find((x) => x.id === key)?.data,
-      Date.now(),
-    );
-    if (put) void store.put(put.fields, put.key);
     void store.put(result.fields, keyOf("progress", entryId));
     router.back();
     return undefined;
@@ -132,67 +111,7 @@ export default function BodyEntry() {
             (weight) => set({ weight }),
             t("body.weightPh"),
           )}
-          {on("f_bodyFat")
-            ? field(t("body.fatLabel"), d.fat, (fat) => set({ fat }), t("body.optional"))
-            : null}
         </View>
-        {on("f_measures") ? (
-          <>
-            <Text style={{ color: c.text, fontWeight: "700" }}>{t("body.measuresLabel")}</Text>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-              {measures.map((k) => (
-                <View key={k} style={{ width: "48%" }}>
-                  {field(t(`measure.${k}`), d.sizes[k] ?? "", (v) =>
-                    set({ sizes: { ...d.sizes, [k]: v } }),
-                  )}
-                </View>
-              ))}
-            </View>
-          </>
-        ) : null}
-        {on("f_photos") ? (
-          <>
-            <Text style={label}>{t("body.photo")}</Text>
-            {(photo ?? existing?.data) ? (
-              <Image
-                source={{ uri: photo ?? existing?.data }}
-                accessibilityLabel={t("body.photo")}
-                style={{ width: "100%", aspectRatio: 3 / 4, borderRadius: c.radius }}
-                resizeMode="cover"
-              />
-            ) : null}
-            <View style={{ flexDirection: "row", gap: 8 }}>
-              {([true, false] as const).map((camera) => (
-                <Pressable
-                  key={String(camera)}
-                  accessibilityRole="button"
-                  onPress={() => void choose(camera)}
-                  style={{
-                    flex: 1,
-                    flexDirection: "row",
-                    gap: 6,
-                    alignItems: "center",
-                    justifyContent: "center",
-                    padding: 12,
-                    borderRadius: c.radius,
-                    backgroundColor: c.surface2,
-                  }}
-                >
-                  <Icon name="camera" size={18} color={c.text} />
-                  <Text style={{ color: c.text, fontWeight: "600" }}>
-                    {t(
-                      camera
-                        ? "body.photoTake"
-                        : existing || photo
-                          ? "body.photoReplace"
-                          : "body.photoPick",
-                    )}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-          </>
-        ) : null}
         <Text style={label}>{t("body.notes")}</Text>
         <TextInput
           value={d.notes}
