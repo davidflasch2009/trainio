@@ -4,6 +4,7 @@ import { formatter } from "@trainio/core/format";
 import { weekdayLabel } from "@trainio/core/i18n";
 import { statsBetween, phasesOf, startPeriod, rangeOf } from "@trainio/core/progress";
 import { feature } from "@trainio/core/settings";
+import { router, useLocalSearchParams } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -76,8 +77,8 @@ export default function Progress() {
     tab === "cardio" && on("f_heart")
       ? t(on("f_cardio") ? "pg.heartCardio" : "pg.heart")
       : t(`pg.${tab}`);
-  const [picked, pick] = useState<(typeof tabs)[number]>("overview");
-  const tab = available.includes(picked) ? picked : "overview";
+  const picked = useLocalSearchParams<{ tab?: string }>().tab;
+  const tab = available.find((k) => k === picked) ?? "overview";
   const phases = phasesOf(model.settingsFields);
   const [choice, choose] = useState("");
   const period = choice || startPeriod(model.settingsFields, phases);
@@ -94,7 +95,7 @@ export default function Progress() {
       <Segments
         options={available.map((v) => [v, tabName(v)] as const)}
         value={tab}
-        onChange={pick}
+        onChange={(next) => router.setParams({ tab: next })}
       />
       <PeriodPicker
         {...{ phases, period, custom, today }}

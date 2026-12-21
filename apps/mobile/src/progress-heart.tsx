@@ -14,7 +14,7 @@ import type { Palette } from "./theme.ts";
 import { Delta } from "./ui.tsx";
 
 const sum = (list: readonly number[]) => list.reduce((s, v) => s + v, 0);
-const vo2Labels = ["vo2.0", "vo2.1", "vo2.2", "vo2.3", "vo2.4", "vo2.5", "vo2.6"] as const;
+export const vo2Labels = ["vo2.0", "vo2.1", "vo2.2", "vo2.3", "vo2.4", "vo2.5", "vo2.6"] as const;
 const zoneKeys = [1, 2, 3, 4, 5] as const;
 const zoneColors = ["#3987e5", "#199e70", "#eda100", "#d95926", "#e5484d"] as const;
 

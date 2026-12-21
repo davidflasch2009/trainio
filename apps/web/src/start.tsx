@@ -1,6 +1,6 @@
 import { exerciseName } from "@trainio/core/i18n";
-import { hasScore, streak, weekVolume, workoutScore, type Row } from "@trainio/core/analytics";
-import { dayNumber, isoDate, weekday, weekStartOf } from "@trainio/core/dates";
+import { streak, weekVolume } from "@trainio/core/analytics";
+import { isoDate, weekday, weekStartOf } from "@trainio/core/dates";
 import type { Draft } from "@trainio/core/draft";
 import type { Format } from "@trainio/core/format";
 import { goalState, goalsOf, type Goal } from "@trainio/core/goals";
@@ -8,7 +8,16 @@ import type { Model } from "@trainio/core/model";
 import { kindOf } from "@trainio/core/exercises";
 import { feature } from "@trainio/core/settings";
 import { goalLabel } from "@trainio/core/summary";
-import { nextPlanDay, plannedDays, templateMinutes } from "@trainio/core/templates";
+import { nextPlanDay, templateMinutes } from "@trainio/core/templates";
+import {
+  consistency,
+  latestAnd4wBefore,
+  liftSessions,
+  monthCounts,
+  recentScore,
+  tilesOf,
+  weekPair,
+} from "@trainio/core/tiles";
 import { toUnit } from "@trainio/core/units";
 import type { CSSProperties, ReactNode } from "react";
 import { actionMenu } from "./dialogs.tsx";
@@ -42,31 +51,6 @@ const weekdays = [
   "weekday.6",
 ] as const;
 const weekdaysShort = ["wd.0", "wd.1", "wd.2", "wd.3", "wd.4", "wd.5", "wd.6"] as const;
-/** The start page tiles in legacy's order, with the feature each needs. */
-export const homeTiles = [
-  ["streak", ""],
-  ["volume", ""],
-  ["workouts", ""],
-  ["next", ""],
-  ["score", "f_score"],
-  ["sets", ""],
-  ["time", ""],
-  ["month", ""],
-  ["last", ""],
-  ["consistency", ""],
-  ["prs", "f_prs"],
-  ["lift", ""],
-  ["bw", "f_body"],
-  ["cardio", ""],
-  ["rhr", "f_heart"],
-  ["vo2", "f_heart"],
-  ["heart", "f_heart"],
-] as const;
-/** Is the tile there at all (its feature on)? */
-export const tileAvailable = (fields: Model["settingsFields"], k: string) => {
-  const tile = homeTiles.find(([key]) => key === k);
-  return tile !== undefined && (!tile[1] || feature(fields, tile[1]));
-};
 const whenLabel = (n: { inDays: number; dow: number }) =>
   n.inDays === 0
     ? t("start.today")
@@ -303,14 +287,11 @@ function Tile({ kind, model, today, now, f, onTab }: TileProps) {
   const week = weekStartOf(today, settings.weekStart);
   const run = streak(rows, today, settings.weekStart);
   const { volume, before } = weekVolume(rows, today, settings.weekStart);
-  const trainedToday = rows.some((r) => r.day === today);
   const next = nextOf(model, today);
   const unit = settings.unit;
-  const inRange = (a: number, b: number) => rows.filter((r) => r.day >= a && r.day <= b);
-  const end = trainedToday ? today : today - 1;
   const pair = (key: "sets" | "durationSec" | "cardioSec") => {
-    const sum = (list: Row[]) => list.reduce((s, r) => s + r[key], 0);
-    return [sum(inRange(week, today)), sum(inRange(week - 7, week - 7 + (end - week)))] as const;
+    const p = weekPair(rows, today, settings.weekStart, key);
+    return [p.now, p.before] as const;
   };
   const openProgress = (progSub: string) => {
     uiState.set({ ...uiState.get(), progSub });
@@ -425,11 +406,7 @@ function Tile({ kind, model, today, now, f, onTab }: TileProps) {
         </button>
       );
     case "score": {
-      const scored = rows.filter(hasScore);
-      const recentScores = scored
-        .filter((r) => r.day > today - 28)
-        .flatMap((r) => workoutScore(index, r.id)?.score ?? []);
-      const last = scored.at(-1);
+      const score = recentScore(index, today);
       return (
         <div className="stat">
           <div className="stat-label">
@@ -437,15 +414,9 @@ function Tile({ kind, model, today, now, f, onTab }: TileProps) {
             {` ${t("tile.score")} `}
             <InfoBtn text={t("tile.scoreInfo")} />
           </div>
-          <div className="stat-value">
-            {recentScores.length
-              ? f.number(recentScores.reduce((a, b) => a + b, 0) / recentScores.length, 0)
-              : "–"}
-          </div>
+          <div className="stat-value">{score.mean === null ? "–" : f.number(score.mean, 0)}</div>
           <div className="stat-sub">
-            {last
-              ? t("tile.lastScore", { score: workoutScore(index, last.id)?.score ?? 0 })
-              : t("tile.noScore")}
+            {score.last === null ? t("tile.noScore") : t("tile.lastScore", { score: score.last })}
           </div>
         </div>
       );
@@ -503,15 +474,13 @@ function Tile({ kind, model, today, now, f, onTab }: TileProps) {
       );
     }
     case "month": {
-      const d = new Date(now);
-      const m0 = dayNumber(isoDate(new Date(d.getFullYear(), d.getMonth(), 1)));
-      const p0 = dayNumber(isoDate(new Date(d.getFullYear(), d.getMonth() - 1, 1)));
+      const m = monthCounts(rows, today, new Date(now));
       return (
         <Stat
           icon="calendar"
           label={t("tile.month")}
-          value={inRange(m0, today).length}
-          sub={t("tile.lastMonth", { count: inRange(p0, m0 - 1).length })}
+          value={m.now}
+          sub={t("tile.lastMonth", { count: m.before })}
         />
       );
     }
@@ -529,22 +498,7 @@ function Tile({ kind, model, today, now, f, onTab }: TileProps) {
       );
     }
     case "consistency": {
-      const goal =
-        (model.activePlan ? plannedDays(model.activePlan, model.templateById) : 0) ||
-        settings.weeklyGoal ||
-        4;
-      let hit = 0;
-      for (let i = 1; i <= 8; i++) {
-        const w = week - 7 * i;
-        if (
-          new Set(
-            inRange(w, w + 6)
-              .filter((r) => !r.cardioOnly)
-              .map((r) => r.day),
-          ).size >= goal
-        )
-          hit++;
-      }
+      const { goal, hit } = consistency(model, today);
       return (
         <Stat
           icon="target"
@@ -595,11 +549,7 @@ function Tile({ kind, model, today, now, f, onTab }: TileProps) {
             onClick={() => {}}
           />
         );
-      const ss = (index.sessions.get(ex.id) ?? []).flatMap((s) =>
-        s.kind === "strength" && s.best > 0 ? [s] : [],
-      );
-      const l = ss.at(-1);
-      const old = l ? ss.findLast((x) => x.day <= l.day - 28) : undefined;
+      const { last: l, old } = latestAnd4wBefore(liftSessions(index, ex.id));
       return (
         <Stat
           icon="trendUp"
@@ -630,9 +580,7 @@ function Tile({ kind, model, today, now, f, onTab }: TileProps) {
     case "heart":
       return <HeartTile kind={kind} model={model} today={today} onTab={() => onTab("progress")} />;
     case "bw": {
-      const s = model.bodyWeights;
-      const l = s.at(-1);
-      const old = l ? s.findLast((x) => x.day <= l.day - 28) : undefined;
+      const { last: l, old } = latestAnd4wBefore(model.bodyWeights);
       return (
         <Stat
           icon="scale"
@@ -677,7 +625,7 @@ export function Start({
   const rows = index.rows;
   const recentCount = settings.homeRecent;
   const recent = recentCount ? rows.slice(-recentCount).reverse() : [];
-  const shownTiles = settings.homeTiles.filter((k) => tileAvailable(settingsFields, k));
+  const shownTiles = tilesOf(settings.homeTiles, settingsFields).on;
 
   return (
     <>

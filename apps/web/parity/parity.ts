@@ -6,6 +6,8 @@ import { extname, join, normalize, resolve } from "node:path";
 import pixelmatch from "pixelmatch";
 import { chromium, type Browser, type Page } from "playwright";
 import { PNG } from "pngjs";
+import type { JsonObject } from "@trainio/core/json";
+import { homeTiles } from "@trainio/core/tiles";
 
 const root = resolve(import.meta.dirname, "../../..");
 const out = resolve(import.meta.dirname, "diff");
@@ -60,7 +62,7 @@ type Step = {
   name: string;
   go: (page: Page) => Promise<void>;
   fresh?: true;
-  settings?: Record<string, boolean>;
+  settings?: JsonObject;
 };
 
 /** Clicks in an open sheet once its opening animations are done: a click on a target still
@@ -210,6 +212,15 @@ const scrollTo = async (page: Page, selector: string) => {
 
 const steps: Step[] = [
   { name: "start", go: async () => {} },
+  {
+    name: "start-all-tiles",
+    settings: {
+      homeTiles: homeTiles.map(([k]) => k),
+      homeLiftEx: "ex_bankdruecken",
+      f_heart: true,
+    },
+    go: async () => {},
+  },
   ...(["wr", "e1rm"] as const).map((type) => ({
     name: `goal-${type}`,
     go: async (page: Page) => {
@@ -1052,7 +1063,7 @@ async function open(
  * at the frozen clock. */
 const seed = JSON.parse(readFileSync(resolve(import.meta.dirname, "seed.json"), "utf8"));
 
-const seedOf = (theme: string, design: string, extra: Record<string, boolean> = {}) => {
+const seedOf = (theme: string, design: string, extra: JsonObject = {}) => {
   const data = structuredClone(seed);
   Object.assign(data.colls.meta.settings, { theme, design, ...extra });
   return { "gymlog.v1": JSON.stringify(data) };

@@ -1,75 +1,18 @@
 import { WorkoutRow } from "../../src/history.tsx";
-import { streak, weekVolume } from "@trainio/core/analytics";
-import { dayNumber, isoDate, weekday, weekStartOf } from "@trainio/core/dates";
+import { dayNumber, isoDate } from "@trainio/core/dates";
 import { formatter } from "@trainio/core/format";
-import type { IconName } from "@trainio/core/icons";
-import type { Model } from "@trainio/core/model";
-import { nextPlanDay } from "@trainio/core/templates";
+import { tilesOf } from "@trainio/core/tiles";
 import { router } from "expo-router";
-import type { ReactNode } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useDraft, useMinute, workoutDraft } from "../../src/draft.ts";
+import { useDraft, useMinute } from "../../src/draft.ts";
 import { Goals } from "../../src/goals.tsx";
 import { HeartCard } from "../../src/heart-plan.tsx";
 import { language, t } from "../../src/i18n.ts";
 import { Icon } from "../../src/icon.tsx";
 import { useModel } from "../../src/store.ts";
-import { usePalette, type Palette } from "../../src/theme.ts";
-import { Delta } from "../../src/ui.tsx";
-import { startWorkout } from "../../src/workouts.tsx";
-
-const weekdays = ["wd.0", "wd.1", "wd.2", "wd.3", "wd.4", "wd.5", "wd.6"] as const;
-const nextOf = (model: Model, today: number) =>
-  model.activePlan
-    ? nextPlanDay(
-        model.activePlan,
-        model.templateById,
-        today,
-        model.index.rows.some((r) => r.day === today),
-      )
-    : null;
-
-/** The next plan day starts at once; without one, or while a workout runs, Training opens. */
-function startNext(model: Model, today: number) {
-  const next = nextOf(model, today);
-  if (next && !workoutDraft.get()) startWorkout(model, next.template);
-  router.navigate("/training");
-}
-
-function Tile({
-  icon,
-  label,
-  c,
-  children,
-  onPress,
-}: {
-  icon: IconName;
-  label: string;
-  c: Palette;
-  children: ReactNode;
-  onPress?: () => void;
-}) {
-  return (
-    <Pressable
-      disabled={!onPress}
-      onPress={onPress}
-      style={{
-        flexBasis: "47%",
-        flexGrow: 1,
-        ...c.card,
-        padding: 14,
-        gap: 6,
-      }}
-    >
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-        <Icon name={icon} size={15} color={c.textDim} />
-        <Text style={{ color: c.textDim, fontSize: 13, fontWeight: "600" }}>{label}</Text>
-      </View>
-      {children}
-    </Pressable>
-  );
-}
+import { StartTile, startNext } from "../../src/start-tiles.tsx";
+import { usePalette } from "../../src/theme.ts";
 
 /** Start: today's figures, starting, the recent workouts. */
 export default function Start() {
@@ -80,14 +23,8 @@ export default function Start() {
   const now = useMinute();
   const f = formatter(language, model.settings.unit);
   const today = dayNumber(isoDate(new Date(now)));
-  const { rows } = model.index;
-  const { weekStart } = model.settings;
-  const week = weekStartOf(today, weekStart);
-  const run = streak(rows, today, weekStart);
-  const { volume, before } = weekVolume(rows, today, weekStart);
-  const next = nextOf(model, today);
-  const recent = rows.slice(-3).toReversed();
-  const value = { color: c.text, fontSize: 24, fontWeight: "700" } as const;
+  const count = model.settings.homeRecent;
+  const recent = count ? model.index.rows.slice(-count).toReversed() : [];
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: c.bg }}
@@ -117,47 +54,9 @@ export default function Start() {
         </Pressable>
       ) : null}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
-        <Tile icon="flame" label={t("tile.streak")} c={c}>
-          <Text style={value}>
-            {`${run.current} `}
-            <Text style={{ color: c.textDim, fontSize: 13, fontWeight: "600" }}>
-              {t("unit.weeks", { count: run.current })}
-            </Text>
-          </Text>
-          <View style={{ flexDirection: "row", gap: 5 }}>
-            {Array.from({ length: 7 }, (_, i) => (
-              <View
-                key={weekdays[weekday(week + i)]}
-                style={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: 4,
-                  backgroundColor: run.days.has(week + i) ? c.accent : c.surface3,
-                  borderWidth: week + i === today ? 1.5 : 0,
-                  borderColor: c.accent,
-                }}
-              />
-            ))}
-          </View>
-        </Tile>
-        <Tile icon="bolt" label={t("tile.volume")} c={c}>
-          <Text style={value}>{f.volume(volume)}</Text>
-          <View style={{ flexDirection: "row", gap: 6 }}>
-            <Text style={{ color: c.textDim, fontSize: 12 }}>{t("tile.thisWeek")}</Text>
-            <Delta current={volume} previous={before} f={f} c={c} />
-          </View>
-        </Tile>
-        <Tile icon="trophy" label={t("tile.workouts")} c={c}>
-          <Text style={value}>{rows.length}</Text>
-          {rows.length ? null : (
-            <Text style={{ color: c.textDim, fontSize: 12 }}>{t("tile.letsGo")}</Text>
-          )}
-        </Tile>
-        <Tile icon="calendar" label={t("tile.next")} c={c} onPress={() => startNext(model, today)}>
-          <Text numberOfLines={1} style={{ ...value, fontSize: 18 }}>
-            {next ? next.template.name : model.activePlan ? t("tile.noDays") : t("tile.makePlan")}
-          </Text>
-        </Tile>
+        {tilesOf(model.settings.homeTiles, model.settingsFields).on.map((k) => (
+          <StartTile key={k} kind={k} model={model} today={today} now={now} f={f} c={c} />
+        ))}
       </View>
       <Pressable
         onPress={() => startNext(model, today)}
@@ -178,19 +77,23 @@ export default function Start() {
       </Pressable>
       <HeartCard model={model} today={today} c={c} />
       <Goals model={model} f={f} c={c} />
-      <Text style={{ color: c.text, fontSize: 20, fontWeight: "700", marginTop: 6 }}>
-        {t("start.recent")}
-      </Text>
-      {recent.length ? (
-        recent.map((r) => <WorkoutRow key={r.id} row={r} f={f} />)
-      ) : (
-        <View style={{ backgroundColor: c.surface, borderRadius: c.radius, padding: 20 }}>
-          <Text style={{ color: c.text, fontWeight: "700", fontSize: 16 }}>
-            {t("start.emptyTitle")}
+      {count ? (
+        <>
+          <Text style={{ color: c.text, fontSize: 20, fontWeight: "700", marginTop: 6 }}>
+            {t("start.recent")}
           </Text>
-          <Text style={{ color: c.textDim, marginTop: 6 }}>{t("start.emptyText")}</Text>
-        </View>
-      )}
+          {recent.length ? (
+            recent.map((r) => <WorkoutRow key={r.id} row={r} f={f} />)
+          ) : (
+            <View style={{ backgroundColor: c.surface, borderRadius: c.radius, padding: 20 }}>
+              <Text style={{ color: c.text, fontWeight: "700", fontSize: 16 }}>
+                {t("start.emptyTitle")}
+              </Text>
+              <Text style={{ color: c.textDim, marginTop: 6 }}>{t("start.emptyText")}</Text>
+            </View>
+          )}
+        </>
+      ) : null}
     </ScrollView>
   );
 }
