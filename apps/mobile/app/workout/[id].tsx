@@ -1,11 +1,11 @@
 import { entryName, exerciseName } from "@trainio/core/i18n";
 import { formatClock } from "@trainio/core/dates";
-import { keyOf } from "@trainio/core/docs";
+import { write } from "@trainio/core/docs";
 import { cardioOf, kindOf, type Exercise } from "@trainio/core/exercises";
 import { formatter, type Format } from "@trainio/core/format";
 import { modelOf } from "@trainio/core/model";
 import { draftFromWorkout } from "@trainio/core/draft";
-import { contextOf, recordsWithout } from "@trainio/core/save";
+import { contextOf, workoutRemoval } from "@trainio/core/save";
 import { newId } from "@trainio/core/store";
 import { repsText, secText, workNumbers, type WorkoutEntry } from "@trainio/core/workouts";
 import { router, Stack, useLocalSearchParams } from "expo-router";
@@ -139,12 +139,7 @@ export default function WorkoutDetail() {
         onPress: async () => {
           const current = modelOf(store.docs());
           if (current.workoutFields.has(id)) {
-            const { puts, removes } = recordsWithout(current, id, Date.now());
-            await Promise.all([
-              store.remove({ id: keyOf("workouts", id) }),
-              ...puts.map((r) => store.put(r.fields, keyOf("prs", r.id))),
-              ...removes.map((r) => store.remove({ id: keyOf("prs", r) })),
-            ]);
+            await write(store, workoutRemoval(current, id, Date.now()));
           }
           router.back();
         },

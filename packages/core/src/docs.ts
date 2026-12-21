@@ -18,6 +18,15 @@ export type Collection = (typeof collections)[number];
 export type Fields = JsonObject;
 export type TrainioStore = Store<Fields>;
 export type Entry = { id: string; fields: Fields };
+export type Put = { key: string; fields: Fields };
+/** Docs to put and keys to remove, written together. */
+export type Writes = { puts: readonly Put[]; removes: readonly string[] };
+
+export const write = (store: TrainioStore, { puts, removes }: Writes) =>
+  Promise.all([
+    ...removes.map((id) => store.remove({ id })),
+    ...puts.map((p) => store.put(p.fields, p.key)),
+  ]);
 
 export const keyOf = (collection: Collection, id: string) => `${collection}/${id}`;
 
