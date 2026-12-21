@@ -18,33 +18,63 @@ h1, .topbar-title { text-transform: var(--title-transform); letter-spacing: var(
 :is(.btn-primary, .btn-hero, .fab, .banner) { background: var(--btn-bg, var(--accent)); color: var(--btn-fg, var(--accent-ink)); }
 .chip.active:not(.soft) { background: var(--btn-bg, var(--accent)); border-color: var(--btn-bg, var(--accent)); color: var(--btn-fg, var(--accent-ink)); }
 .banner .pulse { background: var(--btn-fg, var(--accent-ink)); }
-[data-design="pure"] :is(.card, .stat, .chart-card, .list, .ex-card, .ex-item) { border-color: transparent; box-shadow: none; }
-[data-design="pure"] .ex-card.complete { box-shadow: inset 0 0 0 1.5px var(--accent-dim); }
-[data-design="pure"] :is(.input, .select, .textarea, .set-in, .set-rpe, .stepper) { border-color: transparent; }
-[data-design="pure"] :is(.card, .list, .ex-card, .chart-card, .stat) :is(.input, .select, .textarea, .set-in, .set-rpe, .stepper, .set-num) { background-color: var(--field); }
-[data-design="pure"] .set-row.done :is(.set-in, .set-rpe) { background: transparent; }
-[data-design="pure"] :is(.input, .select, .textarea, .set-in):focus { border-color: transparent; box-shadow: 0 0 0 2px var(--accent); }
-[data-design="pure"] .seg { background: var(--surface-2); border-color: transparent; padding: 2px; }
-[data-design="pure"] .seg button.active { background: var(--knob); color: var(--text); box-shadow: 0 2px 6px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); }
-[data-design="pure"] .chip { background: var(--surface); border-color: transparent; color: var(--text); }
-[data-design="pure"] .chip.soft.active { background: var(--surface-3); border-color: transparent; color: var(--text); }
-[data-design="pure"] .badge.accent { background: var(--surface-3); color: var(--text); }
-[data-design="pure"] .switch input:checked + span { background: var(--on); }
-[data-design="pure"] .btn-secondary { background: var(--surface-2); border-color: transparent; }
-[data-design="pure"] :is(.card, .list, .ex-card, .chart-card, .modal) .btn-secondary { background: var(--field); }
-[data-design="pure"] .btn-hero { min-height: 56px; letter-spacing: -.015em; }
-[data-design="pure"] :is(.btn-primary, .btn-hero):hover { filter: none; opacity: .88; }
-[data-design="pure"] .nav-btn.active, [data-design="pure"] .side-btn.active { color: var(--text); }
-[data-design="pure"] .side-btn.active { background: var(--surface); }
-[data-design="pure"] .bottom-nav { background: color-mix(in srgb, var(--bg) 84%, transparent); }
-[data-design="pure"] .topbar.scrolled { border-bottom-color: var(--border); }
-[data-design="pure"] .set-row.done { background: color-mix(in srgb, var(--text) 4%, transparent); }
-[data-design="pure"] .set-check { border-radius: 999px; border-width: 1.5px; }
-[data-design="pure"] .set-num { border-radius: 999px; }
-[data-design="pure"] :is(.stat .stat-value, .cc-big b) { letter-spacing: -.035em; }
-[data-design="pure"] .start-date b { font-size: calc(30px * var(--fs)); letter-spacing: -.03em; }
-[data-design="pure"] .section-head h2 { font-size: calc(21px * var(--fs)); font-weight: var(--fw-x); letter-spacing: -.025em; }
-[data-design="pure"] .modal-foot { border-top-color: transparent; }
+:is([data-design="pure"], [data-design="balance"]) :is(.card, .stat, .chart-card, .list, .ex-card, .ex-item) { border-color: transparent; box-shadow: none; }
+:is([data-design="pure"], [data-design="balance"]) .ex-card.complete { box-shadow: inset 0 0 0 1.5px var(--accent-dim); }
+:is([data-design="pure"], [data-design="balance"]) :is(.input, .select, .textarea, .set-in, .set-rpe, .stepper) { border-color: transparent; }
+:is([data-design="pure"], [data-design="balance"]) :is(.card, .list, .ex-card, .chart-card, .stat) :is(.input, .select, .textarea, .set-in, .set-rpe, .stepper, .set-num) { background-color: var(--field); }
+:is([data-design="pure"], [data-design="balance"]) .set-row.done :is(.set-in, .set-rpe) { background: transparent; }
+:is([data-design="pure"], [data-design="balance"]) :is(.input, .select, .textarea, .set-in):focus { border-color: transparent; box-shadow: 0 0 0 2px var(--accent); }
+:is([data-design="pure"], [data-design="balance"]) .seg { background: var(--surface-2); border-color: transparent; padding: 2px; }
+:is([data-design="pure"], [data-design="balance"]) .seg button.active { background: var(--knob); color: var(--text); box-shadow: 0 2px 6px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); }
+:is([data-design="pure"], [data-design="balance"]) .chip { background: var(--surface); border-color: transparent; color: var(--text); }
+:is([data-design="pure"], [data-design="balance"]) .chip.soft.active { background: var(--surface-3); border-color: transparent; color: var(--text); }
+:is([data-design="pure"], [data-design="balance"]) .badge.accent { background: var(--surface-3); color: var(--text); }
+:is([data-design="pure"], [data-design="balance"]) .switch input:checked + span { background: var(--on); }
+:is([data-design="pure"], [data-design="balance"]) .btn-secondary { background: var(--surface-2); border-color: transparent; }
+:is([data-design="pure"], [data-design="balance"]) :is(.card, .list, .ex-card, .chart-card, .modal) .btn-secondary { background: var(--field); }
+:is([data-design="pure"], [data-design="balance"]) .btn-hero { min-height: 56px; letter-spacing: -.015em; }
+:is([data-design="pure"], [data-design="balance"]) :is(.btn-primary, .btn-hero):hover { filter: none; opacity: .88; }
+:is([data-design="pure"], [data-design="balance"]) .nav-btn.active, :is([data-design="pure"], [data-design="balance"]) .side-btn.active { color: var(--text); }
+:is([data-design="pure"], [data-design="balance"]) .side-btn.active { background: var(--surface); }
+:is([data-design="pure"], [data-design="balance"]) .bottom-nav { background: color-mix(in srgb, var(--bg) 84%, transparent); }
+:is([data-design="pure"], [data-design="balance"]) .topbar.scrolled { border-bottom-color: var(--border); }
+:is([data-design="pure"], [data-design="balance"]) .set-row.done { background: color-mix(in srgb, var(--text) 4%, transparent); }
+:is([data-design="pure"], [data-design="balance"]) .set-check { border-radius: 999px; border-width: 1.5px; }
+:is([data-design="pure"], [data-design="balance"]) .set-num { border-radius: 999px; }
+:is([data-design="pure"], [data-design="balance"]) :is(.stat .stat-value, .cc-big b) { letter-spacing: -.035em; }
+:is([data-design="pure"], [data-design="balance"]) .start-date b { font-size: calc(30px * var(--fs)); letter-spacing: -.03em; }
+:is([data-design="pure"], [data-design="balance"]) .section-head h2 { font-size: calc(21px * var(--fs)); font-weight: var(--fw-x); letter-spacing: -.025em; }
+:is([data-design="pure"], [data-design="balance"]) .modal-foot { border-top-color: transparent; }
+
+/* ---------- Balance ----------
+   Pures Layout (oben) in Schwarz-Weiß: Aktionen mit feinem Rahmen, Auswahl als graue Fläche, Ziele wie bei Schlicht. */
+[data-design="balance"] :is(.btn-primary, .btn-hero) { border: 1px solid var(--btn-line, var(--text)); }
+[data-design="balance"] :is(.fab, .banner) { background: var(--surface); color: var(--text); border: 1px solid var(--border-strong); box-shadow: none; }
+[data-design="balance"] .bottom-nav { background: var(--bg); border-top-color: var(--border); }
+[data-design="balance"] :is(.input, .select, .textarea, .set-in, .set-rpe, .stepper) { border-color: var(--border-strong); }
+[data-design="balance"] :is(.input, .select, .textarea, .set-in):focus, [data-design="balance"] .set-in.kp-target { border-color: var(--text); box-shadow: none; }
+[data-design="balance"] .set-row.done { background: color-mix(in srgb, var(--text) 8%, transparent); }
+[data-design="balance"] .set-row.done :is(.set-in, .set-rpe) { border-color: transparent; }
+[data-design="balance"] .seg button.active { background: var(--surface-3); color: var(--text); box-shadow: none; }
+[data-design="balance"] :is(.chip.active, .chip.active:not(.soft), .chip.soft.active) { background: var(--surface-3); border-color: var(--border-strong); color: var(--text); }
+[data-design="balance"] .wp-day.today { background: var(--surface-3); border-color: var(--border-strong); box-shadow: none; }
+[data-design="balance"] .rest-dock { background: var(--surface); }
+[data-design="balance"] .kp-k.kp-go { background: var(--surface-3); color: var(--text); }
+[data-design="balance"] .kp-k.kp-go.down { background-color: var(--border-strong); filter: none; }
+[data-design="balance"] .switch span { background: transparent; box-shadow: inset 0 0 0 1px var(--border-strong); }
+[data-design="balance"] .switch span::after { background: var(--border-strong); box-shadow: none; }
+[data-design="balance"] .switch input:checked + span { box-shadow: none; }
+[data-design="balance"] .switch input:checked + span::after { background: var(--knob); }
+[data-design="balance"] .toast .t-act { color: var(--text); border: 1px solid var(--text); border-radius: var(--radius-sm); padding: 0 10px; }
+/* Löschen im Menü: ohne Rot, durch eine kräftigere Linie abgesetzt */
+[data-design="balance"] .list-item:has(+ .list-item.danger) { border-bottom-color: var(--border-strong); }
+[data-design="balance"] .list-item.danger :is(.li-title, .li-icon) { color: var(--text); }
+[data-design="balance"] .list-item.danger .li-icon { background: transparent; }
+/* Ziele auf der Startseite: ohne Karte, bündig, feine Linien und schmale Balken */
+[data-design="balance"] #tab-start :is(.card:has(> .goal-item), .card[data-act="kgoalEdit"]) { background: transparent; border: 0; border-radius: 0; padding-inline: 0; }
+[data-design="balance"] #tab-start .card[data-act="kgoalEdit"] { border-block: 1px solid var(--border); }
+[data-design="balance"] .goal-bar { height: 3px; }
+[data-design="balance"] .goal-item.reached .goal-bar i { background: var(--accent); }
 
 /* ---------- Fokus ----------
    Keine Effekte – nur das Spotlight im Workout: die aktuelle Übung (ex-cur) ist voll da, die anderen treten zurück,
@@ -302,8 +332,9 @@ h1, .topbar-title { text-transform: var(--title-transform); letter-spacing: var(
 .tp-line.s { width: 45%; }
 .tp-row { display: flex; gap: 4px; align-items: center; margin-top: auto; }
 .tp-btn { flex: 1; height: 15px; border-radius: calc(5px * var(--rs)); background: var(--accent); }
-.tp[data-design="pure"] .tp-card { border-color: transparent; }
-.tp[data-design="pure"] .tp-btn { background: var(--btn-bg); }
+.tp:is([data-design="pure"], [data-design="balance"]) .tp-card { border-color: transparent; }
+.tp:is([data-design="pure"], [data-design="balance"]) .tp-btn { background: var(--btn-bg); }
+.tp[data-design="balance"] .tp-btn { box-shadow: inset 0 0 0 1px var(--text); }
 /* Fokus: schlicht schwarz-weiß */
 .tp[data-design="fokus"] .tp-card { border-color: transparent; }
 /* Schlicht: keine Karte, nur Linien – die Aktion als Text zwischen zwei Linien */
