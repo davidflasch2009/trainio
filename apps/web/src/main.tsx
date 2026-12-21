@@ -166,7 +166,7 @@ function App() {
       <Icon name={tabIcons[k]} />
       <span>{t(`tab.${k}`)}</span>
       {k === "training" && draft ? <i className="nav-dot" /> : null}
-      {k === "more" && offline ? <i className="nav-dot off" title="Offline" /> : null}
+      {k === "more" && offline ? <i className="nav-dot off" title={t("sync.offline")} /> : null}
     </button>
   );
 
