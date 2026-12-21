@@ -58,7 +58,8 @@
         "android": "",
         "ios": "",
         "web": ""
-      }
+      },
+      "githubClientId": ""
     }
   }
 }

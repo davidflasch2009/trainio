@@ -2257,6 +2257,9 @@ const en = {
   "auth.link": "Link",
   "auth.unlink": "Unlink",
   "mobile.signInSetup": "Sign-in on the phone is not set up yet – your data stays on this device.",
+  "mobile.githubText": "Enter this code on GitHub. Trainio waits here until you allow access.",
+  "mobile.githubOpen": "Copy code and open GitHub",
+  "mobile.githubExpired": "The code has expired – please try again.",
   "goals.pickTitle": "Exercise for the goal",
   "goals.onlyKg": "Goals only work for exercises with weight × reps",
   "goals.newTitle": "New goal",
@@ -4550,6 +4553,10 @@ const de: Record<Key, Message> = {
   "auth.unlink": "Trennen",
   "mobile.signInSetup":
     "Die Anmeldung auf dem Handy ist noch nicht eingerichtet – deine Daten bleiben auf diesem Gerät.",
+  "mobile.githubText":
+    "Gib diesen Code auf GitHub ein. Trainio wartet hier, bis du den Zugriff erlaubst.",
+  "mobile.githubOpen": "Code kopieren und GitHub öffnen",
+  "mobile.githubExpired": "Der Code ist abgelaufen – bitte noch einmal versuchen.",
   "goals.pickTitle": "Übung für das Ziel",
   "goals.onlyKg": "Ziele gehen nur bei Übungen mit Gewicht × Wdh.",
   "goals.newTitle": "Neues Ziel",

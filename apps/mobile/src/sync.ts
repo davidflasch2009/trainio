@@ -1,14 +1,17 @@
 import { app } from "@trainio/core/app";
 import { createSync } from "@trainio/core/sync-engine";
 import { firestoreRemote } from "@trainio/firebase/remote";
-import { initializeApp } from "firebase/app";
+import { FirebaseError, initializeApp } from "firebase/app";
 import {
   getReactNativePersistence,
+  GithubAuthProvider,
   GoogleAuthProvider,
   initializeAuth,
+  linkWithCredential,
   onAuthStateChanged,
   signInWithCredential,
   signOut as fbSignOut,
+  unlink as fbUnlink,
   type User,
 } from "firebase/auth";
 import { initializeFirestore } from "firebase/firestore";
@@ -25,7 +28,14 @@ const auth = initializeAuth(firebase, { persistence: getReactNativePersistence(A
 /** The store keeps what waits to go out, so Firestore can cache in memory only. */
 const db = initializeFirestore(firebase, {});
 
-export type Account = { uid: string; name: string; email: string };
+export const providers = ["google", "github"] as const;
+export type ProviderKey = (typeof providers)[number];
+export const providerLabels: Record<ProviderKey, string> = { google: "Google", github: "GitHub" };
+const providerIds: Record<ProviderKey, string> = { google: "google.com", github: "github.com" };
+const credentialOf = (key: ProviderKey, token: string) =>
+  key === "google" ? GoogleAuthProvider.credential(token) : GithubAuthProvider.credential(token);
+
+export type Account = { uid: string; name: string; email: string; providers: ProviderKey[] };
 type Shown = { user: Account | null; pending: number };
 let shown: Shown = { user: null, pending: 0 };
 const listeners = new Set<() => void>();
@@ -46,7 +56,8 @@ export const useAccount = () => useSyncExternalStore(account.subscribe, account.
 const accountOf = (u: User): Account => ({
   uid: u.uid,
   name: u.displayName ?? "",
-  email: u.email ?? "",
+  email: u.email ?? u.providerData.find((p) => p.email)?.email ?? "",
+  providers: providers.filter((k) => u.providerData.some((p) => p.providerId === providerIds[k])),
 });
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const codeOf = (e: unknown) =>
@@ -91,13 +102,96 @@ const engine = createSync({
   },
 });
 
-/** Signs in with the ID token Google returned to the app. */
-export async function signInWithGoogle(idToken: string) {
+const authMessage = (e: unknown) =>
+  t("auth.error", {
+    message: codeOf(e) === "auth/network-request-failed" ? t("auth.network") : messageOf(e),
+  });
+
+function linkMessage(e: unknown, label: string) {
+  const code = codeOf(e);
+  if (
+    code === "auth/credential-already-in-use" ||
+    code === "auth/email-already-in-use" ||
+    code === "auth/account-exists-with-different-credential"
+  )
+    return t("auth.linkTaken", { label });
+  if (code === "auth/provider-already-linked") return t("auth.linkAlready", { label });
+  return authMessage(e);
+}
+
+/** A sign-in whose email already has an account: linked once the user signs in the way they did before. */
+let pendingLink: { key: ProviderKey; token: string; email: string } | null = null;
+
+/** Signs in with the token Google or GitHub returned to the app. */
+export async function signIn(key: ProviderKey, token: string) {
   try {
-    await signInWithCredential(auth, GoogleAuthProvider.credential(idToken));
+    await signInWithCredential(auth, credentialOf(key, token));
   } catch (e) {
-    Alert.alert(t("auth.error", { message: messageOf(e) }));
+    if (codeOf(e) !== "auth/account-exists-with-different-credential") {
+      Alert.alert(authMessage(e));
+      return;
+    }
+    const given = e instanceof FirebaseError ? e.customData?.email : undefined;
+    const email = typeof given === "string" ? given : "";
+    pendingLink = { key, token, email };
+    Alert.alert(
+      t("auth.existsTitle"),
+      t("auth.existsText", { email: email || t("auth.thisEmail"), label: providerLabels[key] }),
+    );
   }
+}
+
+/** Adds a sign-in method to the signed-in account, so it leads to the same data. */
+export async function link(key: ProviderKey, token: string) {
+  const current = auth.currentUser;
+  if (!current) return;
+  const label = providerLabels[key];
+  try {
+    const r = await linkWithCredential(current, credentialOf(key, token));
+    publish({ user: accountOf(r.user) });
+    Alert.alert(t("auth.linked", { label }));
+  } catch (e) {
+    Alert.alert(linkMessage(e, label));
+  }
+}
+
+const norm = (s: string) => s.trim().toLowerCase();
+
+async function linkPending(u: User) {
+  const p = pendingLink;
+  pendingLink = null;
+  if (!p) return;
+  if (p.email && u.email && norm(p.email) !== norm(u.email)) {
+    const label = providerLabels[p.key];
+    Alert.alert(t("auth.linkOther", { email: u.email, label, other: p.email }));
+    return;
+  }
+  await link(p.key, p.token);
+}
+
+export function unlink(key: ProviderKey) {
+  const current = auth.currentUser;
+  if (!current) return;
+  if (current.providerData.length < 2) {
+    Alert.alert(t("auth.onlyProvider"));
+    return;
+  }
+  const label = providerLabels[key];
+  Alert.alert(t("auth.unlinkTitle", { label }), t("auth.unlinkText", { label }), [
+    { text: t("dialog.cancel"), style: "cancel" },
+    {
+      text: t("auth.unlinkOk"),
+      style: "destructive",
+      onPress: () => {
+        fbUnlink(current, providerIds[key])
+          .then((u) => {
+            publish({ user: accountOf(u) });
+            Alert.alert(t("auth.unlinked", { label }));
+          })
+          .catch((e: unknown) => Alert.alert(authMessage(e)));
+      },
+    },
+  ]);
 }
 
 export function signOut() {
@@ -111,9 +205,7 @@ export function signOut() {
       text: t("auth.signOutOk"),
       style: "destructive",
       onPress: () => {
-        fbSignOut(auth).catch((e: unknown) =>
-          Alert.alert(t("auth.error", { message: messageOf(e) })),
-        );
+        fbSignOut(auth).catch((e: unknown) => Alert.alert(authMessage(e)));
       },
     },
   ]);
@@ -124,6 +216,7 @@ export function startSync() {
   onAuthStateChanged(auth, (u) => {
     if (u) {
       publish({ user: accountOf(u) });
+      void linkPending(u);
       engine.attach(u.uid).catch(syncError);
     } else {
       const had = shown.user !== null || syncState.get().owner !== "local";
