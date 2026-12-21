@@ -47,6 +47,9 @@ function RegionDot({ exercise, c }: { exercise: Exercise; c: Palette }) {
   );
 }
 
+const newExercise = (name: string) =>
+  router.push({ pathname: "/exercise-form", params: { name: name.trim() } });
+
 /** Übungen: the library with search and the region chips. */
 export default function Exercises() {
   const c = usePalette();
@@ -88,6 +91,14 @@ export default function Exercises() {
             autoCorrect={false}
             returnKeyType="search"
           />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("exercises.new")}
+            hitSlop={8}
+            onPress={() => newExercise(text)}
+          >
+            <Icon name="plus" size={22} color={c.accentText} />
+          </Pressable>
         </View>
       </View>
       <ScrollView
@@ -140,6 +151,23 @@ export default function Exercises() {
             <Text style={{ color: c.textDim, marginTop: 6, textAlign: "center" }}>
               {t("exercises.noneText")}
             </Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => newExercise(text)}
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 6,
+                marginTop: 14,
+                minHeight: 44,
+                paddingHorizontal: 16,
+                borderRadius: c.radius,
+                backgroundColor: c.btnBg,
+              }}
+            >
+              <Icon name="plus" size={18} color={c.btnFg} />
+              <Text style={{ color: c.btnFg, fontWeight: "700" }}>{t("exercises.new")}</Text>
+            </Pressable>
           </View>
         }
         renderItem={({ item: e }) => (

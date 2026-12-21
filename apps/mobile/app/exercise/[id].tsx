@@ -8,12 +8,13 @@ import {
   equipmentLabel,
   muscleLabel,
 } from "@trainio/core/i18n";
-import { Stack, useLocalSearchParams } from "expo-router";
+import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useMinute } from "../../src/draft.ts";
 import { language, t } from "../../src/i18n.ts";
+import { Icon } from "../../src/icon.tsx";
 import { useModel } from "../../src/store.ts";
 import { usePalette } from "../../src/theme.ts";
 import { LineChart } from "../../src/charts.tsx";
@@ -96,6 +97,22 @@ export default function ExerciseDetail() {
           <Text style={{ color: c.textDim }}>{t("detail.emptyText")}</Text>
         </View>
       )}
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push({ pathname: "/exercise-form", params: { id } })}
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 8,
+          minHeight: 44,
+          borderRadius: c.radius,
+          backgroundColor: c.surface2,
+        }}
+      >
+        <Icon name="edit" size={18} color={c.text} />
+        <Text style={{ color: c.text, fontWeight: "700" }}>{t("detail.edit")}</Text>
+      </Pressable>
     </ScrollView>
   );
 }
