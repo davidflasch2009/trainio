@@ -22,10 +22,7 @@ export function saveWorkout(model: Model, draft: Draft, ctx: DraftContext) {
   const parsed = workoutOf(id, fields);
   if (!parsed) return { id, fields, writes: { puts: [workout], removes: [] }, results: [] };
   if (editing) {
-    const records = recordWrites(model, ctx.now, [
-      ...model.workouts.filter((w) => w.id !== id),
-      parsed,
-    ]);
+    const records = recordWrites(model, [...model.workouts.filter((w) => w.id !== id), parsed]);
     const writes: Writes = { puts: [workout, ...records.puts], removes: records.removes };
     return { id, fields, writes, results: [] };
   }
@@ -34,7 +31,6 @@ export function saveWorkout(model: Model, draft: Draft, ctx: DraftContext) {
     (exerciseId) => model.records.get(exerciseId) ?? null,
     (exerciseId) => kindOf(model.exerciseById.get(exerciseId)),
     model.settings.e1rmFormula,
-    ctx.now,
   );
   const records = puts.map((r) => ({ key: keyOf("prs", r.id), fields: r.fields }));
   const writes: Writes = { puts: [workout, ...records], removes: [] };
@@ -42,10 +38,9 @@ export function saveWorkout(model: Model, draft: Draft, ctx: DraftContext) {
 }
 
 /** Removing a workout: its doc goes, the records are recomputed from the ones left. */
-export function workoutRemoval(model: Model, workoutId: string, now: number): Writes {
+export function workoutRemoval(model: Model, workoutId: string): Writes {
   const records = recordWrites(
     model,
-    now,
     model.workouts.filter((w) => w.id !== workoutId),
   );
   return { puts: records.puts, removes: [keyOf("workouts", workoutId), ...records.removes] };

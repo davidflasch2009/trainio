@@ -70,10 +70,7 @@ export function editPinNote(model: Model, id: string, open: Open) {
       value: exercise.myNote ?? "",
       placeholder: t("wo.pinPlaceholder"),
       ok: (value) =>
-        void store.put(
-          withNote(rawDoc("exercises", id), value, Date.now()),
-          keyOf("exercises", id),
-        ),
+        void store.put(withNote(rawDoc("exercises", id), value), keyOf("exercises", id)),
     },
   });
 }
@@ -109,8 +106,7 @@ export function exerciseMenu(model: Model, draft: Draft, ei: number, open: Open)
       const next = toggleUnilateral(live, ei);
       const uni = next.entries[ei]?.uni ?? false;
       const exercise = model.exerciseById.get(en.exerciseId);
-      const fields =
-        exercise && withUnilateral(exercise, rawDoc("exercises", exercise.id), uni, Date.now());
+      const fields = exercise && withUnilateral(exercise, rawDoc("exercises", exercise.id), uni);
       if (exercise && fields) void store.put(fields, keyOf("exercises", exercise.id));
       commit(() => next);
     } else if (key === "note")

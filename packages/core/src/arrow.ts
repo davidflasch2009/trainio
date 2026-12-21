@@ -631,7 +631,7 @@ export function arrowCommitOf(
           }),
         },
         w.estimated ? { durationEstimated: true } : {},
-        { importId, createdAt: now, updatedAt: now },
+        { importId, createdAt: now },
       ),
     });
   }

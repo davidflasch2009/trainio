@@ -141,7 +141,7 @@ export function weightImportOf(
         overwritten.push({ id: old.id, bodyWeightKg: old.kg });
         puts.push({
           key: keyOf("progress", old.id),
-          fields: Object.assign({}, old.fields, { bodyWeightKg: r.kg, updatedAt: now }),
+          fields: Object.assign({}, old.fields, { bodyWeightKg: r.kg }),
         });
       }
     } else {
@@ -159,7 +159,6 @@ export function weightImportOf(
           notes: "",
           importId,
           createdAt: now,
-          updatedAt: now,
         },
       });
     }
@@ -236,7 +235,7 @@ export function undoImportOf(last: NonNullable<ReturnType<typeof lastImport>>, n
     puts: [
       ...last.overwritten.map((o) => ({
         key: keyOf("progress", o.id),
-        fields: Object.assign({}, o.fields, { bodyWeightKg: o.bodyWeightKg, updatedAt: now }),
+        fields: Object.assign({}, o.fields, { bodyWeightKg: o.bodyWeightKg }),
       })),
       { key: keyOf("imports", last.id), fields: Object.assign({}, last.fields, { undoneAt: now }) },
     ],

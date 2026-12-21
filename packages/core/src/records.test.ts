@@ -20,7 +20,7 @@ test("recordOf keeps the bests before the last form fix apart", () => {
     meta,
     "epley",
   );
-  expect(recordOf(index, "bench", "Bench", 9)).toEqual({
+  expect(recordOf(index, "bench", "Bench")).toEqual({
     exerciseId: "bench",
     exerciseName: "Bench",
     bestWeightKg: 70,
@@ -29,9 +29,8 @@ test("recordOf keeps the bests before the last form fix apart", () => {
     bestReps: 6,
     fixDate: "2026-01-08",
     beforeFix: { bestWeightKg: 100, best1RM: 126.7, bestVolume: 1300, bestReps: 8 },
-    updatedAt: 9,
   });
-  expect(recordOf(index, "missing", "", 9)).toBeNull();
+  expect(recordOf(index, "missing", "")).toBeNull();
 });
 
 test("recordsAfter writes only improvements", () => {
@@ -51,7 +50,6 @@ test("recordsAfter writes only improvements", () => {
       (id) => old[id] ?? null,
       kindOf,
       "epley",
-      7,
     );
 
   expect(after([set(5, 90), set(5, 90)]).puts).toEqual([]);
@@ -86,7 +84,6 @@ test("recordsAfter writes only improvements", () => {
     bestReps: 5,
     fixDate: "2026-02-01",
     beforeFix: { best1RM: 116.7, bestWeightKg: 100, bestVolume: 1500, bestReps: 5 },
-    updatedAt: 7,
   });
 
   const fresh = recordsAfter(
@@ -94,7 +91,6 @@ test("recordsAfter writes only improvements", () => {
     () => null,
     kindOf,
     "epley",
-    7,
   );
   expect(fresh.puts).toEqual([]);
 });
@@ -103,7 +99,7 @@ const run = (sec: number, km: number) =>
   workout("w", "2026-02-01", [entry("run", [set(0, 0, { durationSec: sec, distKm: km })])]);
 
 test("cardio records: first time, then longer, farther or faster", () => {
-  const first = recordsAfter(run(1800, 5), () => null, kindOf, "epley", 1);
+  const first = recordsAfter(run(1800, 5), () => null, kindOf, "epley");
   expect(first.puts[0]?.fields).toEqual({
     exerciseId: "run",
     exerciseName: "run",
@@ -111,11 +107,10 @@ test("cardio records: first time, then longer, farther or faster", () => {
     bestDurSec: 1800,
     bestKm: 5,
     bestKmh: 10,
-    updatedAt: 1,
   });
   const previous = first.puts[0]?.fields ?? null;
-  expect(recordsAfter(run(1800, 5), () => previous, kindOf, "epley", 2).puts).toEqual([]);
-  const faster = recordsAfter(run(1500, 5), () => previous, kindOf, "epley", 2);
+  expect(recordsAfter(run(1800, 5), () => previous, kindOf, "epley").puts).toEqual([]);
+  const faster = recordsAfter(run(1500, 5), () => previous, kindOf, "epley");
   expect(faster.results[0]).toMatchObject({
     kind: "cardio",
     first: false,

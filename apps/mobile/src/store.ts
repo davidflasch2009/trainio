@@ -49,7 +49,7 @@ export const saveSettings = (patch: Fields) =>
 
 /** Records follow the workouts that are there now, e.g. after merged workouts came in. */
 export async function refreshRecords() {
-  const records = recordWrites(modelOf(store.docs()), Date.now());
+  const records = recordWrites(modelOf(store.docs()));
   await write(store, records);
   return records.puts.length;
 }

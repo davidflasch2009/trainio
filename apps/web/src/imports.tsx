@@ -34,7 +34,7 @@ import { language, t, useFormat } from "./ui.tsx";
 /** Writes puts and removes, then lets the records follow the workouts that are there now. */
 export async function apply(puts: readonly Put[], removes: readonly string[]) {
   await write(store, { puts, removes });
-  const records = recordWrites(modelOf(store.docs()), Date.now());
+  const records = recordWrites(modelOf(store.docs()));
   await write(store, records);
   return records.puts.length;
 }

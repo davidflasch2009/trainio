@@ -136,7 +136,7 @@ export default function WorkoutDetail() {
     withUndo(
       t("wd.deleted", { name, date: f.day(workout.date, { day: "numeric", month: "numeric" }) }),
       [keyOf("workouts", id), ...[...model.records.keys()].map((k) => keyOf("prs", k))],
-      () => void write(store, workoutRemoval(modelOf(store.docs()), id, Date.now())),
+      () => void write(store, workoutRemoval(modelOf(store.docs()), id)),
     );
   };
   return (

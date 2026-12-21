@@ -308,7 +308,6 @@ test("editing keeps what the new app does not know and the original times", () =
     endedAt: 2000,
     durationSec: 1,
     date: "2026-11-01",
-    updatedAt: ctx.now,
   });
   expect(fields.entries).toEqual([
     {

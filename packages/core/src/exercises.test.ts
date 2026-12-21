@@ -99,10 +99,10 @@ test("finding by name tries name, alias, then the same words in any order", () =
 
 test("own notes, sides and the exercise form keep the stored fields they do not change", () => {
   const raw = { name: "Rudern", createdAt: 1, extra: "kept" };
-  expect(withNote(raw, "  elbows in ", 9)).toEqual({ ...raw, myNote: "elbows in", updatedAt: 9 });
+  expect(withNote(raw, "  elbows in ")).toEqual({ ...raw, myNote: "elbows in" });
   const row = seed("ex_kh_rudern");
-  expect(withUnilateral(row, raw, true, 9)).toBeNull();
-  expect(withUnilateral(row, raw, false, 9)).toEqual({ ...raw, unilateral: false, updatedAt: 9 });
+  expect(withUnilateral(row, raw, true)).toBeNull();
+  expect(withUnilateral(row, raw, false)).toEqual({ ...raw, unilateral: false });
 
   const form = { ...exerciseForm(null, "  Cable kickback "), aliases: "glute bridge, , hip" };
   expect(savedExercise(form, null, undefined, seeds, 9)).toEqual({
@@ -118,7 +118,6 @@ test("own notes, sides and the exercise form keep the stored fields they do not 
       isCustom: true,
       unilateral: false,
       createdAt: 9,
-      updatedAt: 9,
     },
   });
   expect(savedExercise({ ...form, name: " " }, null, undefined, seeds, 9)).toEqual({

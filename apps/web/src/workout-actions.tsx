@@ -373,7 +373,7 @@ export async function editPinNote(model: Model, id: string) {
     placeholder: t("wo.pinPlaceholder"),
   });
   if (value === null) return;
-  void store.put(withNote(rawDoc("exercises", id), value, Date.now()), keyOf("exercises", id));
+  void store.put(withNote(rawDoc("exercises", id), value), keyOf("exercises", id));
   toast(t(value.trim() ? "wo.pinSaved" : "wo.pinRemoved"), "success");
 }
 

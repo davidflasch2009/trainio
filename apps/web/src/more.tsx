@@ -332,7 +332,7 @@ const signOut = () => void sync().then((m) => m.signOut());
 
 function recalcRecords(model: Model, picked: string) {
   const formula = e1rmFormulas.find((x) => x === picked) ?? "epley";
-  void write(store, recordWrites(model, Date.now(), model.workouts, formula));
+  void write(store, recordWrites(model, model.workouts, formula));
   toast(t("more.recalced"), "success", { cat: "always" });
 }
 

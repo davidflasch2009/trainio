@@ -45,7 +45,6 @@ test("saving checks date, duration and weight and keeps the time of day", () => 
       name: "Workout",
       notes: "",
       bodyWeightKg: null,
-      updatedAt: 9,
     },
   });
 });

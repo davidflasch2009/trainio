@@ -1128,7 +1128,6 @@ export function finishDraft(draft: Draft, ctx: DraftContext) {
     bodyWeightKg: draft.bodyWeightKg ? round(draft.bodyWeightKg, 2) : null,
     entries: entries.map((x) => x.entry),
     createdAt: editing ? numberOr(editing.createdAt) || ctx.now : ctx.now,
-    updatedAt: ctx.now,
   };
   delete fields.id;
   return { id: draft.id, fields, editing: Boolean(editing) };

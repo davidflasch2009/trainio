@@ -281,10 +281,9 @@ export const findExercise = (list: readonly Exercise[], name: string) => {
 };
 
 /** The exercise's fields with the user's own note; an empty note removes it. */
-export const withNote = (raw: JsonObject | undefined, note: string, now: number): JsonObject => ({
+export const withNote = (raw: JsonObject | undefined, note: string): JsonObject => ({
   ...raw,
   myNote: note.trim(),
-  updatedAt: now,
 });
 
 /** The exercise's fields after a workout switched it to one side or both, or null when it
@@ -293,9 +292,7 @@ export const withUnilateral = (
   exercise: Exercise,
   raw: JsonObject | undefined,
   unilateral: boolean,
-  now: number,
-): JsonObject | null =>
-  isUnilateral(exercise) === unilateral ? null : { ...raw, unilateral, updatedAt: now };
+): JsonObject | null => (isUnilateral(exercise) === unilateral ? null : { ...raw, unilateral });
 
 export type ExerciseForm = {
   name: string;
@@ -355,7 +352,6 @@ export function savedExercise(
     isCustom: exercise ? exercise.isCustom : true,
     unilateral: isUnilateral(formExercise(form, exercise)),
     createdAt: typeof raw?.createdAt === "number" ? raw.createdAt : now,
-    updatedAt: now,
   };
   return { name, fields } as const;
 }
