@@ -223,7 +223,7 @@ export const featureList = [
     "workout",
     ["f_warmup", "f_plates", "f_suggest", "f_prs", "f_setTypes", "f_focus", "f_woExtras"],
   ],
-  ["tools", ["f_arrow", "f_tools"]],
+  ["tools", ["f_tools"]],
 ] as const;
 
 /** A birth year typed in, for someone at least 8 years old and born after 1920; else none. */

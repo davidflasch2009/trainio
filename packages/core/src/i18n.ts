@@ -250,7 +250,6 @@ const en = {
   "start.showAll": "Show all",
   "start.emptyTitle": "No workouts yet",
   "start.emptyText": "Start your first workout, or import your Arrow history under More → Data.",
-  "start.arrow": "Arrow import",
   "goals.title": "Goals",
   "goals.add": "Goal",
   "goals.set": "Set a strength goal",
@@ -889,7 +888,6 @@ const en = {
   "pg.emptyTitle": "No training data yet",
   "pg.emptyText":
     "As soon as you track workouts or import your Arrow history, over 40 analyses appear here.",
-  "pg.arrow": "Arrow import",
   "pg.streak": "Streak",
   "pg.streakInfo":
     "Consecutive calendar weeks with at least one workout. The current week counts as soon as you have trained.",
@@ -1794,8 +1792,6 @@ const en = {
   "more.t.f_focus.sub": "",
   "more.t.f_woExtras": "Body weight, date & notes in the workout",
   "more.t.f_woExtras.sub": "",
-  "more.t.f_arrow": "Arrow import",
-  "more.t.f_arrow.sub": "",
   "more.t.f_tools": "Tools: plate & 1RM calculator",
   "more.t.f_tools.sub": "",
   "rm.title": "1RM calculator",
@@ -2523,7 +2519,6 @@ const de: Record<Key, Message> = {
   "start.emptyTitle": "Noch keine Workouts",
   "start.emptyText":
     "Starte dein erstes Training – oder importiere deine Arrow-History unter Mehr → Daten.",
-  "start.arrow": "Arrow-Import",
   "goals.title": "Ziele",
   "goals.add": "Ziel",
   "goals.set": "Kraftziel setzen",
@@ -3167,7 +3162,6 @@ const de: Record<Key, Message> = {
   "pg.emptyTitle": "Noch keine Trainingsdaten",
   "pg.emptyText":
     "Sobald du Workouts trackst oder deine Arrow-History importierst, entstehen hier über 40 Auswertungen.",
-  "pg.arrow": "Arrow-Import",
   "pg.streak": "Streak",
   "pg.streakInfo":
     "Aufeinanderfolgende Kalenderwochen mit mindestens einem Workout. Die aktuelle Woche zählt, sobald du trainiert hast.",
@@ -4078,8 +4072,6 @@ const de: Record<Key, Message> = {
   "more.t.f_focus.sub": "",
   "more.t.f_woExtras": "Körpergewicht, Datum & Notizen im Workout",
   "more.t.f_woExtras.sub": "",
-  "more.t.f_arrow": "Arrow-Import",
-  "more.t.f_arrow.sub": "",
   "more.t.f_tools": "Tools: Scheiben- & 1RM-Rechner",
   "more.t.f_tools.sub": "",
   "rm.title": "1RM-Rechner",
