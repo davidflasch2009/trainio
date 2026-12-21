@@ -12,7 +12,6 @@ import { isoDate } from "@trainio/core/dates";
 import type { IconName } from "@trainio/core/icons";
 import { lastImport, undoImportOf } from "@trainio/core/imports";
 import { seedDocs } from "@trainio/core/legacy";
-import { feature } from "@trainio/core/settings";
 import { File, Paths } from "expo-file-system";
 import { router } from "expo-router";
 import { shareAsync } from "expo-sharing";
@@ -172,7 +171,8 @@ function Item({
 export default function Data() {
   const c = usePalette();
   const insets = useSafeAreaInsets();
-  const model = useModel();
+  // Re-renders when the docs change, so the last import below is current.
+  useModel();
   const [wiping, setWiping] = useState(false);
   const [word, setWord] = useState("");
   const last = lastImport(store.docs());
@@ -195,15 +195,13 @@ export default function Data() {
         <Text style={{ color: c.text, fontSize: 28, fontWeight: "700" }}>{t("more.g.data")}</Text>
       </View>
       <Section head={t("data.import")}>
-        {feature(model.settingsFields, "f_arrow") ? (
-          <Item
-            icon="upload"
-            title={t("data.arrow")}
-            sub={t("data.arrowSub")}
-            onPress={() => router.push("/arrow-import")}
-            c={c}
-          />
-        ) : null}
+        <Item
+          icon="upload"
+          title={t("data.arrow")}
+          sub={t("data.arrowSub")}
+          onPress={() => router.push("/arrow-import")}
+          c={c}
+        />
         {last ? (
           <Item
             icon="undo"

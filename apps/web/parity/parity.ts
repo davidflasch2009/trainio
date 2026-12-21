@@ -184,7 +184,7 @@ const openMore = (id: string) => async (page: Page) => {
 
 const openArrow = async (page: Page) => {
   await openMore("data")(page);
-  await page.locator('.btn-arrow[data-act="openArrow"]').click();
+  await page.locator('[data-act="openArrow"]').click();
   await page.locator(".modal-wrap.open #impText").waitFor();
 };
 

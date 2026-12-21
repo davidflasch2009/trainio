@@ -55,10 +55,6 @@
   background: var(--accent); color: var(--accent-ink); letter-spacing: -.01em;
 }
 .btn-hero svg { width: 24px; height: 24px; }
-.btn-arrow {
-  background: var(--accent); color: var(--accent-ink);
-  min-height: 56px; font-size: calc(17px * var(--fs)); border-radius: calc(16px * var(--rs)); width: 100%;
-}
 .link-btn { background: none; border: 0; color: var(--accent-text); font-weight: var(--fw-b); font-size: calc(14px * var(--fs)); padding: 10px 4px; min-height: 44px; }
 
 /* Formulare */
