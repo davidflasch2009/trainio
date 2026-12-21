@@ -11,6 +11,7 @@ import {
   rateIn,
   rateRuleAt,
   rateState,
+  rateText,
   savedRate,
   validBodyWeight,
   weeklyChanges,
@@ -60,11 +61,8 @@ const ddmm = { day: "2-digit", month: "2-digit" } as const;
 const shortDate = { day: "2-digit", month: "2-digit", year: "2-digit" } as const;
 const measureKey = (k: Measure) => `measure.${k}` as const;
 
-/** "+150 g", "−0,25 lb". */
-const rateText = (kg: number, unit: Unit) =>
-  `${kg > 0.0005 ? "+" : kg < -0.0005 ? "−" : ""}${unit === "kg" ? `${nf(Math.abs(kg) * 1000, 0)} g` : `${nf(Math.abs(toUnit(kg, unit)), 2)} lb`}`;
 const rangeText = (lo: number, hi: number, unit: Unit) =>
-  t("body.rateRange", { lo: rateText(lo, unit), hi: rateText(hi, unit) });
+  t("body.rateRange", { lo: rateText(lo, unit, nf), hi: rateText(hi, unit, nf) });
 
 function StatRow({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
@@ -558,7 +556,7 @@ export function Body({ model, f, today, range, full }: Props) {
   const version = [range.from, range.to, all, entries, settingsFields];
   const [quick, setQuick] = useState<HTMLInputElement | null>(null);
   const lastChange = changes.at(-1);
-  const tip = (v: number) => rateText(fromUnit(v, unit), unit);
+  const tip = (v: number) => rateText(fromUnit(v, unit), unit, nf);
   const sub: ReactNode = [
     monthAgo ? t("body.vs4w") : "",
     perWeek === null ? "" : t("body.trend", { delta: signed(perWeek) }),

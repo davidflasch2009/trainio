@@ -20,6 +20,7 @@ import {
   pickRateGoal,
   rateForm,
   rateState,
+  rateText,
   savedRate,
   type Measure,
 } from "./body.ts";
@@ -205,7 +206,14 @@ test("the rate goal editor suggests, keeps typed ranges and saves in order", () 
     [75.5, null, null],
   );
   expect(goalWeightOut("165", "lb")).toBeCloseTo(74.84, 2);
+  expect([
+    rateText(0.15, "kg", fixed),
+    rateText(-0.25, "lb", fixed),
+    rateText(0, "kg", fixed),
+  ]).toEqual(["+150 g", "−0.55 lb", "0 g"]);
 });
+
+const fixed = (v: number, d: number) => v.toFixed(d);
 
 const entry = (date: string, kg: number | null, pct: number | null, m: [Measure, number][]) => ({
   date,

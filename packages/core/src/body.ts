@@ -201,6 +201,10 @@ export function savedRate(form: RateForm, unit: Unit) {
   return { bwRate: { type: form.type, min, max } };
 }
 
+/** A weekly rate as text: "+150 g", "−0,25 lb". */
+export const rateText = (kg: number, unit: Unit, number: (v: number, digits: number) => string) =>
+  `${kg > 0.0005 ? "+" : kg < -0.0005 ? "−" : ""}${unit === "kg" ? `${number(Math.abs(kg) * 1000, 0)} g` : `${number(Math.abs(toUnit(kg, unit)), 2)} lb`}`;
+
 /** Where a week's change sits against its goal range. */
 export const rateState = (d: number, rule: { lo: number; hi: number } | null) =>
   !rule ? "none" : d < rule.lo - 1e-6 ? "low" : d > rule.hi + 1e-6 ? "high" : "ok";
