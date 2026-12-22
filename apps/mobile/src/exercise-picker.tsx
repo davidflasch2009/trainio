@@ -13,13 +13,15 @@ import { usePalette } from "./theme.ts";
 const byName = byExerciseName(t, language);
 
 /** Picks exercises from the library, the most used first: search, tap to mark, then add them in
- *  the order marked. */
+ *  the order marked. With `single` a tap picks the one. */
 export function ExercisePicker({
   title,
+  single = false,
   onDone,
   onClose,
 }: {
   title: string;
+  single?: boolean;
   onDone: (ids: string[]) => void;
   onClose: () => void;
 }) {
@@ -91,7 +93,11 @@ export function ExercisePicker({
           data={items}
           keyExtractor={(e) => e.id}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ padding: 16, gap: 6 }}
+          contentContainerStyle={{
+            padding: 16,
+            gap: 6,
+            paddingBottom: single ? insets.bottom + 16 : 16,
+          }}
           ListEmptyComponent={
             <View style={{ alignItems: "center", gap: 6, padding: 24 }}>
               <Text style={{ color: c.text, fontWeight: "700", fontSize: 16 }}>
@@ -115,9 +121,9 @@ export function ExercisePicker({
             const n = marked.indexOf(e.id) + 1;
             return (
               <Pressable
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: n > 0 }}
-                onPress={() => toggle(e.id)}
+                accessibilityRole={single ? "button" : "checkbox"}
+                accessibilityState={single ? undefined : { checked: n > 0 }}
+                onPress={() => (single ? onDone([e.id]) : toggle(e.id))}
                 style={{
                   flexDirection: "row",
                   alignItems: "center",
@@ -134,50 +140,56 @@ export function ExercisePicker({
                     {e.muscleGroups.map((m) => muscleLabel(t, m)).join(", ")}
                   </Text>
                 </View>
-                <View
-                  style={{
-                    width: 26,
-                    height: 26,
-                    borderRadius: 13,
-                    alignItems: "center",
-                    justifyContent: "center",
-                    borderWidth: n ? 0 : 1.5,
-                    borderColor: c.border,
-                    backgroundColor: n ? c.accent : "transparent",
-                  }}
-                >
-                  {n ? (
-                    <Text style={{ color: c.accentInk, fontWeight: "700", fontSize: 13 }}>{n}</Text>
-                  ) : null}
-                </View>
+                {single ? null : (
+                  <View
+                    style={{
+                      width: 26,
+                      height: 26,
+                      borderRadius: 13,
+                      alignItems: "center",
+                      justifyContent: "center",
+                      borderWidth: n ? 0 : 1.5,
+                      borderColor: c.border,
+                      backgroundColor: n ? c.accent : "transparent",
+                    }}
+                  >
+                    {n ? (
+                      <Text style={{ color: c.accentInk, fontWeight: "700", fontSize: 13 }}>
+                        {n}
+                      </Text>
+                    ) : null}
+                  </View>
+                )}
               </Pressable>
             );
           }}
         />
-        <View style={{ padding: 16, paddingBottom: insets.bottom + 16 }}>
-          <Pressable
-            accessibilityRole="button"
-            disabled={!marked.length}
-            onPress={() => onDone(marked)}
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 8,
-              ...c.btn,
-              borderRadius: c.radius,
-              paddingVertical: 14,
-              opacity: marked.length ? 1 : 0.5,
-            }}
-          >
-            <Icon name="plus" size={18} color={c.btnFg} />
-            <Text style={{ color: c.btnFg, fontWeight: "700" }}>
-              {marked.length
-                ? `${t("tpl.addExercises")} (${marked.length})`
-                : t("tpl.addExercises")}
-            </Text>
-          </Pressable>
-        </View>
+        {single ? null : (
+          <View style={{ padding: 16, paddingBottom: insets.bottom + 16 }}>
+            <Pressable
+              accessibilityRole="button"
+              disabled={!marked.length}
+              onPress={() => onDone(marked)}
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 8,
+                ...c.btn,
+                borderRadius: c.radius,
+                paddingVertical: 14,
+                opacity: marked.length ? 1 : 0.5,
+              }}
+            >
+              <Icon name="plus" size={18} color={c.btnFg} />
+              <Text style={{ color: c.btnFg, fontWeight: "700" }}>
+                {marked.length
+                  ? `${t("tpl.addExercises")} (${marked.length})`
+                  : t("tpl.addExercises")}
+              </Text>
+            </Pressable>
+          </View>
+        )}
       </View>
     </Modal>
   );

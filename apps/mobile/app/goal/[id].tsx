@@ -199,6 +199,7 @@ export default function GoalEditor() {
           <Header title={t("goals.newTitle")} />
           <ExercisePicker
             title={t("goals.pickTitle")}
+            single
             onClose={() => router.back()}
             onDone={(ids) => {
               const picked = ids[0];

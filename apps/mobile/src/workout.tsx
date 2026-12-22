@@ -811,6 +811,7 @@ export function Workout({ draft }: { draft: Draft }) {
       {sheet?.kind === "picker" ? (
         <ExercisePicker
           title={sheet.title}
+          single={sheet.single ?? false}
           onClose={close}
           onDone={(ids) => {
             close();
