@@ -379,10 +379,11 @@ const local = (bone: Bone, p: V): V => {
   return [dot(d, f.x), dot(d, f.y), dot(d, f.z)];
 };
 
-type Lock = readonly [root: V, tip: V, wide: number, curl?: number];
+/** `loose` is how far the wind takes it along. */
+type Lock = readonly [root: V, tip: V, wide: number, curl?: number, loose?: number];
 /** Locks as they grow out of the head, given on a ball around it. */
 const locks = (list: readonly Lock[], paint: number = paints.hair) =>
-  list.map(([root, tip, wide, curl = 0.3]) => {
+  list.map(([root, tip, wide, curl = 0.3, loose = 1]) => {
     const from = mul(unit(root), 0.088);
     const base: V = [from[0], from[1] + 0.03, from[2] - 0.016];
     const out = unit(root);
@@ -399,6 +400,7 @@ const locks = (list: readonly Lock[], paint: number = paints.hair) =>
       ),
       bones.head,
       paint,
+      loose,
     );
   });
 const pair = (list: readonly Lock[]) =>
@@ -409,12 +411,12 @@ const pair = (list: readonly Lock[]) =>
 
 const spikes = locks([
   // What falls into his face.
-  [[-0.1, 0.9, 0.55], [-0.03, 0.028, 0.142], 0.027, 0.42],
-  [[0.22, 0.9, 0.5], [0.045, 0.045, 0.138], 0.025, 0.42],
-  [[-0.42, 0.8, 0.5], [-0.082, 0.022, 0.118], 0.026, 0.4],
-  [[0.5, 0.8, 0.45], [0.098, 0.03, 0.104], 0.026, 0.42],
-  [[-0.85, 0.5, 0.25], [-0.114, -0.052, 0.052], 0.024, 0.24],
-  [[0.85, 0.5, 0.25], [0.116, -0.045, 0.05], 0.024, 0.24],
+  [[-0.06, 0.9, 0.55], [-0.02, -0.012, 0.15], 0.026, 0.5, 0.4],
+  [[0.22, 0.9, 0.5], [0.05, 0.03, 0.142], 0.027, 0.44, 0.45],
+  [[-0.42, 0.8, 0.5], [-0.078, 0.012, 0.124], 0.028, 0.42, 0.45],
+  [[0.5, 0.8, 0.45], [0.1, 0.012, 0.108], 0.028, 0.44, 0.5],
+  [[-0.85, 0.5, 0.25], [-0.114, -0.052, 0.052], 0.024, 0.24, 0.6],
+  [[0.85, 0.5, 0.25], [0.116, -0.045, 0.05], 0.024, 0.24, 0.6],
   // The crest, swept to one side.
   [[-0.15, 1, 0.3], [-0.055, 0.34, 0.1], 0.046, 0.16],
   [[0.3, 1, 0.25], [0.15, 0.36, 0.07], 0.05, 0.12],

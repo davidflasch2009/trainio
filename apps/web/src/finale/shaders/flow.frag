@@ -26,5 +26,5 @@ void main() {
   c += (texture(uFrom, at + vec2(d.x, 0.)) + texture(uFrom, at - vec2(d.x, 0.)) + texture(uFrom, at + vec2(0., d.y)) + texture(uFrom, at - vec2(0., d.y))) * .1;
   vec2 rim = smoothstep(vec2(0.), vec2(.02), at) * smoothstep(vec2(1.), vec2(.98), at);
   float eaten = (texture(uNoise, q * 3.3 - uRise * uTime * .12).g - .35) * uStep * 1.9;
-  color = max(vec4(0.), c * exp(-uStep * uFade) * rim.x * rim.y * (1. - max(0., eaten)) - .1 * uStep);
+  color = max(vec4(0.), c * exp(-uStep * uFade) * rim.x * rim.y * (1. - max(0., eaten)) - .34 * uStep);
 }

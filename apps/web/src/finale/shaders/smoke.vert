@@ -17,9 +17,11 @@ out vec2 uv;
 out vec3 at;
 flat out vec3 chance;
 flat out float gone;
-flat out float wide;
+/* Where each billow sits, how big it is and how far it stands out. */
+flat out vec4 lobes[10];
 
 void main() {
+  float wide;
   float id = float(gl_InstanceID);
   vec3 h = rnd(id, uSeed, 21.), k = rnd(id, uSeed, 22.);
   chance = k;
@@ -50,6 +52,14 @@ void main() {
   wide = uSize * (.45 + k.z * .9) * (.35 + 1.1 * (1. - exp(-max(0., t) * 5.)));
   /* Right before the lens it would be nothing but a flat patch. */
   wide *= smoothstep(.5, 2.2, distance(base, uEye) / wide);
+  for (int i = 0; i < 10; i++) {
+    vec3 l = rnd(id, uSeed + float(i) * 7.3, 23.);
+    /* One in the middle, 5 around it and small ones at the rim. */
+    vec3 kind = i < 1 ? vec3(0., .56, .08) : i < 6 ? vec3(.38 + .16 * l.y, .28 + .14 * l.z, .2 * l.x) : vec3(.58 + .16 * l.y, .12 + .13 * l.z, .26 * l.x);
+    float turned = float(i) * (i < 6 ? 1.257 : 1.7) + l.x * 1.2;
+    float left = 1. - smoothstep(l.z * .55, .55 + l.z * .45, gone);
+    lobes[i] = vec4(vec2(cos(turned), sin(turned)) * kind.x, kind.y * left, kind.z);
+  }
   uv = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1.;
   at = base + (uRight * uv.x + uUp * uv.y) * wide;
   gl_Position = t > 0. && gone < 1. ? uCamera * vec4(at, 1.) : vec4(9., 9., 9., 1.);

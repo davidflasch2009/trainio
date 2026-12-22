@@ -21,12 +21,18 @@ float cel(float e, float to) {
 
 void main() {
   vec4 a = texture(uNoise, at.xz * .043), b = texture(uNoise, at.xz * .21 + .4);
-  vec3 n = normalize(normal + vec3(a.g - .5, 0., b.g - .5) * .55);
-  float day = dot(n, uSun) + (b.r - .5) * .22;
-  vec3 c = mix(uShade, uLit, cel(day, .3) * .55 + cel(day, .4) * .45);
-  c = mix(c, uShade * .55, cel(-day, -.12));
-  c *= .82 + .3 * cel(a.b, .55);
+  /* Waves of sand: long strokes across the plain, as a brush would lay them. */
+  float waves = texture(uNoise, vec2(at.x * .014 + at.z * .004, at.z * .062 - at.x * .02)).r + (b.r - .5) * .16;
   float far = length(at - uEye);
+  vec3 n = normalize(normal + vec3(a.g - .5, 0., b.g - .5) * mix(.12, .6, smoothstep(15., 70., far)));
+  float day = dot(n, uSun);
+  vec3 dim = mix(uShade, uLit, .42);
+  vec3 c = mix(dim, uLit, cel(waves, .47));
+  c = mix(c, uLit * 1.18, cel(waves, .6) * .7);
+  c = mix(c, dim * .8, cel(-day, -.3) * .8);
+  c = mix(c, uShade, cel(-day, -.12));
+  float crest = abs(fract(waves * 11. + b.g * .3) - .5);
+  c = mix(c, dim * .75, smoothstep(fwidth(waves) * 11. + .012, 0., crest) * smoothstep(40., 8., far) * .8);
   /* Cracks run out from where something hit; they glow while it is hot. */
   float from = length(at.xz - uCrater.xy), fine = smoothstep(70., 12., far);
   float crack = abs(a.r - .5) + abs(b.r - .5) * .12;

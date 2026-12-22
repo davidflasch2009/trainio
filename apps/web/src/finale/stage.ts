@@ -192,7 +192,7 @@ export function createStage(gl: WebGL2RenderingContext) {
       if (!drawn) for (const a of actors) brushes.ghosts(a);
       gl.depthMask(true);
       gl.disable(gl.BLEND);
-      for (const a of actors) brushes.fighter(a, Boolean(shot.over));
+      for (const a of actors) brushes.fighter(a);
       gl.enable(gl.BLEND);
       gl.depthMask(false);
       shot.front(t);

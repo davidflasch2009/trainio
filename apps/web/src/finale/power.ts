@@ -1,9 +1,9 @@
 import { beats } from "./beats.ts";
 import { bones, type Pose } from "./body.ts";
 import { dim, mix, pulse, ramp, rand, smooth, wobble, type Key, type RGB } from "./ease.ts";
-import { crimson, cyan, ember, gold, rumble, violet, white } from "./effects.ts";
+import { crimson, cyan, ember, fire, gold, rumble, violet, white } from "./effects.ts";
 import { embody } from "./fighters.ts";
-import { blazing, floor, glory, wasteland } from "./land.ts";
+import { blazing, floor, glory, loose, wasteland } from "./land.ts";
 import { hex } from "./looks.ts";
 import { flip, poses } from "./poses.ts";
 import {
@@ -144,12 +144,12 @@ export const blitz = ({ b, fx, look, seen }: Scene): Shot => {
   ]);
   const view = once((t) => {
     const a = 0.1 + (t - beats.blitz) * 0.8;
-    const after = smooth(ramp(t, launch, launch + 0.3));
-    const far = mix(4.2, 3.1, ramp(t, beats.blitz, launch));
-    const eye = add(middle, [Math.sin(a) * far, mix(0.3, -3.4, after), Math.cos(a) * far]);
+    const after = smooth(ramp(t, launch + 0.03, launch + 0.28));
+    const far = mix(mix(4.2, 3.1, ramp(t, beats.blitz, launch)), 5.2, after);
+    const eye = add(middle, [Math.sin(a) * far, mix(0.3, -2.6, after), Math.cos(a) * far]);
     return look(
       eye,
-      lerp(add(middle, mul(struck(t), 0.5)), rival.part(t, "hips"), after * 0.85),
+      lerp(add(middle, mul(struck(t), 0.5)), rival.part(t, "hips"), after * 0.42),
       mix(-0.3, 0.35, ramp(t, beats.blitz, launch)) * (1 - after),
       0.5,
       add(fight.jolt(t, 0.1), rumble(t, 0.02)),
@@ -216,22 +216,21 @@ export const blitz = ({ b, fx, look, seen }: Scene): Shot => {
         glory,
       );
       fx.tail(t, (s) => rival.part(Math.max(launch, s), "hips"), 0.25, 0.3, crimson);
-      // The air he is driven through bursts again and again.
-      for (const [i, at] of [0.03, 0.08, 0.14, 0.21, 0.29].entries()) {
-        const age = t - launch - at;
-        if (age < 0) continue;
-        b.ring(
-          rival.part(launch + at, "hips"),
-          unit(sub(rival.part(launch + at + 0.01, "hips"), rival.part(launch + at, "hips"))),
-          (1.2 + i * 0.5) * (1 - Math.exp(-age * 9)),
-          {
-            uHot: white,
-            uCool: i % 2 ? gold : crimson,
-            uWide: 0.34,
-            uPower: Math.exp(-age * 5),
-          },
-        );
-      }
+      // High up he goes off like a firework.
+      const burst = rival.part(launch + 0.16, "hips");
+      const age = t - launch - 0.16;
+      fx.blast(t, launch + 0.16, burst, 8, fire, 0.5);
+      if (age > 0)
+        for (let i = 0; i < 16; i++) {
+          const a = i * 2.4;
+          const far = (5 + 9 * rand(i + 70)) * (1 - Math.exp(-age * 14));
+          const to = add(burst, [Math.cos(a) * far, Math.sin(a) * far, 0]);
+          b.line(
+            [0.12, 0.5, 1].map((k) => lerp(burst, to, k)),
+            (k) => 0.34 * Math.exp(-age * 7) * (1 - k) * (0.3 + k * 1.8),
+            i % 3 ? glory : white,
+          );
+        }
       fight.show(t);
     },
     film: (t) => {
@@ -369,7 +368,7 @@ export const doom = ({ b, fx, look, seen }: Scene): Shot => {
 };
 
 /** What the hero holds against it. */
-export const answer = ({ b, fx, look, seen }: Scene): Shot => {
+export const answer = ({ b, fx, low, look, seen }: Scene): Shot => {
   const [from, to] = [beats.answer, beats.fire];
   const k = (t: number) => ramp(t, from, to);
   const hero = fighter(
@@ -381,8 +380,8 @@ export const answer = ({ b, fx, look, seen }: Scene): Shot => {
     add(lerp(hero.part(t, "handR"), hero.part(t, "handL"), 0.5), [0.06, 0.02, 0.08]);
   const view = once((t) =>
     look(
-      lerp([1.7, floor + 0.55, 3.3], [0.7, floor + 0.85, 2.05], smooth(k(t))),
-      lerp([0, floor + 0.95, 0], [-0.12, floor + 1.02, 0], smooth(k(t))),
+      lerp([1.6, floor + 0.35, 2.9], [0.7, floor + 0.5, 1.95], smooth(k(t))),
+      lerp([0, floor + 0.9 + 0.5 * low, 0], [-0.12, floor + 0.95 + 0.2 * low, 0], smooth(k(t))),
       mix(-0.12, 0.16, k(t)),
       0.46,
       rumble(t, 0.02 + 0.05 * k(t)),
@@ -406,17 +405,7 @@ export const answer = ({ b, fx, look, seen }: Scene): Shot => {
     ],
     back: (t) => {
       wasteland(b, t, [6.2, -floor], dim(cyan, 0.5 + 0.8 * k(t)), dim(crimson, 0.14));
-      b.rocks(50, {
-        ...stone,
-        uMode: 2,
-        uFrom: none,
-        uAge: t - from + 0.7,
-        uSeed: 14,
-        uSpeed: 2.4,
-        uSpread: 4.4,
-        uFloor: floor + 0.1,
-        uSize: [0.26, 0.22, 0.24],
-      });
+      loose(b, t - from + 0.9);
     },
     front: (t) => {
       const at = hands(t);
@@ -497,7 +486,7 @@ const reach = 58;
 const doomed = 6;
 
 /** Everything he has left leaves his hands. */
-export const release = ({ b, fx, upward, look, seen }: Scene): Shot => {
+export const release = ({ b, fx, low, upward, look, seen }: Scene): Shot => {
   const hero = fighter(
     "hero",
     (t) => ({
@@ -516,7 +505,7 @@ export const release = ({ b, fx, upward, look, seen }: Scene): Shot => {
     const back = 1 - Math.exp(-(t - beats.fire) * 5);
     return look(
       [mix(1.5, 2.5, back), floor + mix(0.7, 0.95, back), mix(2.2, 2.9, back)],
-      [0, floor + mix(1.3, 1.75, back), mix(0.2, 0.45, back)],
+      [0, floor + mix(1.3, 1.75, back) + 0.5 * low, mix(0.2, 0.45, back)],
       mix(0.1, -0.2, back),
       0.52,
       rumble(t, 0.05 + 0.1 * pulse(t, beats.fire, 0.4)),
@@ -860,7 +849,7 @@ export const swallowed = ({ b, look }: Scene): Shot => {
         body: rival.body,
         face: "shock",
         wind: [3, 15, -6],
-        smear: 1.4,
+        smear: 0,
         gone: 1.3 * k(t) ** 1.6 - 0.15,
         aura: { tint: dim(cyan, 0.3), wide: 0.05 },
       },
@@ -979,29 +968,35 @@ export const nova = ({ b, fx, look, seen }: Scene): Shot => {
     light: (t) => ({
       ...night,
       far: 520,
+      // The blast is the only sun left.
+      sun: unit([0.15, 0.5, -1]),
       sunTint: dim(night.sunTint, 0.7),
       lamps: [
-        { at: [0, 30, 40], reach: 5200 * (1 - Math.exp(-sinceNova(t) * 4)), tint: [2.2, 2, 2.4] },
-        { at: [0, 6, 0], reach: 2600, tint: dim(gold, 0.8) },
+        { at: [0, 40, 0], reach: 5200 * (1 - Math.exp(-sinceNova(t) * 4)), tint: [1.5, 2.1, 3] },
+        { at: [0, 6, 60], reach: 500, tint: dim(gold, 0.5) },
       ],
     }),
     actors: () => [],
     still: true,
     back: (t) => {
-      wasteland(b, t, [40, 5], dim(gold, 2), dim(white, 0.22 * Math.exp(-sinceNova(t) * 0.8)));
-      b.smoke(48, {
-        ...dust,
-        uMode: 1,
-        uFrom: none,
-        uAge: sinceNova(t),
-        uSeed: 31,
-        uSpread: 16,
-        uSpeed: 300,
-        uSize: 13,
-        uLift: 14,
-        uLife: 2.6,
-        uHot: dim(gold, 0.3),
-      });
+      wasteland(b, t, [40, 5], dim(gold, 2), dim(cyan, 0.2 * Math.exp(-sinceNova(t) * 0.8)));
+      for (const [count, speed, big] of [
+        [70, 170, 11],
+        [90, 280, 14],
+      ] as const)
+        b.smoke(count, {
+          ...dust,
+          uMode: 1,
+          uFrom: none,
+          uAge: sinceNova(t),
+          uSeed: count,
+          uSpread: 16,
+          uSpeed: speed,
+          uSize: big,
+          uLift: 12,
+          uLife: 3,
+          uHot: dim(gold, 0.2),
+        });
       b.rocks(60, {
         ...stone,
         uFrom: [0, 2, 0],
@@ -1017,11 +1012,11 @@ export const nova = ({ b, fx, look, seen }: Scene): Shot => {
       const x = sinceNova(t);
       const r = wide(t);
       b.orb(heart, r, {
-        uKind: 2,
+        uKind: 0,
         uHot: white,
-        uCool: [0.7, 2.2, 3.8],
-        uDeep: violet,
-        uGone: ramp(x, 0.12, 1.5),
+        uCool: cyan,
+        uDeep: [0.05, 0.3, 2.2],
+        uCore: mix(1.2, 0.35, ramp(x, 0.1, 1)),
       });
       b.orb(heart, r * 1.5, { uKind: 1, uHot: white, uCool: cyan, uPower: Math.exp(-x * 2) });
       for (const [delay, speed, tint] of [
@@ -1087,7 +1082,9 @@ export const nova = ({ b, fx, look, seen }: Scene): Shot => {
   };
 };
 
-/** Out of the smoke, straight at whoever is watching. */
+const thunder = { uLit: hex("#5a63d8"), uShade: hex("#1a1552") };
+
+/** Out of the clouds, straight at whoever is watching. */
 export const dive = ({ b, fx, tall, look }: Scene): Shot => {
   const eye: V = [0, 30, 0];
   const lens = 0.6;
@@ -1103,6 +1100,9 @@ export const dive = ({ b, fx, tall, look }: Scene): Shot => {
     [smash, poses.lance, "in"],
   ]);
   const after = (t: number) => Math.max(0, t - smash);
+  /** The clouds he breaks through, and when. */
+  const torn = beats.dive + 0.23;
+  const wall = add(eye, mul(way, -9));
   const hero = fighter(
     "hero",
     (t) => ({
@@ -1138,6 +1138,7 @@ export const dive = ({ b, fx, tall, look }: Scene): Shot => {
       lamps: [
         { at: [0.6, 29.5, -0.7], reach: 0.3, tint: dim(ember, 0.7) },
         { at: add(hero.part(t, "hips"), [-0.8, 0.6, 0.3]), reach: 1.6, tint: dim(cyan, 1) },
+        { at: hero.part(t, "chest"), reach: 26, tint: dim(glory, 0.9) },
         {
           at: add(goal, [0, 0, 0.1]),
           reach: 0.12,
@@ -1157,40 +1158,47 @@ export const dive = ({ b, fx, tall, look }: Scene): Shot => {
     back: (t) => {
       if (stamped(t, smash)) return;
       b.sky({
-        ...storm,
-        uRidge: 0,
+        ...abyss,
         uStorm: 0.6,
         uDrift: [0, 0, t * 0.6],
         uRush: [way[0], way[2], 0.7],
-        uFlare: dim(glory, 0.2),
+        uFlare: dim(cyan, 0.05),
       });
-      b.smoke(26, {
-        ...dust,
+      b.smoke(30, {
+        ...thunder,
         uMode: 3,
         uAge: t,
         uFrom: eye,
         uTo: way,
-        uSpread: 9,
-        uSpan: 60,
+        uSpread: 10,
+        uSpan: 70,
         uSpeed: 1.6,
-        uSize: 2.6,
-        uHot: dim(glory, 0.1),
+        uSize: 2.4,
       });
-      b.smoke(30, {
-        ...dust,
-        uFrom: add(eye, [0, 0, -9]),
-        uAge: t - beats.dive + 0.05,
+      b.smoke(44, {
+        ...thunder,
+        uFrom: wall,
+        uAge: 0.24 + 1.5 * Math.max(0, t - torn),
         uSeed: 41,
-        uSpeed: 26,
-        uSize: 3,
-        uSpread: 2,
-        uLife: 1.1,
-        uHot: dim(glory, 0.5),
+        uSpeed: 17,
+        uSize: 2.6,
+        uSpread: 1.4,
+        uLife: 1,
       });
     },
     front: (t) => {
       if (stamped(t, smash)) return;
       fx.tail(t, (s) => hero.part(s, "hips"), 0.3, 0.5, glory);
+      for (const [i, tint] of [glory, cyan, white].entries()) {
+        const x = t - torn - i * 0.05;
+        if (x > 0)
+          b.ring(wall, way, 13 * (1 - Math.exp(-x * 5)), {
+            uHot: white,
+            uCool: tint,
+            uWide: 0.3,
+            uPower: Math.exp(-x * 6),
+          });
+      }
       b.sparks(420, {
         uFrom: eye,
         uAge: t,

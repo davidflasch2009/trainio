@@ -5,6 +5,7 @@ import { mesh } from "./sculpt.ts";
 import {
   add,
   cross,
+  dot,
   lerp,
   mul,
   nest,
@@ -33,8 +34,9 @@ type Band = {
   flat: V;
   length: number;
   wide: readonly [root: number, tip: number];
-  /** How much the wind takes it and how much it hangs. */
+  /** How much the wind takes it, and how far up the body it may fly. */
   light: number;
+  most: number;
 };
 const bands: Record<Role, readonly Band[]> = {
   hero: [
@@ -44,8 +46,9 @@ const bands: Record<Role, readonly Band[]> = {
       way: [0.25, 0.1, -1],
       flat: [0, 1, 0.3],
       length: 1.65,
-      wide: [0.05, 0.085],
+      wide: [0.05, 0.1],
       light: 1,
+      most: 0.5,
     },
     {
       bone: "chest",
@@ -53,8 +56,9 @@ const bands: Record<Role, readonly Band[]> = {
       way: [-0.35, 0, -1],
       flat: [0, 1, 0.3],
       length: 1.25,
-      wide: [0.045, 0.07],
+      wide: [0.045, 0.085],
       light: 0.9,
+      most: 0.2,
     },
     {
       bone: "hips",
@@ -64,6 +68,7 @@ const bands: Record<Role, readonly Band[]> = {
       length: 0.62,
       wide: [0.03, 0.05],
       light: 0.7,
+      most: 0.1,
     },
     {
       bone: "hips",
@@ -73,6 +78,7 @@ const bands: Record<Role, readonly Band[]> = {
       length: 0.48,
       wide: [0.03, 0.045],
       light: 0.65,
+      most: 0.3,
     },
   ],
   rival: ([-1.95, -1.1, -0.37, 0.37, 1.1, 1.95] as const).map((a) => ({
@@ -80,9 +86,10 @@ const bands: Record<Role, readonly Band[]> = {
     at: [Math.sin(a) * 0.135, 0.1, -Math.cos(a) * 0.115] as const,
     way: [Math.sin(a) * 0.55, -1, -Math.cos(a) * 0.55] as const,
     flat: [Math.sin(a), 0, -Math.cos(a)] as const,
-    length: Math.abs(a) > 1.5 ? 0.82 : 0.95,
-    wide: [0.062, 0.13] as const,
+    length: Math.abs(a) > 1.5 ? 0.86 : 1.04,
+    wide: [0.062, 0.15] as const,
     light: 0.75,
+    most: 0.35 * Math.abs(Math.sin(a)) - 0.3,
   })),
 };
 const rings = 13;
@@ -130,11 +137,15 @@ function drape(
     let way = unit(turned(now, band.way));
     let flat = unit(turned(now, band.flat));
     const step = band.length / (rings - 1);
+    const up = turned(now, [0, 1, 0]);
     for (let r = 0; r < rings; r++) {
       const u = r / (rings - 1);
       const side = unit(cross(way, flat));
       flat = cross(side, way);
-      const wide = band.wide[0] + (band.wide[1] - band.wide[0]) * u;
+      // It widens and ends in a point.
+      const wide =
+        (band.wide[0] + (band.wide[1] - band.wide[0]) * u) *
+        (1 - 0.92 * Math.max(0, u * 2 - 1) ** 2);
       for (const [k, [x, y]] of profile.entries())
         set(
           i++,
@@ -157,7 +168,8 @@ function drape(
         add(pull, [0, -0.55, 0]),
         add(mul(turned(now, band.way), 0.9 * (1 - u) ** 2), mul(flat, wave * (0.4 + u))),
       );
-      way = unit(lerp(way, unit(next), 0.45));
+      const free = unit(lerp(way, unit(next), 0.45));
+      way = unit(add(free, mul(up, Math.min(0, band.most - dot(free, up)))));
       p = add(p, mul(way, step));
     }
   }

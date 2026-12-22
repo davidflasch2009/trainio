@@ -104,11 +104,11 @@ export function direct(
         face: () => "blaze",
         tint: cyan,
         path: [
-          [0.95, 0.05, 1.05],
-          [0.78, -0.02, 0.98],
+          [1.06, -0.34, 1.36],
+          [0.86, -0.38, 1.12],
         ],
-        lens: 0.46,
-        aside: [0, -0.1, 0.24],
+        lens: 0.42,
+        aside: [-0.1, 0.02, 0.26],
         jaw: 0.02,
         more: (t, who) => {
           const from = add(lerp(who.part(t, "handR"), who.part(t, "handL"), 0.5), [0, 0.02, 0.1]);

@@ -13,9 +13,7 @@ uniform vec3 uGlow;
 uniform float uBurn;
 uniform float uHull;
 uniform float uGhost;
-uniform float uTime;
 uniform float uFlat;
-uniform float uOver;
 in vec3 at;
 in vec3 normal;
 in vec3 still;
@@ -69,10 +67,27 @@ void main() {
   vec3 head = still - vec3(0., .69, .005);
   float day = dot(n, uSun) + (shut - 1.) * .55;
   if (paint == 2) day += .25 * sin(sway * 9. + still.x * 60.) * (1. - sway);
+  /* Cloth lies in folds where it bends: at the hips, the knees and above the boots. */
+  float fold = 0.;
+  if (paint == 5 || paint == 3) {
+    vec3 bends = exp(-pow((still.y + vec3(.04, .47, .82)) * vec3(7., 6., 9.), vec3(2.)));
+    float bent = bends.x + bends.y + bends.z, wave = texture(uNoise, vec2(still.x + still.z * .7, still.y * .45) * 1.1).r;
+    day += (wave - .47) * (.5 + bent);
+    fold = cel(bent * .09 - abs(fract(still.y * 7. + wave * 7.) - .5), 0.);
+  }
   float key = cel(day, .12), deep = cel(-day, .42);
   vec3 c = mix(shade * uSkyTint, lit * uSunTint, key);
   c = mix(c, shade * uSkyTint * .45, deep * .8);
+  c = mix(c, shade * uSkyTint * .7, fold * .85);
   if (paint != 1 && paint != 2) c *= mix(.42, 1., cel(shut, .3));
+  if (paint == 0 && still.z > .05) {
+    /* What a pencil draws on his chest and belly. */
+    vec2 s = vec2(abs(still.x), still.y);
+    float row = min(min(abs(s.y - .212), abs(s.y - .15)), abs(s.y - .09)) + step(.055, s.x);
+    float breast = abs(s.y - .3 - 5. * (s.x - .06) * (s.x - .06)) + step(.12, s.x);
+    float line = min(min(row, breast), s.x + step(.4, s.y) + step(s.y, .05)), w = fwidth(line);
+    c = mix(c, shade * uSkyTint * .7, smoothstep(.0028 + w, .0028, line) * clamp(.005 / w, 0., 1.) * .8);
+  }
   /* A band of light across the hair. */
   if (paint == 2) {
     float band = cel(1. - abs(sway - .3 + .06 * sin(still.x * 90.)) * 7., .5) * cel(day, -.05);

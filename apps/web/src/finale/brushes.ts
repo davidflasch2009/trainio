@@ -454,10 +454,9 @@ export function createBrushes(gl: WebGL2RenderingContext, format: number) {
       uHull: 0,
     });
   };
-  const fighter = (a: Actor, over: boolean) => {
-    const dressed = wardrobe.get(a.role);
-    if (!dressed) return;
-    const values = { ...dressed, uOver: Number(over) };
+  const fighter = (a: Actor) => {
+    const values = wardrobe.get(a.role);
+    if (!values) return;
     const now = a.body(time);
     gl.enable(gl.CULL_FACE);
     gl.cullFace(gl.FRONT);

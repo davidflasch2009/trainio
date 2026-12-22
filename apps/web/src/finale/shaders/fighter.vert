@@ -49,8 +49,8 @@ void main() {
   /* Whatever is fast leaves a trail behind it, as a pen would draw it. */
   if (uSmear > 0.) {
     vec3 way = at - vec4(p, 1.) * carried(51);
-    float behind = max(0., -dot(normal, way / max(length(way), 1e-4)));
-    at -= way * behind * (.35 + 1.1 * rnd(aAt.x * 26., aAt.y * 26., aAt.z * 26.).x) * uSmear;
+    float far = max(length(way), 1e-4), behind = max(0., -dot(normal, way / far));
+    at -= way * min(1., .32 / far) * behind * (.35 + 1.1 * rnd(aAt.x * 26., aAt.y * 26., aAt.z * 26.).x) * uSmear;
   }
   gl_Position = uCamera * vec4(at, 1.);
   if (uHull > 0.) {

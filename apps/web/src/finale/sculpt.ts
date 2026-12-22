@@ -254,6 +254,7 @@ export function lock(
   out: V,
   bone: number,
   paint: number,
+  loose: number,
 ): Mesh {
   const rings = 9;
   const sides = 8;
@@ -284,7 +285,7 @@ export function lock(
         u,
         [[bone, 1]],
         paint,
-        u,
+        u * loose,
       );
     }
   }

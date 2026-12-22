@@ -75,13 +75,13 @@ export function createEffects(b: Brushes) {
         uKind: 1,
         uHot: dim(white, 0.7),
         uCool: tint,
-        uPower: Math.exp(-age * 9),
+        uPower: Math.exp(-age * 16),
       });
       b.ring(where, way, 0.1 + 2.7 * force * (1 - Math.exp(-age * 6)), {
         uHot: white,
         uCool: tint,
         uWide: 0.36,
-        uPower: Math.exp(-age * 6.5) * 0.9,
+        uPower: Math.exp(-age * 9),
       });
     }
     if (flare > 0.03) {

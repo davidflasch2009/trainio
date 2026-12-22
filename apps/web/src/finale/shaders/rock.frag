@@ -18,8 +18,8 @@ void main() {
   vec3 n = normalize(normal), eye = uEye - at;
   float far = length(eye), day = dot(n, uSun);
   float rough = texture(uNoise, at.xz * .09 + at.y * vec2(.05, .13)).r - .5;
-  vec3 c = mix(uShade, uLit, smoothstep(.1, .16, day + rough * .5));
-  c = mix(c, uShade * .5, smoothstep(.3, .38, -day + rough * .4));
+  vec3 c = mix(uShade, uLit, smoothstep(.1, .14, day + rough * .16));
+  c = mix(c, uShade * .5, smoothstep(.3, .36, -day + rough * .16));
   /* Layers of old stone. */
   if (uMode < .5) {
     float layer = texture(uNoise, vec2(at.y * .035, at.x * .004)).r + rough * .1;

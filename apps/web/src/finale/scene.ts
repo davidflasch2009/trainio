@@ -167,6 +167,8 @@ export function createScene(b: Brushes, button: P, half: P) {
   /** From where the hero stands to where the rival hangs in the sky. A tall picture looks up steeply. */
   const climb = tall ? 1.05 : 0.5;
   const upward: V = [0, Math.sin(climb), Math.cos(climb)];
-  return { b, fx: createEffects(b), button, tall, upward, look, seen };
+  /** How far below the middle whoever stands on the ground stands: a tall picture has room above. */
+  const low = tall ? 1 : 0.2;
+  return { b, fx: createEffects(b), button, tall, low, upward, look, seen };
 }
 export type Scene = ReturnType<typeof createScene>;

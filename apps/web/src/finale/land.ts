@@ -349,6 +349,24 @@ const dregs = (b: Brushes, t: number) => {
   });
 };
 
+/** Stones that rise from the ground. Big ones only behind him: nothing may hide him. */
+export const loose = (b: Brushes, age: number) => {
+  for (const [count, from, wide, big] of [
+    [40, [0.3, 0, -4.4], 4, 0.3],
+    [90, none, 2.6, 0.045],
+  ] as const)
+    b.rocks(count, {
+      ...stone,
+      uMode: 2,
+      uFrom: from,
+      uAge: age,
+      uSeed: count,
+      uSpeed: 1.7,
+      uSpread: wide,
+      uFloor: floor + 0.1,
+      uSize: [big, big * 0.9, big * 0.9],
+    });
+};
 /** The hero as he burns from now on. */
 export const blazing = (body: (t: number) => Body, more: Partial<Actor> = {}): Actor => ({
   role: "hero",
@@ -380,7 +398,7 @@ export const rise = ({ b, fx, look, seen }: Scene): Shot => {
   ]);
   const height = number([
     [9, floor + 0.53],
-    [9.42, floor + 0.74, "both"],
+    [9.42, floor + 0.82, "both"],
   ]);
   const hero = fighter(
     "hero",
@@ -393,14 +411,14 @@ export const rise = ({ b, fx, look, seen }: Scene): Shot => {
     pose: poses.brace,
   }));
   const eye = path([
-    [beats.rise, [2.9, 0.75, 4.6]],
-    [9, [0.4, -0.2, 3.7], "both"],
-    [beats.blaze, [-1, -0.62, 2.5], "both"],
+    [beats.rise, [2.1, -0.15, 2.9]],
+    [9, [0.7, -0.62, 2.3], "both"],
+    [beats.blaze, [-0.75, -0.8, 1.9], "both"],
   ]);
   const view = once((t) =>
     look(
       eye(t),
-      [0, floor + 0.85 + 0.25 * power(t), 0],
+      [0, floor + 1 + 0.35 * power(t), 0],
       mix(0.14, -0.16, power(t)),
       0.46,
       rumble(t, 0.012 + 0.03 * throb(t) + 0.03 * power(t)),
@@ -451,17 +469,7 @@ export const rise = ({ b, fx, look, seen }: Scene): Shot => {
     back: (t) => {
       wasteland(b, t, crater, dim(cyan, 0.25 + 0.7 * throb(t)), dim(cyan, 0.05 * throb(t)));
       dregs(b, t);
-      b.rocks(46, {
-        ...stone,
-        uMode: 2,
-        uFrom: none,
-        uAge: t - 8.5,
-        uSeed: 4,
-        uSpeed: 1.4,
-        uSpread: 3.8,
-        uFloor: floor + 0.1,
-        uSize: [0.22, 0.2, 0.2],
-      });
+      loose(b, t - 8.4);
     },
     front: (t) => {
       b.sparks(260, {
@@ -502,6 +510,21 @@ export const rise = ({ b, fx, look, seen }: Scene): Shot => {
         cyan,
         0.4,
       );
+      // Light breaks out of the ground, more of it with every beat of his heart.
+      for (let i = 0; i < 14; i++) {
+        const bright =
+          ramp(t, 8.55 + i * 0.065, 8.8 + i * 0.065) * (0.6 + 0.4 * wobble(t * 23, i * 9));
+        if (bright <= 0) continue;
+        const [a, r] = [Math.PI * (1.05 + 0.9 * rand(i * 3.1)), 1.1 + 2.6 * rand(i * 5.7)];
+        const foot: V = [Math.cos(a) * r, floor, Math.sin(a) * r];
+        const high = 2.5 + 6 * rand(i * 7.7);
+        b.line(
+          [0, 0.4, 0.75, 1].map((k) => add(foot, mul([Math.cos(a) * 0.12, 1, 0], k * high))),
+          (k) => (0.03 + 0.07 * rand(i)) * (1 - k) ** 0.6 * (0.5 + power(t)),
+          dim(i % 3 ? cyan : glory, 0.5 * bright),
+          0.4,
+        );
+      }
     },
     film: (t) => ({
       center: seen(view(t), [0, floor + 0.7, 0]),
@@ -515,7 +538,7 @@ export const rise = ({ b, fx, look, seen }: Scene): Shot => {
 const sinceBlaze = (t: number) => t - beats.blaze;
 
 /** Everything he has. */
-export const blaze = ({ b, fx, look, seen }: Scene): Shot => {
+export const blaze = ({ b, fx, low, look, seen }: Scene): Shot => {
   const move = posture([
     [beats.blaze - 0.02, poses.brace],
     [beats.blaze + 0.09, poses.roar, "rest"],
@@ -523,7 +546,7 @@ export const blaze = ({ b, fx, look, seen }: Scene): Shot => {
   const hero = fighter(
     "hero",
     (t) => ({
-      at: [0, floor + 0.8 + 0.5 * smooth(ramp(sinceBlaze(t), 0, 0.5)), 0],
+      at: [0, floor + 0.88 + 0.5 * smooth(ramp(sinceBlaze(t), 0, 0.5)), 0],
       turn: [0.1, 0, 0],
       pose: move(t),
     }),
@@ -534,10 +557,10 @@ export const blaze = ({ b, fx, look, seen }: Scene): Shot => {
     return look(
       [
         mix(-0.5, 0.8, back),
-        mix(-0.4, 0.85, back),
-        mix(2.2, 3.1, back) + 0.5 * ramp(sinceBlaze(t), 0.1, 0.5),
+        mix(-0.7, -0.4, back),
+        mix(2.1, 2.7, back) + 0.4 * ramp(sinceBlaze(t), 0.1, 0.5),
       ],
-      [0, mix(0.2, 0.62, back), 0],
+      [0, mix(0.1, 0.3, back) + 0.55 * low, 0],
       mix(-0.16, 0.1, back),
       0.5,
       rumble(t, 0.05 + 0.13 * pulse(t, beats.blaze, 0.5)),
