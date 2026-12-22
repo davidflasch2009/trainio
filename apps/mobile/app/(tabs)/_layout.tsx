@@ -54,7 +54,8 @@ export default function TabsLayout() {
   return (
     <Tabs
       screenListeners={({ route }) => ({
-        focus: () => Storage.setItemSync(lastTabKey, route.name),
+        // A full disk only costs the tab to open with next time.
+        focus: () => void Storage.setItem(lastTabKey, route.name).catch(() => {}),
       })}
       screenOptions={{
         tabBarShowLabel: settings.navLabels,
