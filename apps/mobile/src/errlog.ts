@@ -1,9 +1,10 @@
 import { app } from "@trainio/core/app";
-import { appendError, errorEntry, type ErrorEntry } from "@trainio/core/errors";
+import { appendError, errorEntry, quietError, type ErrorEntry } from "@trainio/core/errors";
 import { modelOf } from "@trainio/core/model";
 import { Storage } from "expo-sqlite/kv-store";
+import { router } from "expo-router";
 import { useSyncExternalStore } from "react";
-import { Dimensions, Platform } from "react-native";
+import { Alert, Dimensions, Platform } from "react-native";
 import { language, t } from "./i18n.ts";
 import { store } from "./store.ts";
 
@@ -20,8 +21,10 @@ const read = (): ErrorEntry[] => {
 let entries = read();
 const write = (next: ErrorEntry[]) => {
   entries = next;
-  if (next.length) Storage.setItemSync(key, JSON.stringify(next));
-  else Storage.removeItemSync(key);
+  try {
+    if (next.length) Storage.setItemSync(key, JSON.stringify(next));
+    else Storage.removeItemSync(key);
+  } catch {}
   for (const listener of listeners) listener();
 };
 const subscribe = (listener: () => void) => {
@@ -32,10 +35,41 @@ const subscribe = (listener: () => void) => {
 export const useErrors = () => useSyncExternalStore(subscribe, () => entries);
 export const clearErrors = () => write([]);
 
+const log = (error: unknown, where: string) => {
+  const entry = errorEntry(error, where, app.version, "", Date.now());
+  write(appendError(entries, entry));
+  return entry;
+};
+
 const previous = ErrorUtils.getGlobalHandler();
 ErrorUtils.setGlobalHandler((error, fatal) => {
-  write(appendError(entries, errorEntry(error, t("err.where.error"), app.version, "", Date.now())));
+  log(error, t("err.where.error"));
   previous(error, fatal);
+});
+
+let lastAlert = 0;
+/** Logs an action that failed and says so, at most every 4 s. */
+export function actionFailed(error: unknown) {
+  console.error("[Trainio]", error);
+  const { msg } = log(error, t("err.where.action"));
+  if (quietError(msg) || Date.now() - lastAlert < 4000) return;
+  lastAlert = Date.now();
+  Alert.alert(t("err.toast", { msg: msg.slice(0, 90) }), undefined, [
+    { text: t("err.details"), onPress: () => router.push("/errlog") },
+    { text: t("dialog.ok") },
+  ]);
+}
+
+declare const HermesInternal: {
+  enablePromiseRejectionTracker: (options: {
+    allRejections: boolean;
+    onUnhandled: (id: number, reason: unknown) => void;
+  }) => void;
+};
+// React Native watches for unhandled rejections in development only.
+HermesInternal.enablePromiseRejectionTracker({
+  allRejections: true,
+  onUnhandled: (_, reason) => actionFailed(reason),
 });
 
 export const when = (ms: number) => new Date(ms).toLocaleString(language);
