@@ -1,4 +1,5 @@
-import { beats } from "./beats.ts";
+import { beats, on } from "./beats.ts";
+import { createInstruments } from "./instruments.ts";
 
 type Cue = readonly [at: number, play: (at: number) => void];
 
@@ -13,306 +14,279 @@ const shower = (
     const k = (i + Math.random()) / count;
     return [from + k ** 1.6 * span, (at) => play(at, k)];
   });
+/** So many semitones above the D in the middle. */
+const d = (steps: number) => 293.66 * 2 ** (steps / 12);
+type Notes = readonly (readonly [from: number, step: number, beats: number])[];
 
-const curveOf = (shape: (x: number) => number) =>
-  new Float32Array(513).map((_, i) => shape(i / 256 - 1));
-
-/** The score of the show, played into `out`. Whoever performs it tells the time with every frame:
- *  only what comes next is planned, so that no frame has to wait for the whole of it. */
+/** The score of the show, played into `out`: only what comes next is planned, so that no frame has
+ *  to wait for the whole of it. */
 export function createScore(ctx: BaseAudioContext, out: AudioNode) {
-  const rate = ctx.sampleRate;
-  let start = -Infinity;
-  const when = (at: number) => Math.max(ctx.currentTime, start + at);
+  const play = createInstruments(ctx, out);
 
-  const hiss = ctx.createBuffer(1, rate * 2, rate);
-  const samples = hiss.getChannelData(0);
-  for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
-  const hall = ctx.createBuffer(2, rate * 2, rate);
-  for (const side of [0, 1]) {
-    const wave = hall.getChannelData(side);
-    for (let i = 0; i < wave.length; i++)
-      wave[i] = (Math.random() * 2 - 1) * (1 - i / wave.length) ** 3.2;
-  }
-  const crunch = curveOf((x) => Math.tanh(x * 3.4));
-
-  // However much comes together, it never gets louder than the last curve lets it.
-  const limit = ctx.createWaveShaper();
-  limit.curve = curveOf((x) => Math.tanh(x * 1.5));
-  limit.connect(out);
-  const mix = ctx.createDynamicsCompressor();
-  mix.threshold.value = -18;
-  mix.ratio.value = 5;
-  mix.attack.value = 0.003;
-  mix.release.value = 0.14;
-  mix.connect(limit);
-  const room = ctx.createConvolver();
-  room.buffer = hall;
-  const wet = ctx.createGain();
-  wet.gain.value = 0.3;
-  room.connect(wet).connect(mix);
-
-  /** A gain that goes from one level to the next; everything runs through one. */
-  const shape = (
-    at: number,
-    levels: readonly (readonly [after: number, level: number])[],
-    pan = 0,
-  ) => {
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.0001, when(at));
-    for (const [after, level] of levels)
-      gain.gain.exponentialRampToValueAtTime(level, when(at + after));
-    const side = ctx.createStereoPanner();
-    side.pan.value = pan;
-    gain.connect(side).connect(mix);
-    side.connect(room);
-    return gain;
-  };
-  const swell = (at: number, peak: number, attack: number, length: number, pan = 0) =>
-    shape(
-      at,
-      [
-        [attack, peak],
-        [length, 0.0001],
-      ],
-      pan,
-    );
-  /** Grows from the first moment on and stops dead after `length`. */
-  const rise = (at: number, peak: number, length: number) =>
-    shape(at, [
-      [length * 0.12, peak * 0.2],
-      [length - 0.02, peak],
-      [length, 0.0001],
+  /** Drums in 16ths: `k` below, `s` above, `h` nothing but metal; a capital crashes. */
+  const groove = (from: number, score: string): Cue[] =>
+    Array.from(score.replaceAll(" ", ""), (what, i): Cue => [
+      on(from + i / 4),
+      (at) => {
+        if ("kK".includes(what)) play.kick(at, 0.9);
+        if ("sS".includes(what)) play.snare(at, 0.55);
+        if (what !== ".") play.hat(at, 0.1);
+        if ("KS".includes(what)) play.hat(at, 0.28, 1.3);
+      },
     ]);
-  const tone = (
-    type: OscillatorType,
-    at: number,
-    length: number,
-    pitch: readonly [from: number, to: number, glide: number],
-    to: AudioNode,
-  ) => {
-    const osc = ctx.createOscillator();
-    osc.type = type;
-    osc.frequency.setValueAtTime(pitch[0], when(at));
-    osc.frequency.exponentialRampToValueAtTime(pitch[1], when(at + pitch[2]));
-    osc.connect(to);
-    osc.start(when(at));
-    osc.stop(when(at + length));
-  };
-  const noise = (
-    type: BiquadFilterType,
-    at: number,
-    length: number,
-    sweep: readonly [from: number, to: number, q: number],
-    to: AudioNode,
-  ) => {
-    const source = ctx.createBufferSource();
-    source.buffer = hiss;
-    source.loop = true;
-    const filter = ctx.createBiquadFilter();
-    filter.type = type;
-    filter.Q.value = sweep[2];
-    filter.frequency.setValueAtTime(sweep[0], when(at));
-    filter.frequency.exponentialRampToValueAtTime(sweep[1], when(at + length));
-    source.connect(filter).connect(to);
-    source.start(when(at), Math.random());
-    source.stop(when(at + length));
-  };
-
-  /** A fist: the crack, the body that drops to the floor and the air it throws up. */
-  const blow = (at: number, force: number, pan = 0) => {
-    const long = 0.1 + force * 1.3;
-    const drive = ctx.createWaveShaper();
-    drive.curve = crunch;
-    drive.connect(swell(at, 0.6 * force, 0.004, long, pan));
-    tone("sine", at, long, [150 + force * 50, 40, 0.09 + force * 0.13], drive);
-    noise("lowpass", at, long, [5200, 90, 0.7], swell(at, 0.75 * force, 0.003, long * 0.8, pan));
-    noise("bandpass", at, 0.12, [2100, 600, 1.1], swell(at, 1.1 * force, 0.001, 0.12, pan));
-    noise("highpass", at, 0.05, [2600, 4200, 0.7], swell(at, 0.5 * force, 0.001, 0.045, pan));
-  };
-  const clash = (at: number, root: number) => {
-    const ring = swell(at, 0.07, 0.002, 0.42);
-    for (const partial of [1, 1.47, 2.09, 2.56, 3.71])
-      tone("square", at, 0.42, [root * partial, root * partial * 0.985, 0.4], ring);
-  };
-  /** Something too fast to see: it chirps where it vanishes and tears the air on its way. */
-  const dash = (at: number, length: number, peak: number, pan: number) => {
-    tone("sine", at, 0.09, [900, 3600, 0.07], swell(at, peak * 0.25, 0.01, 0.09, -pan));
-    noise(
-      "bandpass",
-      at,
-      length,
-      [260, 4200, 1.6],
-      swell(at, peak, length * 0.85, length + 0.03, pan),
-    );
-  };
-  const spark = (at: number, peak: number) =>
-    noise(
-      "highpass",
-      at,
-      0.04,
-      [3000 + Math.random() * 4000, 7000, 3],
-      swell(at, peak, 0.001, 0.012 + Math.random() * 0.03, Math.random() * 1.6 - 0.8),
-    );
-  const glass = (at: number, peak: number) => {
-    const pitch = 2200 * 2 ** (Math.random() * 1.9);
-    tone(
-      "sine",
-      at,
-      0.3,
-      [pitch, pitch * 0.997, 0.2],
-      swell(at, peak, 0.001, 0.06 + Math.random() * 0.22, Math.random() * 1.6 - 0.8),
-    );
-  };
-  /** A blade drawn, an eye that flashes: a scrape upwards that rings on. */
-  const shing = (at: number, root: number, peak: number) => {
-    noise("bandpass", at, 0.2, [root, root * 3.4, 5], swell(at, peak * 5, 0.07, 0.2));
-    const ring = swell(at + 0.03, peak, 0.012, 0.8);
-    for (const partial of [1, 1.51, 2.24, 2.83])
-      tone("sine", at + 0.03, 0.8, [root * partial * 0.96, root * partial, 0.06], ring);
-  };
-  /** Everything is drawn in, louder and an octave higher. */
-  const pull = (at: number, to: number, notes: readonly number[], peak: number) => {
-    const length = to - at;
-    const gain = rise(at, peak, length);
-    const filter = ctx.createBiquadFilter();
-    filter.type = "lowpass";
-    filter.Q.value = 5;
-    filter.frequency.setValueAtTime(140, when(at));
-    filter.frequency.exponentialRampToValueAtTime(5200, when(to));
-    filter.connect(gain);
-    for (const note of notes)
-      for (const detune of [0.994, 1.006])
-        tone("sawtooth", at, length, [note * detune, note * detune * 2, length], filter);
-    noise("bandpass", at, length, [300, 6400, 1.2], gain);
-  };
-  /** Many voices on an open "a", a little out of tune as people are. */
-  const choir = (
-    at: number,
-    length: number,
-    attack: number,
-    notes: readonly number[],
-    peak: number,
-  ) => {
-    const mouth = swell(at, peak, attack, length);
-    const chest = ctx.createGain();
-    for (const [pitch, q, loud] of [
-      [750, 4, 1],
-      [1200, 6, 0.7],
-      [2700, 7, 0.4],
-    ] as const) {
-      const throat = ctx.createBiquadFilter();
-      throat.type = "bandpass";
-      throat.frequency.value = pitch;
-      throat.Q.value = q;
-      const share = ctx.createGain();
-      share.gain.value = loud;
-      chest.connect(throat).connect(share).connect(mouth);
-    }
-    for (const note of notes)
-      for (const detune of [0.992, 1, 1.007])
-        tone("sawtooth", at, length, [note * detune * 0.98, note * detune, 0.09], chest);
-  };
-  /** The flames around him flutter faster and faster. */
-  const flames = (at: number, to: number, peak: number) => {
-    const length = to - at;
-    const flutter = ctx.createGain();
-    flutter.gain.value = 0.6;
-    const depth = ctx.createGain();
-    depth.gain.value = 0.4;
-    depth.connect(flutter.gain);
-    tone("triangle", at, length, [9, 21, length], depth);
-    flutter.connect(rise(at, peak, length));
-    noise("bandpass", at, length, [260, 1500, 0.8], flutter);
-    noise("lowpass", at, length, [150, 480, 1], flutter);
-  };
-  /** The engine under the fight: short low strokes, one semitone up now and then. */
-  const gallop = (at: number, note: number, peak: number) => {
-    const filter = ctx.createBiquadFilter();
-    filter.type = "lowpass";
-    filter.frequency.setValueAtTime(1500, when(at));
-    filter.frequency.exponentialRampToValueAtTime(180, when(at + 0.09));
-    filter.connect(swell(at, peak, 0.004, 0.1));
-    for (const octave of [1, 2.01]) tone("sawtooth", at, 0.1, [note * octave, note, 0.6], filter);
-  };
+  const roll = (from: number, to: number): Cue[] =>
+    Array.from({ length: (to - from) * 8 }, (_, i): Cue => [
+      on(from + i / 8),
+      (at) => play.snare(at, 0.1 + (0.4 * i) / ((to - from) * 8)),
+    ]);
+  const riff = (chords: Notes): Cue[] =>
+    chords.flatMap(([from, step, long]): Cue[] => [
+      [on(from), (at) => play.guitar(at, d(step - 24), long * 0.375, 0.17)],
+      ...Array.from({ length: long * 4 }, (_, i): Cue => [
+        on(from + i / 4),
+        (at) => play.bass(at, d(step - 24), i % 4 ? 0.3 : 0.5),
+      ]),
+    ]);
+  const tune = (notes: Notes): Cue[] =>
+    notes.map(([from, step, long]) => [
+      on(from),
+      (at) => play.lead(at, d(step), long * 0.375, 0.13),
+    ]);
+  /** Everything breaks and falls down for a while. */
+  const rumble = (at: number, length: number, peak: number): Cue => [
+    at,
+    (now) =>
+      play.noise(
+        "lowpass",
+        now,
+        length,
+        [1900, 130, 0.6],
+        play.shape(now, [
+          [0.05, peak],
+          [length * 0.5, peak * 0.4],
+          [length, 0.0001],
+        ]),
+      ),
+  ];
 
   const cues: readonly Cue[] = [
-    [beats.strike, (at) => blow(at, 0.9)],
-    [beats.strike, (at) => clash(at, 620)],
-    ...shower(10, beats.strike + 0.02, 0.24, (at) => glass(at, 0.05)),
-    [0.2, (at) => pull(at, beats.hush, [55, 82.4, 110], 0.3)],
-    [beats.hush, (at) => tone("sine", at, 0.12, [5200, 5200, 0.1], swell(at, 0.03, 0.01, 0.12))],
+    [beats.strike, (at) => play.blow(at, 1)],
+    [beats.strike, (at) => play.clash(at, 620)],
+    ...shower(10, beats.strike + 0.02, 0.24, (at) => play.glass(at, 0.05)),
+    [0.2, (at) => play.pull(at, beats.dark, [55, 82.4, 110], 0.3)],
+    [0.6, (at) => play.shing(at, 1760, 0.1)],
+    [0.75, (at) => play.shing(at, 1245, 0.1)],
+    [0.7, (at) => play.pull(at, beats.boom, [36.7, 73.4, 110], 0.4)],
 
-    [beats.boom, (at) => blow(at, 1.3)],
-    [beats.boom + 0.06, (at) => blow(at, 0.7, 0.4)],
-    [beats.boom + 0.14, (at) => blow(at, 0.5, -0.5)],
+    [beats.boom, (at) => play.blow(at, 1.5)],
+    [beats.boom + 0.09, (at) => play.blow(at, 0.7, 0.4)],
+    rumble(beats.boom, 1.5, 0.8),
+    ...shower(24, beats.boom + 0.1, 0.8, (at) => play.spark(at, 0.18)),
+    ...groove(0, "K..... k.s.kks. k.s.kks. k.s.k.s. k.s.kks. k.s."),
+    ...riff([
+      [0, 0, 1.5],
+      [1.5, 0, 2.5],
+      [4, 8, 2],
+      [6, 10, 2],
+      [8, 0, 2.5],
+    ]),
+    ...tune([
+      [1.5, 7, 0.5],
+      [2, 12, 1],
+      [3, 10, 0.5],
+      [3.5, 12, 0.5],
+      [4, 15, 1],
+      [5, 14, 0.5],
+      [5.5, 12, 0.5],
+      [6, 14, 1],
+      [7, 10, 0.5],
+      [7.5, 5, 0.5],
+      [8, 7, 1],
+      [9, 12, 0.5],
+      [9.5, 15, 0.5],
+      [10, 17, 0.5],
+      [10.5, 19, 1.9],
+    ]),
+    ...beats.crossings.flatMap((hit, i): Cue[] => [
+      [hit - 0.22, (at) => play.dash(at, 0.22, 0.6, i % 2 ? 0.8 : -0.8)],
+      [hit, (at) => play.blow(at, 0.85)],
+      [hit, (at) => play.clash(at, [540, 660, 780][i] ?? 600)],
+    ]),
+    ...beats.blows.flatMap((hit, i): Cue[] => [
+      [hit - 0.1, (at) => play.dash(at, 0.1, 0.35, i % 2 ? 0.6 : -0.6)],
+      [
+        hit,
+        (at) =>
+          play.blow(
+            at,
+            [0.4, 0.5, 0.3, 0.6, 0.35, 0.9, 0.65, 0.35, 0.8, 1][i] ?? 0.5,
+            i % 2 ? 0.3 : -0.3,
+          ),
+      ],
+      ...shower(4, hit + 0.02, 0.14, (at) => play.spark(at, 0.12)),
+    ]),
+
+    [beats.clash, (at) => play.blow(at, 1.4)],
+    [beats.clash, (at) => play.clash(at, 330)],
+    [beats.clash, (at) => play.beam(at, beats.barrage, 0.12)],
+    [beats.clash, (at) => play.pull(at, beats.barrage, [73.4, 110, 155.6], 0.35)],
+    ...roll(10.5, 12.5),
+    ...beats.flurry.map((hit, i): Cue => [
+      hit,
+      (at) => play.blow(at, 0.32 + (i % 3) * 0.06, i % 2 ? 0.6 : -0.6),
+    ]),
+    ...groove(12.5, "kkskkksS.k"),
+    [beats.broken, (at) => play.blow(at, 0.9)],
+    [beats.kick - 0.12, (at) => play.dash(at, 0.12, 0.7, 0)],
+    [beats.kick, (at) => play.blow(at, 1.5)],
+
     [
-      beats.boom + 0.02,
+      beats.kick + 0.05,
       (at) => {
-        const roar = shape(at, [
-          [0.05, 0.9],
-          [0.8, 0.4],
-          [1.5, 0.0001],
+        const length = beats.slam - beats.kick - 0.05;
+        const wind = play.shape(at, [
+          [0.1, 0.12],
+          [length - 0.02, 0.4],
+          [length, 0.0001],
         ]);
-        noise("lowpass", at, 1.5, [1900, 160, 0.6], roar);
+        play.tone("sine", at, length, [1500, 190, length], wind);
+        play.noise("bandpass", at, length, [2600, 500, 1.4], wind);
       },
     ],
-    ...shower(30, beats.boom + 0.12, 0.8, (at) => spark(at, 0.2)),
+    ...beats.spires.flatMap((hit, i): Cue[] => [
+      [hit, (at) => play.blow(at, 1, [-0.4, 0.4, 0][i])],
+      rumble(hit, 0.5, 0.5),
+    ]),
+    [beats.slam, (at) => play.blow(at, 1.6)],
+    [beats.slam + 0.05, (at) => play.blow(at, 0.9)],
+    rumble(beats.slam, 1.9, 1),
+    ...shower(26, beats.slam + 0.15, 1.1, (at) => play.spark(at, 0.1)),
 
-    ...Array.from({ length: 20 }, (_, i): Cue => {
-      const climb = Math.max(0, i - 14);
-      return [
-        beats.duel + i * 0.1,
-        (at) => gallop(at, 73.4 * 2 ** (climb / 12), i % 4 ? 0.45 : 0.7),
-      ];
-    }),
+    ...beats.throbs.flatMap((hit, i): Cue[] => [
+      [hit, (at) => play.kick(at, 0.8 + i * 0.1)],
+      [hit, (at) => play.horns(at, [36.7, 73.4], 0.36, 0.12 + i * 0.05)],
+    ]),
+    [beats.rise, (at) => play.choir(at, beats.blaze - at, 0.9, [d(-12), d(-5)], 0.35)],
+    [on(21), (at) => play.pull(at, beats.blaze, [73.4, 110, 146.8], 0.4)],
+    ...shower(20, beats.rise + 0.4, 0.9, (at, k) => play.spark(at, 0.05 + k * 0.1)),
+
+    [beats.blaze, (at) => play.blow(at, 1.5)],
+    [beats.blaze + 0.09, (at) => play.blow(at, 0.8)],
+    rumble(beats.blaze, 1.2, 0.8),
+    [beats.blaze, (at) => play.flames(at, beats.gaze, 0.5)],
+    [
+      beats.blaze,
+      (at) => play.choir(at, beats.gaze - at + 0.2, 0.05, [d(-4), d(3), d(8), d(12)], 0.7),
+    ],
+    ...groove(22.5, "K..kS..kkk"),
+    ...riff([
+      [22.5, 8, 1],
+      [23.5, 10, 1.5],
+    ]),
+    ...tune([
+      [22.5, 15, 1],
+      [23.5, 19, 1.4],
+    ]),
+
+    [beats.gaze, (at) => play.shing(at, 1760, 0.12)],
+    [beats.gaze + 0.16, (at) => play.horns(at, [d(-23), d(-24)], 0.55, 0.28)],
+    [beats.stare, (at) => play.shing(at, 2637, 0.1)],
+    [beats.stare, (at) => play.pull(at, beats.blitz, [110, 146.8, 220], 0.3)],
     ...beats.hits.flatMap((hit, i): Cue[] => [
-      [hit - 0.24, (at) => dash(at, 0.24, 0.6, i % 2 ? 0.8 : -0.8)],
-      [hit, (at) => blow(at, 0.8 + i * 0.08)],
-      [hit, (at) => clash(at, [540, 660, 780][i] ?? 600)],
-      ...shower(6, hit + 0.02, 0.16, (at) => spark(at, 0.14)),
+      [hit - 0.094, (at) => play.dash(at, 0.09, 0.7, i % 2 ? 0.8 : -0.8)],
+      [hit, (at) => play.blow(at, 0.75 + i * 0.05, i % 2 ? -0.4 : 0.4)],
+      ...shower(5, hit + 0.01, 0.12, (at) => play.spark(at, 0.14)),
     ]),
-    ...Array.from({ length: 12 }, (_, i): Cue => [
-      beats.barrage + i * 0.042,
-      (at) => blow(at, 0.3 + (i % 3) * 0.07, i % 2 ? 0.6 : -0.6),
+    ...groove(27, "kkskkkskkkskksss"),
+    ...riff([
+      [27, 0, 1],
+      [28, 3, 1],
+      [29, 5, 1],
+      [30, 8, 0.5],
+      [30.5, 10, 0.5],
     ]),
+    ...tune([0, 3, 7, 10, 12, 15, 17, 19].map((step, i) => [27 + i / 2, step, 0.5])),
+    [beats.launch, (at) => play.blow(at, 1.5)],
+    [beats.launch, (at) => play.guitar(at, d(-24), 0.36, 0.2)],
+    [
+      beats.launch + 0.02,
+      (at) => play.tone("sine", at, 0.4, [240, 2400, 0.38], play.swell(at, 0.16, 0.02, 0.4)),
+    ],
 
-    [beats.power, (at) => pull(at, beats.blaze, [73.4, 110, 146.8], 0.4)],
-    [beats.power, (at) => flames(at, beats.stare, 0.5)],
-    ...shower(30, beats.power + 0.1, 1, (at, k) => spark(at, 0.08 + k * 0.1)),
-    [beats.blaze, (at) => blow(at, 1.1)],
-    [beats.blaze, (at) => choir(at, beats.stare - at, 0.05, [146.8, 220, 293.7, 349.2], 0.8)],
-    [beats.blaze + 0.05, (at) => pull(at, beats.stare, [146.8, 220, 293.7], 0.2)],
+    [beats.charge, (at) => play.horns(at, [d(-24), d(-23), d(-17)], 0.6, 0.5)],
+    [beats.charge, (at) => play.pull(at, beats.answer, [41.2, 61.7, 65.4], 0.35)],
+    [beats.answer, (at) => play.pull(at, beats.fire, [146.8, 220, 293.7], 0.5)],
+    [beats.answer, (at) => play.flames(at, beats.fire, 0.4)],
+    ...shower(24, beats.answer, 0.55, (at, k) => play.spark(at, 0.06 + k * 0.12)),
+    ...roll(34, 35),
 
-    [beats.stare, (at) => shing(at, 1760, 0.13)],
-    [beats.stare + 0.13, (at) => shing(at, 1245, 0.11)],
-    [beats.shock - 0.12, (at) => shing(at, 2637, 0.08)],
-    [beats.shock, (at) => blow(at, 0.5)],
-    [beats.shock, (at) => choir(at, 0.3, 0.006, [233.1, 246.9, 349.2, 370], 0.6)],
+    [beats.fire, (at) => play.blow(at, 1.6)],
+    [beats.fire + 0.06, (at) => play.blow(at, 1)],
+    [beats.fire, (at) => play.beam(at, beats.silence, 0.3)],
+    [beats.fire, (at) => play.choir(at, beats.silence - at, 0.08, [d(0), d(7), d(12), d(15)], 0.6)],
+    [beats.meet, (at) => play.blow(at, 1.4)],
+    ...groove(35, "K... k.s.kks. k.s.kks.ss"),
+    ...riff([
+      [35, 0, 1],
+      [36, 8, 1],
+      [37, 3, 1],
+      [38, 10, 1],
+      [39, 8, 0.5],
+      [39.5, 10, 0.5],
+      [40, 12, 0.5],
+    ]),
+    ...tune([
+      [35.5, 19, 0.5],
+      [36, 24, 1],
+      [37, 22, 0.5],
+      [37.5, 24, 0.5],
+      [38, 27, 1],
+      [39, 26, 0.5],
+      [39.5, 24, 0.5],
+      [40, 31, 0.5],
+    ]),
+    ...shower(30, beats.meet, 1.8, (at) => play.spark(at, 0.12)),
+    [beats.surge, (at) => play.blow(at, 1.2)],
 
-    [beats.rush, (at) => pull(at, beats.smash, [146.8, 220], 0.4)],
-    [beats.rush, (at) => dash(at, beats.smash - at, 0.5, 0)],
-    [beats.smash, (at) => blow(at, 1.5)],
-    [beats.smash, (at) => clash(at, 410)],
-    ...shower(16, beats.smash + 0.02, 0.36, (at) => glass(at, 0.07)),
-    [beats.burst, (at) => blow(at, 0.7)],
+    [
+      beats.silence,
+      (at) => play.tone("sine", at, 0.3, [3520, 3520, 0.1], play.swell(at, 0.05, 0.03, 0.3)),
+    ],
+    [beats.nova, (at) => play.blow(at, 1.7)],
+    [beats.nova + 0.07, (at) => play.blow(at, 1.3, 0.3)],
+    [beats.nova + 0.2, (at) => play.blow(at, 1, -0.4)],
+    rumble(beats.nova, 2.4, 1.2),
+    [beats.nova, (at) => play.choir(at, 1.5, 0.05, [d(-12), d(-5), d(0), d(4)], 0.7)],
+    [beats.nova, (at) => play.guitar(at, d(-24), 1.1, 0.2)],
 
-    [beats.shatter, (at) => blow(at, 0.6)],
+    [beats.dive, (at) => play.pull(at, beats.smash, [146.8, 220], 0.4)],
+    [beats.dive, (at) => play.dash(at, beats.smash - at, 0.5, 0)],
+    ...roll(44, 45.5),
+    [beats.smash, (at) => play.blow(at, 1.6)],
+    [beats.smash, (at) => play.clash(at, 410)],
+    ...shower(18, beats.smash + 0.02, 0.45, (at) => play.glass(at, 0.07)),
+
+    [beats.shatter, (at) => play.blow(at, 0.7)],
     [
       beats.shatter,
-      (at) => noise("highpass", at, 0.5, [2400, 6500, 0.8], swell(at, 0.35, 0.003, 0.5)),
+      (at) => play.noise("highpass", at, 0.5, [2400, 6500, 0.8], play.swell(at, 0.35, 0.003, 0.5)),
     ],
-    ...shower(48, beats.shatter, 1.1, (at, k) => glass(at, 0.13 * (1 - k * 0.8))),
-    [beats.shatter + 0.04, (at) => choir(at, 3.6, 0.12, [146.8, 220, 293.7, 370, 440], 0.45)],
-    ...[587.3, 740, 880, 1174.7].map((pitch, i): Cue => [
-      beats.shatter + 0.22 + i * 0.09,
-      (at) => tone("triangle", at, 1.8, [pitch, pitch, 0.1], swell(at, 0.1, 0.004, 1.8)),
+    ...shower(48, beats.shatter, 1.1, (at, k) => play.glass(at, 0.13 * (1 - k * 0.8))),
+    [
+      beats.shatter + 0.04,
+      (at) => play.choir(at, 3.6, 0.12, [d(-12), d(-5), d(0), d(4), d(7)], 0.45),
+    ],
+    ...[12, 16, 19, 24].map((step, i): Cue => [
+      beats.shatter + 0.22 + i * 0.094,
+      (at) =>
+        play.tone("triangle", at, 1.8, [d(step), d(step), 0.1], play.swell(at, 0.1, 0.004, 1.8)),
     ]),
   ];
   const ahead = cues.toSorted(([a], [b]) => a - b);
   let next = 0;
+  /** Whoever performs it tells the time with every frame. */
   return (t: number) => {
-    const now = ctx.currentTime - t;
-    if (Math.abs(now - start) > 0.08) start = now;
+    play.follow(t);
     for (let cue = ahead[next]; cue && cue[0] < t + 0.15; cue = ahead[++next])
       if (cue[0] > t - 0.05) cue[1](cue[0]);
   };

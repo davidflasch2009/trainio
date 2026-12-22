@@ -1,43 +1,45 @@
+import type { Mesh } from "./sculpt.ts";
 import common from "./shaders/common.glsl?raw";
 
 type Value = number | readonly number[] | Float32Array | WebGLTexture;
 
+/** Compiling takes the driver a while: `make` sets it going, and once that is `ready`, `read` asks
+ *  for the inputs. Asked any earlier, the whole page would stand still. */
 export function program(gl: WebGL2RenderingContext, vertex: string, fragment: string) {
   const parallel = gl.getExtension("KHR_parallel_shader_compile");
   const p = gl.createProgram();
-  const parts = [
-    [gl.VERTEX_SHADER, vertex],
-    [gl.FRAGMENT_SHADER, fragment],
-  ] as const;
-  const shaders = parts.map(([type, source]) => {
-    const s = gl.createShader(type);
-    if (!s) throw new Error("shader lost");
-    gl.shaderSource(
-      s,
-      `#version 300 es\nprecision highp float;\nprecision highp int;\n${common}${source}`,
-    );
-    gl.compileShader(s);
-    gl.attachShader(p, s);
-    return s;
-  });
-  gl.linkProgram(p);
-  let uniforms: Map<string, { at: WebGLUniformLocation; type: number }> | null = null;
-  const read = () => {
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS))
-      throw new Error(shaders.map((s) => gl.getShaderInfoLog(s)).join("\n"));
-    const found = new Map<string, { at: WebGLUniformLocation; type: number }>();
-    const count = Number(gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS));
-    for (let i = 0; i < count; i++) {
-      const info = gl.getActiveUniform(p, i);
-      const at = info && gl.getUniformLocation(p, info.name);
-      if (at) found.set(info.name.replace("[0]", ""), { at, type: info.type });
-    }
-    return found;
-  };
+  const shaders: WebGLShader[] = [];
+  const uniforms = new Map<string, { at: WebGLUniformLocation; type: number }>();
   return {
+    make: () => {
+      for (const [type, source] of [
+        [gl.VERTEX_SHADER, vertex],
+        [gl.FRAGMENT_SHADER, fragment],
+      ] as const) {
+        const s = gl.createShader(type);
+        if (!s) throw new Error("shader lost");
+        gl.shaderSource(
+          s,
+          `#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\n${common}${source}`,
+        );
+        gl.compileShader(s);
+        gl.attachShader(p, s);
+        shaders.push(s);
+      }
+      gl.linkProgram(p);
+    },
     ready: () => !parallel || Boolean(gl.getProgramParameter(p, parallel.COMPLETION_STATUS_KHR)),
+    read: () => {
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS))
+        throw new Error(shaders.map((s) => gl.getShaderInfoLog(s)).join("\n"));
+      const count = Number(gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS));
+      for (let i = 0; i < count; i++) {
+        const info = gl.getActiveUniform(p, i);
+        const at = info && gl.getUniformLocation(p, info.name);
+        if (at) uniforms.set(info.name.replace("[0]", ""), { at, type: info.type });
+      }
+    },
     use: (values: Record<string, Value>) => {
-      uniforms ??= read();
       gl.useProgram(p);
       let unit = 0;
       for (const [name, value] of Object.entries(values)) {
@@ -52,6 +54,7 @@ export function program(gl: WebGL2RenderingContext, vertex: string, fragment: st
         else if (u.type === gl.FLOAT_VEC3) gl.uniform3fv(u.at, value);
         else if (u.type === gl.FLOAT_VEC4) gl.uniform4fv(u.at, value);
         else if (u.type === gl.FLOAT_MAT3) gl.uniformMatrix3fv(u.at, false, value);
+        else if (u.type === gl.FLOAT_MAT4) gl.uniformMatrix4fv(u.at, false, value);
         else gl.uniform1fv(u.at, value);
       }
     },
@@ -71,13 +74,14 @@ function texture(gl: WebGL2RenderingContext, small: number, wrap: number) {
   return t;
 }
 
-/** A picture to paint on and to read from. */
+/** A picture to paint on and to read from, `deep` with a second one of how far everything is. */
 export function target(
   gl: WebGL2RenderingContext,
   w: number,
   h: number,
   format: number,
   wrap: number = gl.CLAMP_TO_EDGE,
+  deep = false,
 ) {
   const content = texture(gl, gl.LINEAR, wrap);
   gl.texStorage2D(gl.TEXTURE_2D, 1, format, w, h);
@@ -88,13 +92,21 @@ export function target(
   };
   bind();
   gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, content, 0);
+  const depth = deep ? texture(gl, gl.NEAREST, wrap) : null;
+  if (depth) {
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, w, h);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, depth, 0);
+  }
   gl.clearColor(0, 0, 0, 0);
   gl.clear(gl.COLOR_BUFFER_BIT);
   return {
     texture: content,
+    depth: depth ?? content,
     bind,
     free: () => {
       gl.deleteTexture(content);
+      gl.deleteTexture(depth);
       gl.deleteFramebuffer(frame);
     },
   };
@@ -108,3 +120,38 @@ export function picture(gl: WebGL2RenderingContext, from: HTMLCanvasElement) {
   gl.generateMipmap(gl.TEXTURE_2D);
   return content;
 }
+
+/** Corners and faces on the card. `renew` brings new corners for the same faces. */
+export function shape(gl: WebGL2RenderingContext, { corners, faces }: Mesh, usage: number) {
+  const vertices = gl.createVertexArray();
+  gl.bindVertexArray(vertices);
+  const buffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  gl.bufferData(gl.ARRAY_BUFFER, corners, usage);
+  for (const [i, [count, type, even, offset]] of (
+    [
+      [3, gl.FLOAT, false, 0],
+      [4, gl.BYTE, true, 12],
+      [4, gl.UNSIGNED_BYTE, false, 16],
+      [4, gl.UNSIGNED_BYTE, true, 20],
+    ] as const
+  ).entries()) {
+    gl.enableVertexAttribArray(i);
+    gl.vertexAttribPointer(i, count, type, even, 24, offset);
+  }
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, faces, gl.STATIC_DRAW);
+  gl.bindVertexArray(null);
+  return {
+    renew: (next: ArrayBuffer) => {
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+      gl.bufferData(gl.ARRAY_BUFFER, next, usage);
+    },
+    draw: () => {
+      gl.bindVertexArray(vertices);
+      gl.drawElements(gl.TRIANGLES, faces.length, gl.UNSIGNED_INT, 0);
+      gl.bindVertexArray(null);
+    },
+  };
+}
+export type Shape = ReturnType<typeof shape>;

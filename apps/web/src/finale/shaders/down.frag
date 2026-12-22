@@ -7,10 +7,11 @@ void main() {
   vec4 c = vec4(0.);
   for (float y = -1.; y < 2.; y += 2.)
     for (float x = -1.; x < 2.; x += 2.) {
-      vec4 s = texture(uFrom, uv + vec2(x, y) * d);
+      /* One broken pixel, as 1 / 0 leaves it, would blacken the whole glow. */
+      vec4 s = clamp(texture(uFrom, uv + vec2(x, y) * d), 0., 1e3);
       if (uFirst > .5) {
         float l = max(max(s.r, s.g), s.b);
-        s *= max(0., l - 1.) / (l + 1.);
+        s *= max(0., l - 1.) / (l + 1.) + .03;
       }
       c += s * .25;
     }
