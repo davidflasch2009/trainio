@@ -22,6 +22,7 @@ void main() {
   float w = 1. - p.z * .5;
   rim = edge.xyz;
   glint = pow(abs(dot(n, normalize(vec3(.4, .5, .75)))), 24.) * step(.0001, t);
-  from = at.xy + uCenter + (chance.xy - .5) * .11 * uCrack;
+  /* Every piece shows its part a little aside. */
+  from = at.xy + uCenter + (chance.xy - .5) * .11 * uCrack * min(1., far * .9);
   gl_Position = w < .05 ? vec4(9., 9., 9., 1.) : vec4(p.xy * min(uRes.x, uRes.y) / uRes, 0., w);
 }

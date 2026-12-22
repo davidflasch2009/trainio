@@ -10,7 +10,7 @@ void main() {
       vec4 s = texture(uFrom, uv + vec2(x, y) * d);
       if (uFirst > .5) {
         float l = max(max(s.r, s.g), s.b);
-        s *= max(0., l - 1.) / (l + 1.);
+        s *= max(0., l - 1.) / (l + 1.) + .03;
       }
       c += s * .25;
     }

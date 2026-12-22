@@ -21,21 +21,41 @@ async function build() {
   if (!gl) return null;
   lost = () => gl.isContextLost();
   const { work, resize, render } = createStage(gl);
-  let done = false;
-  let fence: WebGLSync | null = null;
+  /** Until the card has painted everything it was told to. */
+  const painted = async () => {
+    const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    gl.flush();
+    await new Promise<void>((done) => {
+      const look = () => {
+        if (fence && gl.getSyncParameter(fence, gl.SYNC_STATUS) === gl.UNSIGNALED) setTimeout(look);
+        else done();
+      };
+      look();
+    });
+    gl.deleteSync(fence);
+  };
   const step = async (): Promise<void> => {
     await new Promise(requestAnimationFrame);
-    // Whatever the card has not painted yet would hold up the show.
-    if (fence && gl.getSyncParameter(fence, gl.SYNC_STATUS) === gl.UNSIGNALED) return step();
-    gl.deleteSync(fence);
-    if (done) return undefined;
+    let done = false;
     for (let i = 0; i < pace && !done; i++) done = work.next().done === true;
-    fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-    gl.flush();
-    return step();
+    // Whatever the card has not painted yet would hold up the show.
+    await painted();
+    if (!done) return step();
   };
   await step();
-  return { canvas, resize, render };
+  const [w, h] = [450, 975];
+  resize(w, h);
+  /** What a pixel costs. The card wakes up slowly: only its fastest picture tells what it can do. */
+  const measure = async (left: number): Promise<number> => {
+    if (!left) return Infinity;
+    const from = performance.now();
+    render(beats.surge + left / 60, [0, 0]);
+    await painted();
+    return Math.min((performance.now() - from) / (w * h), await measure(left - 1));
+  };
+  const effort = await measure(6);
+  resize(2, 2);
+  return { canvas, resize, render, effort };
 }
 
 /** Compiles the shaders and paints the figures ahead of time: a little per frame, so that the page
@@ -50,16 +70,24 @@ export function prepare(waiting = false) {
   return stage;
 }
 
-/** Pixels per CSS pixel: sharp on a phone, bounded on a large screen. */
-const density = () => Math.min(devicePixelRatio, 2, Math.sqrt(1.3e6 / (innerWidth * innerHeight)));
-
 const buzz = [
   [beats.strike, 80],
   [beats.boom, 200],
-  ...beats.hits.map((at) => [at, 70] as const),
-  ...Array.from({ length: 6 }, (_, i) => [beats.barrage + i * 0.08, 40] as const),
-  ...Array.from({ length: 11 }, (_, i) => [beats.power + i * 0.12, 30 + i * 7] as const),
-  [beats.shock, 40],
+  ...beats.crossings.map((at) => [at, 70] as const),
+  ...beats.blows.map((at) => [at, 45] as const),
+  [beats.clash, 120],
+  ...beats.flurry.map((at) => [at, 35] as const),
+  [beats.kick, 120],
+  ...beats.spires.map((at) => [at, 70] as const),
+  [beats.slam, 260],
+  ...beats.throbs.map((at) => [at, 40] as const),
+  [beats.blaze, 380],
+  ...beats.hits.map((at) => [at, 50] as const),
+  [beats.launch, 160],
+  ...Array.from({ length: 9 }, (_, i) => [beats.charge + i * 0.12, 20 + i * 8] as const),
+  [beats.fire, 420],
+  [beats.surge, 300],
+  [beats.nova, 600],
   [beats.smash, 260],
   [beats.shatter, 60],
 ] as const;
@@ -108,7 +136,11 @@ export async function play(from: Element, settings: Settings) {
   const y = box.top + box.height / 2;
   const short = Math.min(innerWidth, innerHeight);
   const button = [(x * 2 - innerWidth) / short, (innerHeight - y * 2) / short] as const;
-  let ratio = density();
+  // Sharp on a phone, bounded on a large screen, and never more than 45 times a second allow.
+  const space = innerWidth * innerHeight;
+  const sharp = Math.min(devicePixelRatio, 2, Math.sqrt(1.3e6 / space));
+  const least = sharp * 0.45;
+  let ratio = Math.min(sharp, Math.max(least, Math.sqrt(22 / show.effort / space)));
   const fit = () => show.resize(Math.round(innerWidth * ratio), Math.round(innerHeight * ratio));
   fit();
   const veil = document.createElement("div");
@@ -151,7 +183,7 @@ export async function play(from: Element, settings: Settings) {
   perform(0);
   let start = performance.now();
   let last = start;
-  let slow = 0;
+  let took = 16;
   let frame = 0;
   const stop = () => {
     if (!running) return;
@@ -178,11 +210,11 @@ export async function play(from: Element, settings: Settings) {
   const draw = (now: number) => {
     const t = Math.max(0, now - start) / 1000;
     if (t >= beats.end || lost()) return stop();
-    slow = now - last > 40 ? slow + 1 : 0;
+    took += (now - last - took) * 0.15;
     last = now;
-    if (slow > 5 && ratio > 1) {
-      ratio *= 0.75;
-      slow = 0;
+    if (took > 36 && ratio > least) {
+      ratio = Math.max(least, ratio * 0.8);
+      took = 16;
       fit();
     }
     // Sound that takes long to the ear, as over Bluetooth, sets out earlier.

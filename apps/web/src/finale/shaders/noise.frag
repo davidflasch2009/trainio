@@ -8,16 +8,16 @@ float value(vec2 p, float period, float seed) {
   return mix(mix(N(0., 0.), N(1., 0.), f.x), mix(N(0., 1.), N(1., 1.), f.x), f.y);
 }
 
+/* Billows: balls that melt into each other. */
 float cells(vec2 p, float period) {
   vec2 i = floor(p), f = fract(p);
-  float d = 9.;
+  float sum = 0.;
   for (float y = -1.; y < 2.; y++)
     for (float x = -1.; x < 2.; x++) {
       vec3 r = rnd(mod(i.x + x, period), mod(i.y + y, period), 7.);
-      vec2 q = vec2(x, y) + r.xy - f;
-      d = min(d, dot(q, q));
+      sum += exp(-9. * length(vec2(x, y) + r.xy - f));
     }
-  return sqrt(d);
+  return clamp(-log(sum) / 9., 0., 1.);
 }
 
 void main() {
