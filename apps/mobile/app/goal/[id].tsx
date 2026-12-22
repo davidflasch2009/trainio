@@ -14,7 +14,7 @@ import {
 import { isObject } from "@trainio/core/json";
 import type { Model } from "@trainio/core/model";
 import { newId } from "@trainio/core/store";
-import { parseNumber, toUnit } from "@trainio/core/units";
+import { decimalText, parseNumber, toUnit } from "@trainio/core/units";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
@@ -25,7 +25,7 @@ import { language, t } from "../../src/i18n.ts";
 import { saveSettings, useModel } from "../../src/store.ts";
 import { usePalette } from "../../src/theme.ts";
 
-const comma = (v: number | null) => (v === null ? "" : String(v).replace(".", ","));
+const comma = (v: number | null) => decimalText(v, language);
 
 /** Saves the goal; false with a message when the form is not complete. */
 function saveGoal(

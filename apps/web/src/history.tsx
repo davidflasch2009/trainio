@@ -643,7 +643,7 @@ function WorkoutMeta({ dialog, id }: { dialog: Dialog<null>; id: string }) {
   const model = useModel();
   const { settings } = model;
   const [fields] = useState(() => rawDoc("workouts", id));
-  const [form, setForm] = useState(() => workoutMetaForm(fields ?? {}, settings.unit));
+  const [form, setForm] = useState(() => workoutMetaForm(fields ?? {}, settings.unit, language));
   const set = (key: keyof typeof form) => (event: { target: { value: string } }) =>
     setForm({ ...form, [key]: event.target.value });
   const saveMeta = () => {

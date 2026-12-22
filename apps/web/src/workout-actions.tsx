@@ -58,7 +58,7 @@ export const rowSelector = (ei: number, si: number) => `.set-row[data-ei="${ei}"
 
 /** A weight for an input field: in the user's unit, with a decimal comma. */
 export const inputWeight = (settings: Settings, kg: number | null) =>
-  weightInput(kg, settings.unit);
+  weightInput(kg, settings.unit, language);
 export { draftRepsText as repsText, draftSecText as secText } from "@trainio/core/draft";
 
 /** "2 × 4–8 per side · 82.5 kg ↑" – the arrow marks a suggested increase. */
