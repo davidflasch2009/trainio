@@ -26,11 +26,12 @@ const request = async <R>(
   mode: IDBTransactionMode,
   run: (docs: IDBObjectStore) => IDBRequest<R>,
 ) => {
-  const docs = (await db).transaction("docs", mode).objectStore("docs");
+  const tx = (await db).transaction("docs", mode);
   return new Promise<R>((resolve, reject) => {
-    const req = run(docs);
-    req.addEventListener("success", () => resolve(req.result));
-    req.addEventListener("error", () => reject(req.error));
+    const req = run(tx.objectStore("docs"));
+    // A full disk fails the commit, after the request itself succeeded.
+    tx.addEventListener("complete", () => resolve(req.result));
+    tx.addEventListener("abort", () => reject(tx.error ?? req.error));
   });
 };
 
