@@ -5,6 +5,9 @@ import {
   cardioValue,
   deleteSet,
   elapsedSeconds,
+  fillable,
+  fillFromLast,
+  lastSession,
   openIndex,
   restoreSet,
   completeSet,
@@ -13,6 +16,8 @@ import {
   hintsFor,
   minutesText,
   restLeft,
+  setEffort,
+  setHeartRate,
   setValue,
   stopRest,
   workSets,
@@ -26,7 +31,9 @@ import { write } from "@trainio/core/docs";
 import type { Model } from "@trainio/core/model";
 import { contextOf, saveWorkout } from "@trainio/core/save";
 import { goalsOf, goalsReached } from "@trainio/core/goals";
-import { goalsWithReached } from "@trainio/core/summary";
+import { efforts, maxHeartRate, restingAt, zoneBounds, zoneOf } from "@trainio/core/heart";
+import { feature } from "@trainio/core/settings";
+import { cardioSum, cardioText, goalsWithReached } from "@trainio/core/summary";
 import { workoutOf } from "@trainio/core/workouts";
 import { router } from "expo-router";
 import { newId } from "@trainio/core/store";
@@ -34,7 +41,8 @@ import { fromUnit, parseNumber, weightInput, type Unit } from "@trainio/core/uni
 import { useEffect, useRef, useState, useSyncExternalStore, type ComponentRef } from "react";
 import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useNow, workoutDraft } from "./draft.ts";
+import { Segments } from "./choices.tsx";
+import { useMinute, useNow, workoutDraft } from "./draft.ts";
 import { language, t } from "./i18n.ts";
 import { Icon } from "./icon.tsx";
 import { saveSettings, store, useModel } from "./store.ts";
@@ -317,8 +325,8 @@ function SetRow({
   );
 }
 
-/** One more set (or section) at the end of an entry. */
-function AddSet({ model, ei, c }: { model: Model; ei: number; c: Palette }) {
+/** One more set or section at the end of an entry. */
+function AddSet({ model, ei, label, c }: { model: Model; ei: number; label: string; c: Palette }) {
   return (
     <Pressable
       onPress={() => {
@@ -334,7 +342,7 @@ function AddSet({ model, ei, c }: { model: Model; ei: number; c: Palette }) {
       }}
     >
       <Icon name="plus" size={18} color={c.textDim} />
-      <Text style={{ color: c.textDim, fontWeight: "600" }}>{t("wo.set")}</Text>
+      <Text style={{ color: c.textDim, fontWeight: "600" }}>{label}</Text>
     </Pressable>
   );
 }
@@ -371,6 +379,11 @@ function CardioSets({
   const dist = info.mode === "dist";
   const level = info.level;
   const f = formatter(language, model.settings.unit);
+  const heart = feature(model.settingsFields, "f_heart");
+  const sum = cardioSum(f, en, info, t);
+  const last = model.settings.showLast
+    ? lastSession(draft, ctxOf(model), en.exerciseId)
+    : undefined;
   const put = (si: number, field: "durationSec" | "distKm" | "level", text: string) => {
     const live = workoutDraft.get();
     if (live) workoutDraft.set(setValue(live, ei, si, field, cardioValue(field, text)));
@@ -384,6 +397,35 @@ function CardioSets({
   } as const;
   return (
     <>
+      {last?.kind === "cardio" ? (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <Text style={{ flex: 1, color: c.textDim, fontSize: 13 }}>
+            {t("cd.last", {
+              date: f.day(last.date, { day: "2-digit", month: "2-digit" }),
+              text: cardioText(
+                f,
+                { seconds: last.seconds, km: last.km, level: last.level || null },
+                info,
+                t,
+              ),
+            })}
+          </Text>
+          {fillable(draft, ctxOf(model), ei) ? (
+            <Pressable
+              accessibilityRole="button"
+              hitSlop={10}
+              onPress={() => {
+                const live = workoutDraft.get();
+                if (live) workoutDraft.set(fillFromLast(live, ctxOf(model), ei).draft);
+              }}
+            >
+              <Text style={{ color: c.accentText, fontSize: 13, fontWeight: "600" }}>
+                {t("cd.take")}
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
       {draft.hiit?.uid === en.uid ? (
         <HiitPill run={draft.hiit} onPress={() => open({ kind: "hiit" })} c={c} />
       ) : null}
@@ -462,8 +504,79 @@ function CardioSets({
           </Swipe>
         );
       })}
-      <AddSet model={model} ei={ei} c={c} />
+      {sum ? (
+        <Text style={{ color: c.textDim, fontSize: 13, textAlign: "center" }}>{sum}</Text>
+      ) : null}
+      {heart ? <Strain model={model} en={en} ei={ei} c={c} /> : null}
+      <View style={{ flexDirection: "row", justifyContent: "space-evenly" }}>
+        <AddSet model={model} ei={ei} label={t("cd.section")} c={c} />
+        {heart ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => open(draft.hiit ? { kind: "hiit" } : { kind: "hiitSetup", uid: en.uid })}
+            style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 8 }}
+          >
+            <Icon name="timer" size={18} color={c.textDim} />
+            <Text style={{ color: c.textDim, fontWeight: "600" }}>{t("cd.intervals")}</Text>
+          </Pressable>
+        ) : null}
+      </View>
     </>
+  );
+}
+
+/** How hard the cardio was: the effort the heart plan counts, and the pulse with its zone. */
+function Strain({ model, en, ei, c }: { model: Model; en: DraftEntry; ei: number; c: Palette }) {
+  const max = maxHeartRate(model.settingsFields, new Date(useMinute()).getFullYear());
+  const resting = model.restingRates.at(-1);
+  const zone =
+    max && en.hr
+      ? zoneOf(
+          en.hr,
+          zoneBounds(max.bpm, resting ? restingAt(model.restingRates, resting.day) : null),
+        )
+      : null;
+  return (
+    <View style={{ gap: 8 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() =>
+            Alert.alert(t("cd.effort"), t("cd.effortInfo"), [{ text: t("dialog.close") }])
+          }
+          style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 6 }}
+        >
+          <Text style={{ color: c.textDim, fontSize: 13, fontWeight: "600" }}>
+            {t("cd.effort")}
+          </Text>
+          <Icon name="info" size={18} color={c.textDim} />
+        </Pressable>
+        {zone ? (
+          <Text style={{ color: c.textDim, fontSize: 13 }}>{t("cd.zone", { n: zone })}</Text>
+        ) : null}
+        <View style={{ width: 110, flexDirection: "row" }}>
+          <Field
+            c={c}
+            label={t("cd.pulseAria")}
+            value={en.hr ? String(en.hr) : ""}
+            hint={t("cd.pulse")}
+            keyboard="number-pad"
+            commit={(text) => {
+              const live = workoutDraft.get();
+              if (live) workoutDraft.set(setHeartRate(live, ei, Number.parseInt(text, 10) || null));
+            }}
+          />
+        </View>
+      </View>
+      <Segments
+        value={en.effort ?? ""}
+        options={efforts.map((k) => [k, t(`effort.${k}`)] as const)}
+        onChange={(k) => {
+          const live = workoutDraft.get();
+          if (live) workoutDraft.set(setEffort(live, ei, k));
+        }}
+      />
+    </View>
   );
 }
 
@@ -579,7 +692,7 @@ function Entry({
               c={c}
             />
           ))}
-          <AddSet model={model} ei={ei} c={c} />
+          <AddSet model={model} ei={ei} label={t("wo.set")} c={c} />
         </>
       )}
     </View>
