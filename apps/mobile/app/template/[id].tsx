@@ -146,8 +146,8 @@ export default function TemplateEditor() {
         <Text style={{ color: c.textDim }}>
           {rows.length
             ? t("tpl.summary", {
-                exercises: rows.length,
-                sets: templateSets(asTemplate, isCardio),
+                exercises: t("share.exercises", { count: rows.length }),
+                sets: t("sets.count", { count: templateSets(asTemplate, isCardio) }),
                 minutes: templateMinutes(asTemplate, isCardio, defaultRestSec),
               })
             : t("tpl.empty")}
