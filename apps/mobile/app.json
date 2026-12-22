@@ -37,6 +37,7 @@
       [
         "expo-notifications",
         {
+          "icon": "./assets/notification-icon.png",
           "sounds": [
             "./assets/sounds/rest_beep.wav",
             "./assets/sounds/rest_double.wav",
