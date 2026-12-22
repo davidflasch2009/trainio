@@ -1,52 +1,16 @@
 import { router } from "expo-router";
-import {
-  exerciseMatches,
-  regionOf,
-  regions,
-  type Exercise,
-  type Region,
-} from "@trainio/core/exercises";
-import { exerciseName, equipmentLabel, muscleLabel, regionLabel } from "@trainio/core/i18n";
+import { exerciseMatches, regionOf } from "@trainio/core/exercises";
+import { byExerciseName, exerciseName, equipmentLabel, muscleLabel } from "@trainio/core/i18n";
 import { useDeferredValue, useState } from "react";
-import { FlatList, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { FlatList, Pressable, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { language, t } from "../../src/i18n.ts";
 import { Icon } from "../../src/icon.tsx";
+import { RegionChips, RegionDot, type RegionFilter } from "../../src/regions.tsx";
 import { useModel } from "../../src/store.ts";
-import { usePalette, type Palette } from "../../src/theme.ts";
+import { usePalette } from "../../src/theme.ts";
 
-const regionKeys = regions.map(([region]) => region);
-/** The region dot's colour, as `.reg-0` … `.reg-6` pick it from the chart series. */
-const regionSeries = [0, 1, 6, 3, 2, 7, 4] as const;
-
-/** A colour at 18 % on transparent, as `color-mix(in srgb, c 18%, transparent)`. */
-const soft = (hex: string, alpha = 0.18) => {
-  const n = Number.parseInt(hex.slice(1), 16);
-  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
-};
-
-function RegionDot({ exercise, c }: { exercise: Exercise; c: Palette }) {
-  const region = regionOf(exercise);
-  const i = region ? regionKeys.indexOf(region) : -1;
-  const color = i < 0 ? c.textFaint : c.series[regionSeries[i] ?? 0];
-  return (
-    <View
-      style={{
-        width: 40,
-        height: 40,
-        borderRadius: 12 * c.rs,
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: i < 0 ? c.surface2 : soft(color ?? c.textFaint, i === 2 ? 0.2 : 0.18),
-      }}
-    >
-      <Text style={{ color, fontWeight: "700", fontSize: 13 }}>
-        {region ? t(`region.short.${region}`) : "·"}
-      </Text>
-    </View>
-  );
-}
-
+const byName = byExerciseName(t, language);
 const newExercise = (name: string) =>
   router.push({ pathname: "/exercise-form", params: { name: name.trim() } });
 
@@ -56,7 +20,7 @@ export default function Exercises() {
   const insets = useSafeAreaInsets();
   const model = useModel();
   const [text, setText] = useState("");
-  const [region, setRegion] = useState<Region | "all">("all");
+  const [region, setRegion] = useState<RegionFilter>("all");
   const search = useDeferredValue(text);
   const items = model.exercises
     .filter(
@@ -68,7 +32,7 @@ export default function Exercises() {
           equipmentLabel(t, e.equipment),
         ]),
     )
-    .toSorted((a, b) => exerciseName(t, a).localeCompare(exerciseName(t, b), language));
+    .toSorted(byName);
   return (
     <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top + 12 }}>
       <View style={{ paddingHorizontal: 16 }}>
@@ -101,36 +65,7 @@ export default function Exercises() {
           </Pressable>
         </View>
       </View>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={{ flexGrow: 0, marginTop: 12 }}
-        contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}
-      >
-        {(["all", ...regionKeys] as const).map((r) => {
-          const on = region === r;
-          return (
-            <Pressable
-              key={r}
-              onPress={() => setRegion(r)}
-              style={{
-                paddingHorizontal: 14,
-                paddingVertical: 7,
-                borderRadius: 999,
-                borderWidth: 1,
-                borderColor: on ? c.accent : c.border,
-                backgroundColor: on ? c.accent : c.surface,
-              }}
-            >
-              <Text
-                style={{ color: on ? c.accentInk : c.textDim, fontWeight: "600", fontSize: 14 }}
-              >
-                {r === "all" ? t("exercises.all") : regionLabel(t, r)}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
+      <RegionChips region={region} onChange={setRegion} c={c} />
       <FlatList
         data={items}
         keyExtractor={(e) => e.id}

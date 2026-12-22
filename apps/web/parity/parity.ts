@@ -828,6 +828,7 @@ const steps: Step[] = [
   },
   {
     name: "start-sheet",
+    fresh: true,
     go: async (page) => {
       await page.locator('[data-act="startSheet"]').click();
       await page.locator('.modal-wrap.open [data-k="cardio"]').waitFor();

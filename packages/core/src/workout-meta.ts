@@ -1,6 +1,7 @@
 import { validBodyWeight } from "./body.ts";
 import type { JsonObject } from "./json.ts";
-import { fromUnit, parseNumber, toUnit, type Unit } from "./units.ts";
+import type { Language } from "./i18n.ts";
+import { decimalText, fromUnit, parseNumber, toUnit, type Unit } from "./units.ts";
 
 export type WorkoutMetaForm = {
   name: string;
@@ -16,7 +17,11 @@ const text = (value: unknown) => (typeof value === "string" ? value : "");
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /** The edit form of a saved workout: name, date, start time, duration, body weight and note. */
-export function workoutMetaForm(fields: JsonObject, unit: Unit): WorkoutMetaForm {
+export function workoutMetaForm(
+  fields: JsonObject,
+  unit: Unit,
+  language: Language,
+): WorkoutMetaForm {
   const started =
     typeof fields.startedAt === "number" && fields.startedAt ? new Date(fields.startedAt) : null;
   const minutes = Math.round(
@@ -29,7 +34,7 @@ export function workoutMetaForm(fields: JsonObject, unit: Unit): WorkoutMetaForm
     time: started ? `${pad(started.getHours())}:${pad(started.getMinutes())}` : "",
     hours: String(Math.floor(minutes / 60)),
     minutes: String(minutes % 60),
-    weight: kg === null ? "" : String(Math.round(toUnit(kg, unit) * 100) / 100).replace(".", ","),
+    weight: decimalText(kg === null ? null : Math.round(toUnit(kg, unit) * 100) / 100, language),
     notes: text(fields.notes),
   };
 }

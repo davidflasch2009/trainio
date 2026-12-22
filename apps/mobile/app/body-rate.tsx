@@ -12,9 +12,10 @@ import { Alert, ScrollView, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Segments } from "../src/choices.tsx";
 import { EditorHead } from "../src/editor-head.tsx";
-import { t } from "../src/i18n.ts";
+import { language, t } from "../src/i18n.ts";
 import { saveSettings, useModel } from "../src/store.ts";
 import { usePalette } from "../src/theme.ts";
+import { signedPad } from "../src/ui.tsx";
 
 /** Allgemeines Wochenziel: the weekly weight change a week outside any phase is measured by. */
 export default function BodyRate() {
@@ -22,7 +23,7 @@ export default function BodyRate() {
   const insets = useSafeAreaInsets();
   const model = useModel();
   const unit = model.settings.unit;
-  const [form, setForm] = useState(() => rateForm(model.settingsFields, unit));
+  const [form, setForm] = useState(() => rateForm(model.settingsFields, unit, language));
   const suggested = rateDefaults[form.type || "bulk"];
   const save = () => {
     const saved = savedRate(form, unit);
@@ -54,7 +55,7 @@ export default function BodyRate() {
             ["", t("body.noGoal")] as const,
           ]}
           value={form.type}
-          onChange={(next) => setForm(pickRateGoal(form, next, unit))}
+          onChange={(next) => setForm(pickRateGoal(form, next, unit, language))}
         />
         {form.type ? (
           <View style={{ flexDirection: "row", gap: 8 }}>
@@ -66,9 +67,9 @@ export default function BodyRate() {
                 <TextInput
                   value={form[k]}
                   onChangeText={(v) => setForm({ ...form, [k]: v })}
-                  placeholder={suggested ? rateIn(suggested[i] ?? null, unit) : ""}
+                  placeholder={suggested ? rateIn(suggested[i] ?? null, unit, language) : ""}
                   placeholderTextColor={c.textFaint}
-                  keyboardType="numbers-and-punctuation"
+                  keyboardType={signedPad}
                   style={input}
                 />
               </View>

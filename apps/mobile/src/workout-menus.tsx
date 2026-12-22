@@ -45,7 +45,7 @@ import { rawDoc, store } from "./store.ts";
 export type Sheet =
   | { kind: "menu"; title: string; items: (MenuItem | false)[]; pick: (key: string) => void }
   | { kind: "prompt"; spec: PromptSpec }
-  | { kind: "picker"; title: string; done: (ids: string[]) => void }
+  | { kind: "picker"; title: string; single?: boolean; done: (ids: string[]) => void }
   | { kind: "plates"; kg: number | null; at: PlateAt | null }
   | { kind: "goal"; ei: number }
   | { kind: "details" }
@@ -152,6 +152,7 @@ export function exerciseMenu(model: Model, draft: Draft, ei: number, open: Open)
       open({
         kind: "picker",
         title: t("wx.replace"),
+        single: true,
         done: ([id]) => {
           const exercise = id ? model.exerciseById.get(id) : undefined;
           if (exercise) commit((d) => replaceExercise(d, ctxOf(model), ei, exercise));
@@ -263,6 +264,16 @@ export function setMenu(
   };
 }
 
+/** The library, to add exercises to the running workout. */
+export const addExercisesSheet = (model: Model): Sheet => ({
+  kind: "picker",
+  title: t("wo.addExercises"),
+  done: (ids) => {
+    const exercises = ids.flatMap((id) => model.exerciseById.get(id) ?? []);
+    commit((d) => addExercises(d, ctxOf(model), exercises));
+  },
+});
+
 /** ⋯ of the running workout: add exercises, plates, rename, details, keep as workout, cancel. */
 export function workoutMenu(model: Model, draft: Draft, open: Open): Sheet {
   return {
@@ -290,15 +301,7 @@ export function workoutMenu(model: Model, draft: Draft, open: Open): Sheet {
       },
     ],
     pick: (key) => {
-      if (key === "add")
-        open({
-          kind: "picker",
-          title: t("wo.addExercises"),
-          done: (ids) => {
-            const exercises = ids.flatMap((id) => model.exerciseById.get(id) ?? []);
-            commit((d) => addExercises(d, ctxOf(model), exercises));
-          },
-        });
+      if (key === "add") open(addExercisesSheet(model));
       else if (key === "plates") {
         const live = workoutDraft.get();
         const at = live ? plateTarget(live, ctxOf(model)) : null;
@@ -335,7 +338,7 @@ export function workoutMenu(model: Model, draft: Draft, open: Open): Sheet {
         });
       else if (key === "cancel")
         Alert.alert(t(draft.editing ? "wo.discard" : "wo.cancel"), draft.name, [
-          { text: t("dialog.cancel"), style: "cancel" },
+          { text: t("dialog.close"), style: "cancel" },
           {
             text: t(draft.editing ? "wo.discard" : "wo.cancel"),
             style: "destructive",

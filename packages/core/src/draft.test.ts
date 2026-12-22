@@ -22,6 +22,7 @@ import {
   toggleHiitPause,
   deleteSet,
   removeEntry,
+  replaceExercise,
   restoreSet,
   completeSet,
   draftFromWorkout,
@@ -406,6 +407,13 @@ test("a goal adds or drops open work sets and fills the open ones", () => {
     [70, 6],
   ]);
   expect(more.entries[0]?.target.reps).toBe("6");
+  const other = seedExercises().find((e) => e.id !== bench);
+  if (!other) throw new Error("no other exercise");
+  expect(replaceExercise(more, ctx, 0, other).entries[0]?.target).toMatchObject({
+    sets: 4,
+    reps: "6",
+    weightKg: null,
+  });
 });
 
 test("entries started together get distinct ids even when new ids share a time prefix", () => {

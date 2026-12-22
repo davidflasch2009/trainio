@@ -1,6 +1,6 @@
 import { e1rm, kmhValid, workoutScore } from "./analytics.ts";
 import { formatClock } from "./dates.ts";
-import { workSets, type Draft } from "./draft.ts";
+import { cardioTotals as draftTotals, workSets, type Draft, type DraftEntry } from "./draft.ts";
 import { cardioOf, kindOf, norm, type Cardio } from "./exercises.ts";
 import type { Format } from "./format.ts";
 import type { Goal } from "./goals.ts";
@@ -9,7 +9,7 @@ import { isObject, type Json, type JsonObject } from "./json.ts";
 import type { Model } from "./model.ts";
 import { cardioTotals, type RecordResult } from "./records.ts";
 import { feature } from "./settings.ts";
-import { toUnit } from "./units.ts";
+import { parseNumber, toUnit } from "./units.ts";
 import {
   repsText,
   secText,
@@ -38,6 +38,25 @@ export function cardioText(
       `${t(`level.${info.level}`)} ${f.number(x.level, 1)}${info.level === "incline" ? " %" : info.level === "weight" ? " kg" : ""}`,
     );
   return parts.join(" · ") || "–";
+}
+
+export function cardioGoal(f: Format, en: DraftEntry, t: Translate) {
+  const minutes = parseNumber(en.target.reps);
+  return minutes ? t("cd.goal", { n: f.number(minutes, 0) }) : "";
+}
+
+/** The running total under a cardio card; one section only when it yields a speed. */
+export function cardioSum(f: Format, en: DraftEntry, info: Cardio, t: Translate) {
+  const total = draftTotals(en.sets.map((s) => ({ ...s, done: true })));
+  if (!total.seconds && !total.km) return "";
+  if (en.sets.length < 2 && !(info.mode === "dist" && total.kmh)) return "";
+  const text = cardioText(
+    f,
+    { seconds: total.seconds, km: info.mode === "dist" ? total.km : 0, level: null },
+    info,
+    t,
+  );
+  return en.sets.length > 1 ? t("cd.sum", { text }) : text;
 }
 
 export const goalLabel = (f: Format, goal: Pick<Goal, "type" | "kg" | "reps">) =>

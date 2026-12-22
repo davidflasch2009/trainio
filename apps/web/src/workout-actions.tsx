@@ -6,7 +6,6 @@ import {
   addExercises,
   addSet,
   autoSelect,
-  cardioTotals,
   completeSet,
   entryFor,
   draftFromWorkout,
@@ -38,7 +37,6 @@ import { newId } from "@trainio/core/store";
 import type { Template } from "@trainio/core/templates";
 import { fromUnit, parseNumber, weightInput } from "@trainio/core/units";
 import { flushSync } from "react-dom";
-import { nf } from "./charts.tsx";
 import { actionMenu, Modal, promptDialog, type Dialog } from "./dialogs.tsx";
 import { vibrate } from "./feedback.ts";
 import { pickExercises } from "./picker.tsx";
@@ -58,7 +56,7 @@ export const rowSelector = (ei: number, si: number) => `.set-row[data-ei="${ei}"
 
 /** A weight for an input field: in the user's unit, with a decimal comma. */
 export const inputWeight = (settings: Settings, kg: number | null) =>
-  weightInput(kg, settings.unit);
+  weightInput(kg, settings.unit, language);
 export { draftRepsText as repsText, draftSecText as secText } from "@trainio/core/draft";
 
 /** "2 × 4–8 per side · 82.5 kg ↑" – the arrow marks a suggested increase. */
@@ -68,24 +66,6 @@ export const cardioText = (
   x: { seconds: number; km: number; level: number | null },
   info: Cardio,
 ) => cardioLine(f, x, info, t);
-
-export const cardioGoal = (en: DraftEntry) => {
-  const minutes = parseNumber(en.target.reps);
-  return minutes ? t("cd.goal", { n: nf(minutes, 0) }) : "";
-};
-
-/** The running total under a cardio card; one section only when it yields a speed. */
-export function cardioSum(f: Format, en: DraftEntry, info: Cardio) {
-  const total = cardioTotals(en.sets.map((s) => ({ ...s, done: true })));
-  if (!total.seconds && !total.km) return "";
-  if (en.sets.length < 2 && !(info.mode === "dist" && total.kmh)) return "";
-  const text = cardioText(
-    f,
-    { seconds: total.seconds, km: info.mode === "dist" ? total.km : 0, level: null },
-    info,
-  );
-  return en.sets.length > 1 ? t("cd.sum", { text }) : text;
-}
 
 /** A duration for the minutes field: whole minutes as "30", else "30:15". */
 

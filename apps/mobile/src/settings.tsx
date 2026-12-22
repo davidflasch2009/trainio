@@ -1,8 +1,8 @@
 import { feature, settingValue } from "@trainio/core/settings";
 import { parseNumber } from "@trainio/core/units";
 import type { ReactNode } from "react";
-import { Switch, Text, TextInput, View } from "react-native";
-import { Picker, Segments } from "./choices.tsx";
+import { Text, TextInput, View } from "react-native";
+import { OnOff, Picker, Segments } from "./choices.tsx";
 import { saveSettings, useModel } from "./store.ts";
 import { usePalette } from "./theme.ts";
 
@@ -34,6 +34,7 @@ export function Section({ head, children }: { head: string; children: ReactNode 
       <View
         style={{
           ...c.card,
+          overflow: "hidden",
         }}
       >
         {children}
@@ -76,9 +77,16 @@ export function Row({
   );
 }
 
-export function Seg({ k, opts }: { k: string; opts: Options }) {
+export function Seg({ k, opts, fit = false }: { k: string; opts: Options; fit?: boolean }) {
   const value = useSetting(k);
-  return <Segments value={value} options={opts} onChange={(v) => void saveSettings({ [k]: v })} />;
+  return (
+    <Segments
+      fit={fit}
+      value={value}
+      options={opts}
+      onChange={(v) => void saveSettings({ [k]: v })}
+    />
+  );
 }
 
 export function Choice({ k, opts }: { k: string; opts: Options }) {
@@ -88,16 +96,8 @@ export function Choice({ k, opts }: { k: string; opts: Options }) {
 
 /** A switch for a flag (on unless legacy starts it off). */
 export function Toggle({ k }: { k: string }) {
-  const c = usePalette();
   const on = feature(useModel().settingsFields, k);
-  return (
-    <Switch
-      value={on}
-      onValueChange={(v) => void saveSettings({ [k]: v })}
-      trackColor={{ true: c.accent, false: c.surface3 }}
-      thumbColor={on ? c.accentInk : c.surface}
-    />
-  );
+  return <OnOff value={on} onChange={(v) => void saveSettings({ [k]: v })} />;
 }
 
 /** A number typed in, saved when the keyboard leaves it and valid. */

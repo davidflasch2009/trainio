@@ -26,6 +26,7 @@ const axisNumber = new Intl.NumberFormat(language, {
   notation: "compact",
   maximumFractionDigits: 1,
 });
+const axisLabel = (value: number) => axisNumber.format((Math.round(value * 10) || 0) / 10);
 const empty = [] as const;
 const fractions = [0, 0.5, 1];
 const top = 18,
@@ -153,11 +154,11 @@ function PlotChart({
                   fill={c.textDim}
                   fontSize={10}
                 >
-                  {axisNumber.format(value)}
+                  {axisLabel(value)}
                 </Label>
                 {Number.isFinite(secondMin) && (
                   <Label x={width - right + 3} y={y(value) + 3} fontSize={10} fill={color(1)}>
-                    {axisNumber.format(secondMin + f * (secondMax - secondMin))}
+                    {axisLabel(secondMin + f * (secondMax - secondMin))}
                   </Label>
                 )}
               </Fragment>

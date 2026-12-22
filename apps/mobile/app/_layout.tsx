@@ -2,12 +2,12 @@ import { reloadAppAsync } from "expo";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Appearance, Keyboard, Pressable, Text, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import "../src/errlog.ts";
 import { t } from "../src/i18n.ts";
 import { Icon } from "../src/icon.tsx";
-import { ready } from "../src/store.ts";
+import { ready, useModel } from "../src/store.ts";
 import { startSync } from "../src/sync.ts";
 import { usePalette } from "../src/theme.ts";
 import { UndoBar } from "../src/undo.tsx";
@@ -16,6 +16,10 @@ export const unstable_settings = { initialRouteName: "(tabs)" };
 
 function Root() {
   const c = usePalette();
+  const { theme } = useModel().settings;
+  useEffect(() => {
+    Appearance.setColorScheme(theme === "system" ? "unspecified" : c.scheme);
+  }, [theme, c.scheme]);
   return (
     <>
       <StatusBar style={c.scheme === "dark" ? "light" : "dark"} />
@@ -76,6 +80,11 @@ function NoStorage() {
 
 export default function Layout() {
   const [storage, setStorage] = useState<"opening" | "open" | "failed">("opening");
+  // Android keeps the focus when Back closes the keyboard; without it a field saves what it holds.
+  useEffect(() => {
+    const sub = Keyboard.addListener("keyboardDidHide", () => Keyboard.dismiss());
+    return () => sub.remove();
+  }, []);
   useEffect(() => {
     void ready.then(
       () => {

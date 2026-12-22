@@ -1,4 +1,5 @@
 import { entryName } from "@trainio/core/i18n";
+import { cardioGoal } from "@trainio/core/summary";
 import { formatClock } from "@trainio/core/dates";
 import {
   bumpEntryGoal,
@@ -50,11 +51,10 @@ import { pickExercises } from "./picker.tsx";
 import { openPlates } from "./plates.tsx";
 import { rawDoc, store, workoutDraft } from "./store.ts";
 import { toast } from "./toast.tsx";
-import { replay, t, useClock } from "./ui.tsx";
+import { language, replay, t, useClock } from "./ui.tsx";
 import {
   addExercisesTo,
   cancel,
-  cardioGoal,
   cardioText,
   cardOf,
   Details,
@@ -305,8 +305,8 @@ function GoalEditor({ dialog, model, ei }: { dialog: Dialog<boolean>; model: Mod
   );
   const [typing, setTyping] = useState<{ field: EntryGoalField; text: string } | null>(null);
   if (!en || !goal) return null;
-  const shownValue = (field: EntryGoalField) => entryGoalText(goal, field);
-  const summary = entryGoalSummary(goal, sec, settings.unit, t);
+  const shownValue = (field: EntryGoalField) => entryGoalText(goal, field, language);
+  const summary = entryGoalSummary(goal, sec, settings.unit, t, language);
   const bump = (field: EntryGoalField, d: 1 | -1) => {
     vibrate(settings, 6);
     setGoal(bumpEntryGoal(goal, field, d, { sec, done: doneN, weightSteps: settings.weightSteps }));
@@ -505,7 +505,7 @@ function Overview({ dialog, model, f }: { dialog: Dialog<null>; model: Model; f:
             const weight = goalWeight(en);
             const cardio = kind === "cardio";
             const goal = cardio
-              ? cardioGoal(en)
+              ? cardioGoal(f, en, t)
               : `${ws.length} × ${goalReps(en, kind)}${kind === "sec" ? " s" : ""}${en.uni ? t("wo.perSide") : ""}${weight ? ` · ${f.weight(weight)}` : ""} · ${t("ov.restIn", { clock: formatClock(en.target.restSec || settings.defaultRestSec) })}`;
             const doneText = cardio
               ? done.length && exercise

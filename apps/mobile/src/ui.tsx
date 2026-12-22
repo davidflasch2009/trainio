@@ -1,5 +1,6 @@
 import type { Format } from "@trainio/core/format";
-import { Text } from "react-native";
+import { useState } from "react";
+import { Platform, Text, TextInput, type TextInputProps } from "react-native";
 import type { Palette } from "./theme.ts";
 
 /** The change against before: a percentage, or the given text; green up, red down (or the
@@ -35,5 +36,33 @@ export function Delta({
     >
       {`${flat ? "" : d > 0 ? "↑ " : "↓ "}${text ? text(current - previous) : `${d > 0 ? "+" : ""}${f.number(d * 100, 0)} %`}`}
     </Text>
+  );
+}
+
+/** Digits with a minus and what separates them. Each system knows its own; the other one's would
+ * bring up letters or leave the minus out. */
+export const signedPad = Platform.OS === "ios" ? "numbers-and-punctuation" : "numeric";
+
+/** A field that hands on every keystroke, so the button next to it finds what was typed; it keeps
+ * the text as typed until it loses the focus. */
+export function TypedInput({
+  commit,
+  ...props
+}: Omit<TextInputProps, "defaultValue" | "onChangeText" | "onEndEditing"> & {
+  value: string;
+  commit: (text: string) => void;
+}) {
+  const [typed, setTyped] = useState<string | null>(null);
+  return (
+    <TextInput
+      selectTextOnFocus
+      {...props}
+      value={typed ?? props.value}
+      onChangeText={(text) => {
+        setTyped(text);
+        commit(text);
+      }}
+      onEndEditing={() => setTyped(null)}
+    />
   );
 }

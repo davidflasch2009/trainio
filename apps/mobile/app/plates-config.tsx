@@ -3,12 +3,13 @@ import { allPlates, plateColor } from "@trainio/core/plates";
 import { fromUnit, parseNumber, toUnit } from "@trainio/core/units";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EditorHead } from "../src/editor-head.tsx";
 import { language, t } from "../src/i18n.ts";
 import { saveSettings, useModel } from "../src/store.ts";
 import { usePalette } from "../src/theme.ts";
+import { TypedInput } from "../src/ui.tsx";
 
 const round = (value: number, digits: number) => Math.round(value * 10 ** digits) / 10 ** digits;
 
@@ -91,12 +92,11 @@ export default function PlatesConfig() {
           ))}
         </View>
         <Text style={{ color: c.textDim, fontSize: 12, fontWeight: "600" }}>{t("pc.ownBar")}</Text>
-        <TextInput
-          key={bar}
-          defaultValue={f.number(bar, 2)}
+        <TypedInput
+          value={f.number(bar, 2)}
           keyboardType="decimal-pad"
-          onEndEditing={(e) => {
-            const v = parseNumber(e.nativeEvent.text);
+          commit={(text) => {
+            const v = parseNumber(text);
             if (v !== null && v >= 0) setBar(v);
           }}
           style={{

@@ -179,8 +179,8 @@ export default function Data() {
   const confirmed = word.trim().toUpperCase() === t("data.deleteWord");
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: c.bg }}
-      contentContainerStyle={{ gap: 18, padding: 16, paddingTop: insets.top + 8 }}
+      style={{ flex: 1, marginTop: insets.top, backgroundColor: c.bg }}
+      contentContainerStyle={{ gap: 18, padding: 16, paddingTop: 8 }}
       keyboardShouldPersistTaps="handled"
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>

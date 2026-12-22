@@ -5,6 +5,9 @@ import {
   cardioValue,
   deleteSet,
   elapsedSeconds,
+  fillable,
+  fillFromLast,
+  lastSession,
   openIndex,
   restoreSet,
   completeSet,
@@ -13,6 +16,8 @@ import {
   hintsFor,
   minutesText,
   restLeft,
+  setEffort,
+  setHeartRate,
   setValue,
   stopRest,
   workSets,
@@ -26,15 +31,18 @@ import { write } from "@trainio/core/docs";
 import type { Model } from "@trainio/core/model";
 import { contextOf, saveWorkout } from "@trainio/core/save";
 import { goalsOf, goalsReached } from "@trainio/core/goals";
-import { goalsWithReached } from "@trainio/core/summary";
+import { efforts, maxHeartRate, restingAt, zoneBounds, zoneOf } from "@trainio/core/heart";
+import { feature } from "@trainio/core/settings";
+import { cardioSum, cardioText, goalsWithReached } from "@trainio/core/summary";
 import { workoutOf } from "@trainio/core/workouts";
 import { router } from "expo-router";
 import { newId } from "@trainio/core/store";
-import { fromUnit, parseNumber, weightInput, type Unit } from "@trainio/core/units";
+import { decimalText, fromUnit, parseNumber, weightInput, type Unit } from "@trainio/core/units";
 import { useEffect, useRef, useState, useSyncExternalStore, type ComponentRef } from "react";
-import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Alert, Keyboard, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useNow, workoutDraft } from "./draft.ts";
+import { Segments } from "./choices.tsx";
+import { useMinute, useNow, workoutDraft } from "./draft.ts";
 import { language, t } from "./i18n.ts";
 import { Icon } from "./icon.tsx";
 import { saveSettings, store, useModel } from "./store.ts";
@@ -49,8 +57,16 @@ import { WorkoutDetailsSheet } from "./workout-details.tsx";
 import { Prompt } from "./prompt.tsx";
 import { useRestAlarm } from "./rest-alarm.ts";
 import { Swipe } from "./swipe.tsx";
+import { signedPad, TypedInput } from "./ui.tsx";
 import { Collapsed } from "./workout-view.tsx";
-import { editPinNote, exerciseMenu, setMenu, workoutMenu, type Sheet } from "./workout-menus.tsx";
+import {
+  addExercisesSheet,
+  editPinNote,
+  exerciseMenu,
+  setMenu,
+  workoutMenu,
+  type Sheet,
+} from "./workout-menus.tsx";
 
 const problemText = {
   duration: "wo.needDuration",
@@ -64,10 +80,10 @@ const ctxOf = (model: Model) => contextOf(model, Date.now(), newId);
 function complete(model: Model, ei: number, si: number) {
   const draft = workoutDraft.get();
   if (!draft) return;
+  Keyboard.dismiss();
   const result = completeSet(draft, ctxOf(model), ei, si);
   workoutDraft.set(result.draft);
   if (result.problem) Alert.alert(t(problemText[result.problem]));
-  else if (result.allDone) Alert.alert(t("wo.allDone"));
 }
 
 /** Saving: the workout and its records go to the store, the draft goes away. */
@@ -117,31 +133,29 @@ function askFinish(model: Model, draft: Draft) {
   );
 }
 
-/** A number field that commits when the keyboard leaves it. */
 function Field({
+  label,
   value,
   hint,
   keyboard,
   commit,
   c,
 }: {
+  label: string;
   value: string;
   hint: string;
-  keyboard: "decimal-pad" | "number-pad" | "numbers-and-punctuation";
+  keyboard: "decimal-pad" | "number-pad" | typeof signedPad;
   commit: (text: string) => void;
   c: Palette;
 }) {
   return (
-    <TextInput
-      key={value}
-      defaultValue={value}
+    <TypedInput
+      accessibilityLabel={label}
+      value={value}
+      commit={commit}
       placeholder={hint}
       placeholderTextColor={c.textFaint}
       keyboardType={keyboard}
-      selectTextOnFocus
-      onEndEditing={(e) => {
-        if (e.nativeEvent.text !== value) commit(e.nativeEvent.text);
-      }}
       style={{
         flex: 1,
         textAlign: "center",
@@ -170,7 +184,7 @@ function SetNumber({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={t("wo.set")}
+      accessibilityLabel={t(fix ? "wo.setOptionsFix" : "wo.setOptions", { n: label })}
       onPress={onPress}
       style={{
         width: 28,
@@ -213,8 +227,17 @@ function SetRow({
   c: Palette;
 }) {
   const hints = hintsFor(draft, ctxOf(model), ei, si);
-  const count = kind === "sec" ? s.durationSec : s.reps;
-  const put = (field: "weightKg" | "reps" | "durationSec" | "rpe", value: number | null) => {
+  const sides =
+    kind === "sec"
+      ? ([
+          ["durationSec", en.uni ? "wo.secondsLeft" : "wo.seconds", hints.count],
+          ["durationSecR", "wo.secondsRight", hints.countR],
+        ] as const)
+      : ([
+          ["reps", en.uni ? "wo.repsLeft" : "wo.reps", hints.count],
+          ["repsR", "wo.repsRight", hints.countR],
+        ] as const);
+  const put = (field: Parameters<typeof setValue>[3], value: number | null) => {
     const live = workoutDraft.get();
     if (live) workoutDraft.set(setValue(live, ei, si, field, value));
   };
@@ -240,32 +263,36 @@ function SetRow({
           }
           c={c}
         />
-        {kind === "kg" ? (
-          <Field
-            c={c}
-            value={weightInput(s.weightKg, unit)}
-            hint={weightInput(hints.weightKg, unit)}
-            keyboard="decimal-pad"
-            commit={(text) => {
-              const v = parseNumber(text);
-              put("weightKg", v === null ? null : fromUnit(v, unit));
-            }}
-          />
-        ) : null}
         <Field
           c={c}
-          value={count === null ? "" : String(count)}
-          hint={hints.count === null ? "" : String(hints.count)}
-          keyboard="number-pad"
+          label={t("wo.weight")}
+          value={weightInput(s.weightKg, unit, language)}
+          hint={weightInput(hints.weightKg, unit, language)}
+          keyboard="decimal-pad"
           commit={(text) => {
             const v = parseNumber(text);
-            put(kind === "sec" ? "durationSec" : "reps", v === null ? null : Math.round(v));
+            put("weightKg", v === null ? null : fromUnit(v, unit));
           }}
         />
+        {sides.slice(0, en.uni ? 2 : 1).map(([field, label, hint]) => (
+          <Field
+            key={field}
+            c={c}
+            label={t(label)}
+            value={s[field] === null ? "" : String(s[field])}
+            hint={hint === null ? "" : String(hint)}
+            keyboard="number-pad"
+            commit={(text) => {
+              const v = parseNumber(text);
+              put(field, v === null ? null : Math.round(v));
+            }}
+          />
+        ))}
         {model.settings.rpeColumn ? (
           <Field
             c={c}
-            value={s.rpe === null ? "" : String(s.rpe).replace(".", ",")}
+            label="RPE"
+            value={decimalText(s.rpe, language)}
             hint="RPE"
             keyboard="decimal-pad"
             commit={(text) => {
@@ -275,7 +302,8 @@ function SetRow({
           />
         ) : null}
         <Pressable
-          accessibilityLabel={t("wo.set")}
+          accessibilityRole="button"
+          accessibilityLabel={t(s.done ? "wo.setUndo" : "wo.setDone")}
           onPress={() => complete(model, ei, si)}
           style={{
             width: 44,
@@ -293,8 +321,8 @@ function SetRow({
   );
 }
 
-/** One more set (or section) at the end of an entry. */
-function AddSet({ model, ei, c }: { model: Model; ei: number; c: Palette }) {
+/** One more set or section at the end of an entry. */
+function AddSet({ model, ei, label, c }: { model: Model; ei: number; label: string; c: Palette }) {
   return (
     <Pressable
       onPress={() => {
@@ -310,7 +338,7 @@ function AddSet({ model, ei, c }: { model: Model; ei: number; c: Palette }) {
       }}
     >
       <Icon name="plus" size={18} color={c.textDim} />
-      <Text style={{ color: c.textDim, fontWeight: "600" }}>{t("wo.set")}</Text>
+      <Text style={{ color: c.textDim, fontWeight: "600" }}>{label}</Text>
     </Pressable>
   );
 }
@@ -347,6 +375,11 @@ function CardioSets({
   const dist = info.mode === "dist";
   const level = info.level;
   const f = formatter(language, model.settings.unit);
+  const heart = feature(model.settingsFields, "f_heart");
+  const sum = cardioSum(f, en, info, t);
+  const last = model.settings.showLast
+    ? lastSession(draft, ctxOf(model), en.exerciseId)
+    : undefined;
   const put = (si: number, field: "durationSec" | "distKm" | "level", text: string) => {
     const live = workoutDraft.get();
     if (live) workoutDraft.set(setValue(live, ei, si, field, cardioValue(field, text)));
@@ -360,6 +393,35 @@ function CardioSets({
   } as const;
   return (
     <>
+      {last?.kind === "cardio" ? (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <Text style={{ flex: 1, color: c.textDim, fontSize: 13 }}>
+            {t("cd.last", {
+              date: f.day(last.date, { day: "2-digit", month: "2-digit" }),
+              text: cardioText(
+                f,
+                { seconds: last.seconds, km: last.km, level: last.level || null },
+                info,
+                t,
+              ),
+            })}
+          </Text>
+          {fillable(draft, ctxOf(model), ei) ? (
+            <Pressable
+              accessibilityRole="button"
+              hitSlop={10}
+              onPress={() => {
+                const live = workoutDraft.get();
+                if (live) workoutDraft.set(fillFromLast(live, ctxOf(model), ei).draft);
+              }}
+            >
+              <Text style={{ color: c.accentText, fontSize: 13, fontWeight: "600" }}>
+                {t("cd.take")}
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
       {draft.hiit?.uid === en.uid ? (
         <HiitPill run={draft.hiit} onPress={() => open({ kind: "hiit" })} c={c} />
       ) : null}
@@ -394,14 +456,16 @@ function CardioSets({
               />
               <Field
                 c={c}
+                label={t("cd.duration")}
                 value={minutesText(s.durationSec)}
                 hint={hints.durationSec ? minutesText(hints.durationSec) : "min"}
-                keyboard="numbers-and-punctuation"
+                keyboard={signedPad}
                 commit={(text) => put(si, "durationSec", text)}
               />
               {dist ? (
                 <Field
                   c={c}
+                  label={t("cd.distance")}
                   value={s.distKm === null ? "" : f.number(s.distKm, 3)}
                   hint={hints.distKm ? f.number(hints.distKm, 2) : "km"}
                   keyboard="decimal-pad"
@@ -411,6 +475,7 @@ function CardioSets({
               {level ? (
                 <Field
                   c={c}
+                  label={t(`level.${level}`)}
                   value={s.level === null ? "" : f.number(s.level, 1)}
                   hint={hints.level === null ? "–" : f.number(hints.level, 1)}
                   keyboard="decimal-pad"
@@ -435,8 +500,79 @@ function CardioSets({
           </Swipe>
         );
       })}
-      <AddSet model={model} ei={ei} c={c} />
+      {sum ? (
+        <Text style={{ color: c.textDim, fontSize: 13, textAlign: "center" }}>{sum}</Text>
+      ) : null}
+      {heart ? <Strain model={model} en={en} ei={ei} c={c} /> : null}
+      <View style={{ flexDirection: "row", justifyContent: "space-evenly" }}>
+        <AddSet model={model} ei={ei} label={t("cd.section")} c={c} />
+        {heart ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => open(draft.hiit ? { kind: "hiit" } : { kind: "hiitSetup", uid: en.uid })}
+            style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 8 }}
+          >
+            <Icon name="timer" size={18} color={c.textDim} />
+            <Text style={{ color: c.textDim, fontWeight: "600" }}>{t("cd.intervals")}</Text>
+          </Pressable>
+        ) : null}
+      </View>
     </>
+  );
+}
+
+/** How hard the cardio was: the effort the heart plan counts, and the pulse with its zone. */
+function Strain({ model, en, ei, c }: { model: Model; en: DraftEntry; ei: number; c: Palette }) {
+  const max = maxHeartRate(model.settingsFields, new Date(useMinute()).getFullYear());
+  const resting = model.restingRates.at(-1);
+  const zone =
+    max && en.hr
+      ? zoneOf(
+          en.hr,
+          zoneBounds(max.bpm, resting ? restingAt(model.restingRates, resting.day) : null),
+        )
+      : null;
+  return (
+    <View style={{ gap: 8 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() =>
+            Alert.alert(t("cd.effort"), t("cd.effortInfo"), [{ text: t("dialog.close") }])
+          }
+          style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 6 }}
+        >
+          <Text style={{ color: c.textDim, fontSize: 13, fontWeight: "600" }}>
+            {t("cd.effort")}
+          </Text>
+          <Icon name="info" size={18} color={c.textDim} />
+        </Pressable>
+        {zone ? (
+          <Text style={{ color: c.textDim, fontSize: 13 }}>{t("cd.zone", { n: zone })}</Text>
+        ) : null}
+        <View style={{ width: 110, flexDirection: "row" }}>
+          <Field
+            c={c}
+            label={t("cd.pulseAria")}
+            value={en.hr ? String(en.hr) : ""}
+            hint={t("cd.pulse")}
+            keyboard="number-pad"
+            commit={(text) => {
+              const live = workoutDraft.get();
+              if (live) workoutDraft.set(setHeartRate(live, ei, Number.parseInt(text, 10) || null));
+            }}
+          />
+        </View>
+      </View>
+      <Segments
+        value={en.effort ?? ""}
+        options={efforts.map((k) => [k, t(`effort.${k}`)] as const)}
+        onChange={(k) => {
+          const live = workoutDraft.get();
+          if (live) workoutDraft.set(setEffort(live, ei, k));
+        }}
+      />
+    </View>
   );
 }
 
@@ -489,7 +625,7 @@ function Entry({
         </Text>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={t("tpl.options")}
+          accessibilityLabel={t("wo.exerciseOptions")}
           onPress={() => open(exerciseMenu(model, draft, ei, open))}
           style={{ minWidth: 36, minHeight: 32, alignItems: "flex-end", justifyContent: "center" }}
         >
@@ -515,8 +651,15 @@ function Entry({
       ) : (
         <>
           <View style={{ flexDirection: "row", gap: 8, paddingRight: 52, paddingLeft: 36 }}>
-            {kind === "kg" ? (
+            {[
+              kind === "kg" ? unit : `+${unit}`,
+              ...(en.uni
+                ? [t("wo.left"), t("wo.right")]
+                : [t(kind === "sec" ? "wo.seconds" : "wo.reps")]),
+              ...(model.settings.rpeColumn ? ["RPE"] : []),
+            ].map((head) => (
               <Text
+                key={head}
                 style={{
                   flex: 1,
                   textAlign: "center",
@@ -525,33 +668,9 @@ function Entry({
                   fontWeight: "700",
                 }}
               >
-                {unit.toUpperCase()}
+                {head.toUpperCase()}
               </Text>
-            ) : null}
-            <Text
-              style={{
-                flex: 1,
-                textAlign: "center",
-                color: c.textFaint,
-                fontSize: 11,
-                fontWeight: "700",
-              }}
-            >
-              {(kind === "sec" ? t("wo.seconds") : t("wo.reps")).toUpperCase()}
-            </Text>
-            {model.settings.rpeColumn ? (
-              <Text
-                style={{
-                  flex: 1,
-                  textAlign: "center",
-                  color: c.textFaint,
-                  fontSize: 11,
-                  fontWeight: "700",
-                }}
-              >
-                RPE
-              </Text>
-            ) : null}
+            ))}
           </View>
           {en.sets.map((s, si) => (
             <SetRow
@@ -569,15 +688,20 @@ function Entry({
               c={c}
             />
           ))}
-          <AddSet model={model} ei={ei} c={c} />
+          <AddSet model={model} ei={ei} label={t("wo.set")} c={c} />
         </>
       )}
     </View>
   );
 }
 
-function Rest({ draft, now, c }: { draft: Draft; now: number; c: Palette }) {
-  const left = restLeft(draft, now);
+/** The clocks tick on their own, so the workout and its sheets do not render every second. */
+function Elapsed({ draft }: { draft: Draft }) {
+  return formatClock(elapsedSeconds(draft, useNow()));
+}
+
+function Rest({ draft, c }: { draft: Draft; c: Palette }) {
+  const left = restLeft(draft, useNow());
   if (left === null || !draft.rest) return null;
   const next = draft.rest.next;
   return (
@@ -627,7 +751,6 @@ export function Workout({ draft }: { draft: Draft }) {
   const c = usePalette();
   const insets = useSafeAreaInsets();
   const model = useModel();
-  const now = useNow();
   useRestAlarm(draft, model);
   const f = formatter(language, model.settings.unit);
   const openAt = openIndex(draft);
@@ -682,12 +805,13 @@ export function Workout({ draft }: { draft: Draft }) {
             {draft.name}
           </Text>
           <Text style={{ color: c.textDim, fontSize: 13, marginTop: 2 }}>
-            {`${formatClock(elapsedSeconds(draft, now))}  ·  ${done}/${sets.length} ${t("wo.sets")}`}
+            <Elapsed draft={draft} />
+            {`  ·  ${done}/${sets.length} ${t("wo.sets")}`}
           </Text>
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={t("plan.options")}
+          accessibilityLabel={t("wo.more")}
           onPress={() => open(workoutMenu(model, draft, open))}
           style={{ minWidth: 40, minHeight: 40, alignItems: "center", justifyContent: "center" }}
         >
@@ -715,7 +839,7 @@ export function Workout({ draft }: { draft: Draft }) {
         contentContainerStyle={{ gap: 10, padding: 16 }}
         keyboardShouldPersistTaps="handled"
       >
-        <Rest draft={draft} now={now} c={c} />
+        <Rest draft={draft} c={c} />
         {draft.entries.map((en, ei) => (
           <View
             key={en.uid}
@@ -738,9 +862,29 @@ export function Workout({ draft }: { draft: Draft }) {
             )}
           </View>
         ))}
+        {done && done === sets.length ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => askFinish(model, draft)}
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 8,
+              ...c.btn,
+              borderRadius: c.radius,
+              paddingVertical: 14,
+            }}
+          >
+            <Icon name="check" size={18} color={c.btnFg} />
+            <Text style={{ color: c.btnFg, fontWeight: "700" }}>
+              {t(draft.editing ? "wo.saveChanges" : "wo.finish")}
+            </Text>
+          </Pressable>
+        ) : null}
         <Pressable
           accessibilityRole="button"
-          onPress={() => open(workoutMenu(model, draft, open))}
+          onPress={() => open(addExercisesSheet(model))}
           style={{
             flexDirection: "row",
             alignItems: "center",
@@ -752,8 +896,8 @@ export function Workout({ draft }: { draft: Draft }) {
             paddingVertical: 14,
           }}
         >
-          <Icon name="dots" size={18} color={c.text} />
-          <Text style={{ color: c.text, fontWeight: "600" }}>{t("plan.options")}</Text>
+          <Icon name="plus" size={18} color={c.text} />
+          <Text style={{ color: c.text, fontWeight: "600" }}>{t("wo.addExercise")}</Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -806,6 +950,7 @@ export function Workout({ draft }: { draft: Draft }) {
       {sheet?.kind === "picker" ? (
         <ExercisePicker
           title={sheet.title}
+          single={sheet.single ?? false}
           onClose={close}
           onDone={(ids) => {
             close();
