@@ -388,8 +388,10 @@ function openPlateTool(model: Model) {
 /* ---------- The groups ---------- */
 
 const watchFinale = async (from: Element, settings: Settings) => {
-  const { play } = await import("./finale/finale.ts");
-  if (!(await play(from, settings))) toast(t("more.finaleNot"), "info", { cat: "always" });
+  const show = await import("./finale/finale.ts")
+    .then((m) => m.play(from, settings))
+    .catch(() => null);
+  if (!show) toast(t("more.finaleNot"), "info", { cat: "always" });
 };
 
 const restOptions = [45, 60, 90, 120, 150, 180, 240, 300];
