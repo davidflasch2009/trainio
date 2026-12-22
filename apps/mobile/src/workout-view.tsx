@@ -13,8 +13,8 @@ import {
 import { cardioOf, kindOf } from "@trainio/core/exercises";
 import type { Format } from "@trainio/core/format";
 import type { Model } from "@trainio/core/model";
-import { cardioText } from "@trainio/core/summary";
-import { toUnit, parseNumber } from "@trainio/core/units";
+import { cardioGoal, cardioText } from "@trainio/core/summary";
+import { toUnit } from "@trainio/core/units";
 import { Pressable, Text, View } from "react-native";
 import { workoutDraft } from "./draft.ts";
 import { t } from "./i18n.ts";
@@ -46,14 +46,11 @@ export function Collapsed({
   const done = ws.filter((s) => s.done);
   const complete = en.sets.length > 0 && en.sets.every((s) => s.done);
   const weight = goalWeight(en);
-  const minutes = parseNumber(en.target.reps);
   const sub =
     kind === "cardio"
       ? done.length && exercise
         ? cardioText(f, cardioTotals(done), cardioOf(exercise), t)
-        : minutes
-          ? t("cd.goal", { n: f.number(minutes, 0) })
-          : ""
+        : cardioGoal(f, en, t)
       : done.length
         ? done
             .map((s) =>

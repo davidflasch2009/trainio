@@ -1,4 +1,5 @@
 import { entryName } from "@trainio/core/i18n";
+import { cardioGoal } from "@trainio/core/summary";
 import { formatClock } from "@trainio/core/dates";
 import {
   bumpEntryGoal,
@@ -54,7 +55,6 @@ import { language, replay, t, useClock } from "./ui.tsx";
 import {
   addExercisesTo,
   cancel,
-  cardioGoal,
   cardioText,
   cardOf,
   Details,
@@ -505,7 +505,7 @@ function Overview({ dialog, model, f }: { dialog: Dialog<null>; model: Model; f:
             const weight = goalWeight(en);
             const cardio = kind === "cardio";
             const goal = cardio
-              ? cardioGoal(en)
+              ? cardioGoal(f, en, t)
               : `${ws.length} × ${goalReps(en, kind)}${kind === "sec" ? " s" : ""}${en.uni ? t("wo.perSide") : ""}${weight ? ` · ${f.weight(weight)}` : ""} · ${t("ov.restIn", { clock: formatClock(en.target.restSec || settings.defaultRestSec) })}`;
             const doneText = cardio
               ? done.length && exercise

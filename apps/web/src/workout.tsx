@@ -1,4 +1,5 @@
 import { entryName, exerciseName } from "@trainio/core/i18n";
+import { cardioGoal, cardioSum } from "@trainio/core/summary";
 import { formatClock } from "@trainio/core/dates";
 import {
   cardioValue,
@@ -45,8 +46,6 @@ import {
 } from "./ui.tsx";
 import {
   addExercisesTo,
-  cardioGoal,
-  cardioSum,
   cardioText,
   minutesText,
   startCardio,
@@ -274,7 +273,7 @@ function CollapsedCard({
   const sub = cardio
     ? done.length && exercise
       ? cardioText(f, cardioTotals(done), cardioOf(exercise))
-      : cardioGoal(en)
+      : cardioGoal(f, en, t)
     : done.length
       ? done
           .map((s) =>
@@ -639,8 +638,8 @@ export function CardioCard({
   const level = info.level;
   const columns = `30px repeat(${1 + (dist ? 1 : 0) + (level ? 1 : 0)}, minmax(0, 1fr)) 48px`;
   const nextSet = current ? en.sets.findIndex((s) => !s.done) : -1;
-  const sum = cardioSum(f, en, info);
-  const goal = cardioGoal(en);
+  const sum = cardioSum(f, en, info, t);
+  const goal = cardioGoal(f, en, t);
   const heart = feature(model.settingsFields, "f_heart");
   const max = maxHeartRate(model.settingsFields, new Date(now).getFullYear());
   const resting = model.restingRates.at(-1);

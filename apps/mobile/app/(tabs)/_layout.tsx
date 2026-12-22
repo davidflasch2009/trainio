@@ -59,6 +59,7 @@ export default function TabsLayout() {
       screenOptions={{
         tabBarShowLabel: settings.navLabels,
         headerShown: false,
+        tabBarHideOnKeyboard: true,
         sceneStyle: { backgroundColor: c.bg },
         tabBarStyle: { backgroundColor: c.surface, borderTopColor: c.border },
         tabBarActiveTintColor: c.accentText,
