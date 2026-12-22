@@ -15,7 +15,8 @@ import type { Model } from "@trainio/core/model";
 import { contextOf } from "@trainio/core/save";
 import { newId } from "@trainio/core/store";
 import { useState } from "react";
-import { Modal, Pressable, ScrollView, Switch, Text, TextInput, View } from "react-native";
+import { Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { OnOff } from "./choices.tsx";
 import { workoutDraft } from "./draft.ts";
 import { t } from "./i18n.ts";
 import { Icon } from "./icon.tsx";
@@ -160,12 +161,7 @@ export function EntryGoalSheet({
         </View>
         <View style={row}>
           <Text style={label}>{t("goal.apply")}</Text>
-          <Switch
-            value={goal.apply}
-            onValueChange={(apply) => setGoal({ ...goal, apply })}
-            trackColor={{ true: c.accent, false: c.surface3 }}
-            thumbColor={goal.apply ? c.accentInk : c.surface}
-          />
+          <OnOff value={goal.apply} onChange={(apply) => setGoal({ ...goal, apply })} />
         </View>
         <Text style={{ color: c.textDim, fontSize: 12, fontWeight: "600" }}>{t("goal.note")}</Text>
         <TextInput
