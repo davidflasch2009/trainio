@@ -21,6 +21,7 @@ import {
   stone,
   storm,
   type Scene,
+  type P,
   type Shot,
 } from "./scene.ts";
 import { add, lerp, mul, sub, unit, type V } from "./vec.ts";
@@ -39,13 +40,15 @@ const down = unit(sub(fall(beats.slam), fall(beats.kick)));
 const spires = beats.spires.map((at) => ({ at, where: fall(at) }));
 const crash = { ...stone, uWay: mul(down, 0.9), uSpeed: 24, uFall: 15, uSpread: 1.4, uFloor: 0 };
 
-/** The land below: what stands there, what lies there and the hole he leaves. */
+/** The land below: what stands there, though not around `eye`, what lies there and the hole he
+ *  leaves. */
 export const wasteland = (
   b: Brushes,
   t: number,
   crater: readonly [wide: number, deep: number],
   heat: RGB,
   flare: RGB,
+  eye: P = [0, 1000],
 ) => {
   b.sky({ ...storm, uStorm: 0.35, uDrift: [t * 0.02, 0, t * 0.01], uFlare: flare });
   b.ground({ ...earth, uCrater: [0, 0, ...crater], uHeat: heat });
@@ -58,7 +61,7 @@ export const wasteland = (
     [30, 30, 8, 25],
     [-24, 38, 7, 21],
   ] as const)
-    b.spire([x, -2, z], [wide, high, wide], stone);
+    if (Math.hypot(x - eye[0], z - eye[1]) > 24) b.spire([x, -2, z], [wide, high, wide], stone);
   for (const [i, { at, where }] of spires.entries()) {
     const [x, y, z] = where;
     const age = t - at;

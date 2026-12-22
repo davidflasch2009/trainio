@@ -169,6 +169,6 @@ export function createScene(b: Brushes, button: P, half: P) {
   const upward: V = [0, Math.sin(climb), Math.cos(climb)];
   /** How far below the middle whoever stands on the ground stands: a tall picture has room above. */
   const low = tall ? 1 : 0.2;
-  return { b, fx: createEffects(b), button, tall, low, upward, look, seen };
+  return { b, fx: createEffects(b), button, half, tall, low, upward, look, seen };
 }
 export type Scene = ReturnType<typeof createScene>;

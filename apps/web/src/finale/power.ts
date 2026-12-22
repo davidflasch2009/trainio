@@ -22,6 +22,7 @@ import {
   stone,
   storm,
   type Scene,
+  type P,
   type Shot,
 } from "./scene.ts";
 import { add, cross, lerp, mul, posed, size, sub, unit, type V } from "./vec.ts";
@@ -694,6 +695,7 @@ export const struggle = (
         [7 + 5 * strong(t), 1.6 * strong(t)],
         dim(cyan, 1.6 * strong(t)),
         dim(cyan, 0.08 * strong(t)),
+        [side * 34, 33],
       );
       b.rocks(70, {
         ...stone,
@@ -1129,7 +1131,7 @@ export const nova = ({ b, fx, low, look, seen }: Scene): Shot => {
 const thunder = { uLit: hex("#5a63d8"), uShade: hex("#1a1552") };
 
 /** Out of the clouds, straight at whoever is watching. */
-export const dive = ({ b, fx, tall, look }: Scene): Shot => {
+export const dive = ({ b, fx, half, tall, look }: Scene): Shot => {
   const eye: V = [0, 30, 0];
   const lens = 0.6;
   const { smash } = beats;
@@ -1294,12 +1296,25 @@ export const dive = ({ b, fx, tall, look }: Scene): Shot => {
         0.004,
         glory,
       );
-      const [wx, wy] = tall ? [0, 0] : [0.45, -0.1];
-      for (const [name, x, y, big, at, lean] of [
-        ["do", -0.5 - wx, 1.25 + wy, 0.5, 0.06, 0.16],
-        ["n", 0.1 - wx * 0.4, 0.98 + wy, 0.34, 0.13, -0.08],
-        ["mark", 0.62 + wx, 1.2 + wy, 0.4, 0.2, -0.16],
-      ] as const) {
+      const places: readonly P[] = tall
+        ? [
+            [-0.5, 1.25],
+            [0.1, 0.98],
+            [0.62, 1.2],
+          ]
+        : [
+            [0.56 - half[0], 0.42],
+            [0.74 - half[0], -0.3],
+            [half[0] - 0.5, 0.3],
+          ];
+      for (const [i, [name, big, at, lean]] of (
+        [
+          ["do", 0.5, 0.06, 0.16],
+          ["n", 0.34, 0.13, -0.08],
+          ["mark", 0.4, 0.2, -0.16],
+        ] as const
+      ).entries()) {
+        const [x, y] = places[i] ?? screen;
         const k = ramp(age, at, at + 0.14);
         if (k <= 0) continue;
         const pop = 1 + 2.4 * (1 - k) ** 3 - 0.5 * Math.sin(k * Math.PI) * (1 - k);
