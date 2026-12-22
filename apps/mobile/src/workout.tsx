@@ -126,12 +126,14 @@ function askFinish(model: Model, draft: Draft) {
 
 /** A number field that commits when the keyboard leaves it. */
 function Field({
+  label,
   value,
   hint,
   keyboard,
   commit,
   c,
 }: {
+  label: string;
   value: string;
   hint: string;
   keyboard: "decimal-pad" | "number-pad" | "numbers-and-punctuation";
@@ -140,6 +142,7 @@ function Field({
 }) {
   return (
     <TextInput
+      accessibilityLabel={label}
       key={value}
       defaultValue={value}
       placeholder={hint}
@@ -220,8 +223,17 @@ function SetRow({
   c: Palette;
 }) {
   const hints = hintsFor(draft, ctxOf(model), ei, si);
-  const count = kind === "sec" ? s.durationSec : s.reps;
-  const put = (field: "weightKg" | "reps" | "durationSec" | "rpe", value: number | null) => {
+  const sides =
+    kind === "sec"
+      ? ([
+          ["durationSec", en.uni ? "wo.secondsLeft" : "wo.seconds", hints.count],
+          ["durationSecR", "wo.secondsRight", hints.countR],
+        ] as const)
+      : ([
+          ["reps", en.uni ? "wo.repsLeft" : "wo.reps", hints.count],
+          ["repsR", "wo.repsRight", hints.countR],
+        ] as const);
+  const put = (field: Parameters<typeof setValue>[3], value: number | null) => {
     const live = workoutDraft.get();
     if (live) workoutDraft.set(setValue(live, ei, si, field, value));
   };
@@ -247,31 +259,35 @@ function SetRow({
           }
           c={c}
         />
-        {kind === "kg" ? (
-          <Field
-            c={c}
-            value={weightInput(s.weightKg, unit)}
-            hint={weightInput(hints.weightKg, unit)}
-            keyboard="decimal-pad"
-            commit={(text) => {
-              const v = parseNumber(text);
-              put("weightKg", v === null ? null : fromUnit(v, unit));
-            }}
-          />
-        ) : null}
         <Field
           c={c}
-          value={count === null ? "" : String(count)}
-          hint={hints.count === null ? "" : String(hints.count)}
-          keyboard="number-pad"
+          label={t("wo.weight")}
+          value={weightInput(s.weightKg, unit)}
+          hint={weightInput(hints.weightKg, unit)}
+          keyboard="decimal-pad"
           commit={(text) => {
             const v = parseNumber(text);
-            put(kind === "sec" ? "durationSec" : "reps", v === null ? null : Math.round(v));
+            put("weightKg", v === null ? null : fromUnit(v, unit));
           }}
         />
+        {sides.slice(0, en.uni ? 2 : 1).map(([field, label, hint]) => (
+          <Field
+            key={field}
+            c={c}
+            label={t(label)}
+            value={s[field] === null ? "" : String(s[field])}
+            hint={hint === null ? "" : String(hint)}
+            keyboard="number-pad"
+            commit={(text) => {
+              const v = parseNumber(text);
+              put(field, v === null ? null : Math.round(v));
+            }}
+          />
+        ))}
         {model.settings.rpeColumn ? (
           <Field
             c={c}
+            label="RPE"
             value={s.rpe === null ? "" : String(s.rpe).replace(".", ",")}
             hint="RPE"
             keyboard="decimal-pad"
@@ -402,6 +418,7 @@ function CardioSets({
               />
               <Field
                 c={c}
+                label={t("cd.duration")}
                 value={minutesText(s.durationSec)}
                 hint={hints.durationSec ? minutesText(hints.durationSec) : "min"}
                 keyboard="numbers-and-punctuation"
@@ -410,6 +427,7 @@ function CardioSets({
               {dist ? (
                 <Field
                   c={c}
+                  label={t("cd.distance")}
                   value={s.distKm === null ? "" : f.number(s.distKm, 3)}
                   hint={hints.distKm ? f.number(hints.distKm, 2) : "km"}
                   keyboard="decimal-pad"
@@ -419,6 +437,7 @@ function CardioSets({
               {level ? (
                 <Field
                   c={c}
+                  label={t(`level.${level}`)}
                   value={s.level === null ? "" : f.number(s.level, 1)}
                   hint={hints.level === null ? "–" : f.number(hints.level, 1)}
                   keyboard="decimal-pad"
@@ -523,8 +542,15 @@ function Entry({
       ) : (
         <>
           <View style={{ flexDirection: "row", gap: 8, paddingRight: 52, paddingLeft: 36 }}>
-            {kind === "kg" ? (
+            {[
+              kind === "kg" ? unit : `+${unit}`,
+              ...(en.uni
+                ? [t("wo.left"), t("wo.right")]
+                : [t(kind === "sec" ? "wo.seconds" : "wo.reps")]),
+              ...(model.settings.rpeColumn ? ["RPE"] : []),
+            ].map((head) => (
               <Text
+                key={head}
                 style={{
                   flex: 1,
                   textAlign: "center",
@@ -533,33 +559,9 @@ function Entry({
                   fontWeight: "700",
                 }}
               >
-                {unit.toUpperCase()}
+                {head.toUpperCase()}
               </Text>
-            ) : null}
-            <Text
-              style={{
-                flex: 1,
-                textAlign: "center",
-                color: c.textFaint,
-                fontSize: 11,
-                fontWeight: "700",
-              }}
-            >
-              {(kind === "sec" ? t("wo.seconds") : t("wo.reps")).toUpperCase()}
-            </Text>
-            {model.settings.rpeColumn ? (
-              <Text
-                style={{
-                  flex: 1,
-                  textAlign: "center",
-                  color: c.textFaint,
-                  fontSize: 11,
-                  fontWeight: "700",
-                }}
-              >
-                RPE
-              </Text>
-            ) : null}
+            ))}
           </View>
           {en.sets.map((s, si) => (
             <SetRow
