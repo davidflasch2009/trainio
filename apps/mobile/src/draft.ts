@@ -1,6 +1,7 @@
 import { isDraft, type Draft } from "@trainio/core/draft";
 import { Storage } from "expo-sqlite/kv-store";
 import { useSyncExternalStore } from "react";
+import { actionFailed } from "./errlog.ts";
 
 const key = "trainio.draft";
 const read = (): Draft | null => {
@@ -20,8 +21,12 @@ export const workoutDraft = {
   get: () => draft,
   set: (next: Draft | null) => {
     draft = next;
-    if (next) Storage.setItemSync(key, JSON.stringify(next));
-    else Storage.removeItemSync(key);
+    try {
+      if (next) Storage.setItemSync(key, JSON.stringify(next));
+      else Storage.removeItemSync(key);
+    } catch (error) {
+      actionFailed(error);
+    }
     for (const listener of listeners) listener();
   },
   subscribe: (listener: () => void) => {
