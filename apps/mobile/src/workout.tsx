@@ -32,7 +32,7 @@ import { router } from "expo-router";
 import { newId } from "@trainio/core/store";
 import { fromUnit, parseNumber, weightInput, type Unit } from "@trainio/core/units";
 import { useEffect, useRef, useState, useSyncExternalStore, type ComponentRef } from "react";
-import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Alert, Keyboard, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNow, workoutDraft } from "./draft.ts";
 import { language, t } from "./i18n.ts";
@@ -49,6 +49,7 @@ import { WorkoutDetailsSheet } from "./workout-details.tsx";
 import { Prompt } from "./prompt.tsx";
 import { useRestAlarm } from "./rest-alarm.ts";
 import { Swipe } from "./swipe.tsx";
+import { TypedInput } from "./ui.tsx";
 import { Collapsed } from "./workout-view.tsx";
 import { editPinNote, exerciseMenu, setMenu, workoutMenu, type Sheet } from "./workout-menus.tsx";
 
@@ -64,6 +65,7 @@ const ctxOf = (model: Model) => contextOf(model, Date.now(), newId);
 function complete(model: Model, ei: number, si: number) {
   const draft = workoutDraft.get();
   if (!draft) return;
+  Keyboard.dismiss();
   const result = completeSet(draft, ctxOf(model), ei, si);
   workoutDraft.set(result.draft);
   if (result.problem) Alert.alert(t(problemText[result.problem]));
@@ -117,7 +119,6 @@ function askFinish(model: Model, draft: Draft) {
   );
 }
 
-/** A number field that commits when the keyboard leaves it. */
 function Field({
   value,
   hint,
@@ -132,16 +133,12 @@ function Field({
   c: Palette;
 }) {
   return (
-    <TextInput
-      key={value}
-      defaultValue={value}
+    <TypedInput
+      value={value}
+      commit={commit}
       placeholder={hint}
       placeholderTextColor={c.textFaint}
       keyboardType={keyboard}
-      selectTextOnFocus
-      onEndEditing={(e) => {
-        if (e.nativeEvent.text !== value) commit(e.nativeEvent.text);
-      }}
       style={{
         flex: 1,
         textAlign: "center",
