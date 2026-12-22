@@ -198,7 +198,7 @@ export const lookAttributes = (s: Settings) => ({
 
 /** The feature switches by group, as Mehr → Tabs & Funktionen lists them. */
 export const featureList = [
-  ["nav", ["f_exercises", "f_progress"]],
+  ["nav", ["f_progress"]],
   [
     "progress",
     [

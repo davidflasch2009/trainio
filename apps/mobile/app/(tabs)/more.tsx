@@ -69,6 +69,13 @@ export default function More() {
     >
       <Text style={{ color: c.text, fontSize: 28, fontWeight: "700" }}>{t("tab.more")}</Text>
       <AccountSection />
+      <Section head="">
+        <Pressable accessibilityRole="button" onPress={() => router.navigate("/exercises")}>
+          <Row title={t("more.library")}>
+            <Icon name="chevR" size={18} color={c.textFaint} />
+          </Row>
+        </Pressable>
+      </Section>
       <Section head={t("more.profile")}>
         <Row title={t("more.name")} sub={t("more.nameSub")}>
           <TextSetting
@@ -386,15 +393,6 @@ export default function More() {
           </Pressable>
         ))}
       </Section>
-      {feature(f, "f_exercises") ? null : (
-        <Section head="">
-          <Pressable accessibilityRole="button" onPress={() => router.navigate("/exercises")}>
-            <Row title={t("more.library")}>
-              <Icon name="chevR" size={18} color={c.textFaint} />
-            </Row>
-          </Pressable>
-        </Section>
-      )}
       <Text style={{ color: c.textDim, marginHorizontal: 4 }}>{t("more.featuresIntro")}</Text>
       {featureList.map(([g, keys]) => (
         <Section key={g} head={`${t("more.g.features")} · ${t(`more.fg.${g}`)}`}>

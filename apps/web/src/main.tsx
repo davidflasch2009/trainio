@@ -115,9 +115,7 @@ function App() {
   const today = dayNumber(isoDate(new Date(now)));
   const hour = new Date(now).getHours();
   const visible = tabs.filter(
-    (k) =>
-      (k !== "exercises" || feature(model.settingsFields, "f_exercises")) &&
-      (k !== "progress" || feature(model.settingsFields, "f_progress")),
+    (k) => k !== "exercises" && (k !== "progress" || feature(model.settingsFields, "f_progress")),
   );
   const peek = more.peek && ui.tab === "exercises";
   const tab = visible.includes(ui.tab) || peek ? ui.tab : "start";

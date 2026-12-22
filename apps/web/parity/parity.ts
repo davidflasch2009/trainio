@@ -85,6 +85,11 @@ const tab = (name: string) => async (page: Page) => {
   await page.locator(`[data-tab="${name}"]:visible`).first().click();
 };
 
+const library = async (page: Page) => {
+  await tab("more")(page);
+  await page.locator('#moreHome [data-act="openLibrary"]').click();
+};
+
 /** Starts the first workout at a frozen time, so the timer and the rest countdown stand still. */
 async function startTemplate(page: Page) {
   await page.clock.setFixedTime(new Date(now.getTime() + 60_000));
@@ -225,19 +230,21 @@ const steps: Step[] = [
       }
     },
   })),
-  { name: "exercises", go: tab("exercises") },
+  { name: "exercises", go: library, settings: { f_exercises: false } },
   {
     name: "exercise",
+    settings: { f_exercises: false },
     go: async (page) => {
-      await tab("exercises")(page);
+      await library(page);
       await page.locator(".ex-item", { hasText: "Bankdrücken" }).first().click();
       await page.locator(".modal-wrap.open canvas").waitFor();
     },
   },
   {
     name: "exercise-new",
+    settings: { f_exercises: false },
     go: async (page) => {
-      await tab("exercises")(page);
+      await library(page);
       await page.locator("#fabRoot .fab").click();
       await page.locator(".modal-wrap.open").waitFor();
     },
