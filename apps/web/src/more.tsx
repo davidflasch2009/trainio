@@ -84,7 +84,7 @@ type InstallPrompt = Event & { prompt: () => Promise<void>; userChoice: Promise<
 type State = {
   sub: GroupId | null;
   query: string;
-  /** The library is open from here while its tab is hidden: it acts as a page of More. */
+  /** The library is open: it acts as a page of More. */
   peek: boolean;
   install: InstallPrompt | null;
 };
@@ -146,8 +146,7 @@ export function reselectMore() {
   else set({ query: "" });
 }
 
-function openLibrary(model: Model) {
-  if (feature(model.settingsFields, "f_exercises")) return goTab("exercises");
+function openLibrary() {
   overviewScroll = column()?.scrollTop ?? 0;
   slide(
     "fx-pg-fwd",
@@ -1032,7 +1031,7 @@ function groupsOf(
               "funktion ausblenden einblenden",
             ),
           ),
-          ...(i === 0 && !on("f_exercises")
+          ...(i === 0
             ? [
                 mRow(
                   <NavRow
@@ -1040,7 +1039,7 @@ function groupsOf(
                     act="openLibrary"
                     ic="book"
                     title={t("more.library")}
-                    onClick={() => openLibrary(model)}
+                    onClick={openLibrary}
                   />,
                   t("more.library"),
                   t("more.librarySub"),
@@ -1318,13 +1317,8 @@ export function More({ model, today }: { model: Model; today: number }) {
         </button>
         {blocks.map((ids, i) => (
           <div className="list mt-16" key={ids.join()}>
-            {i === 0 && !feature(model.settingsFields, "f_exercises") ? (
-              <NavRow
-                act="openLibrary"
-                ic="book"
-                title={t("more.library")}
-                onClick={() => openLibrary(model)}
-              />
+            {i === 0 ? (
+              <NavRow act="openLibrary" ic="book" title={t("more.library")} onClick={openLibrary} />
             ) : null}
             {ids.flatMap((id) => {
               const g = groups.find((x) => x.id === id);

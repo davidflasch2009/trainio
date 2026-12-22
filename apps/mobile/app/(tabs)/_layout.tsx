@@ -32,13 +32,12 @@ const paths = {
 } as const;
 let opened = false;
 
-/** The PWA's 5 tabs as the native tab bar. */
+/** The tab bar; the library is a screen in it, opened from More only. */
 export default function TabsLayout() {
   const c = usePalette();
   const { settings, settingsFields } = useModel();
   const hidden = (name: string) =>
-    (name === "exercises" && !feature(settingsFields, "f_exercises")) ||
-    (name === "progress" && !feature(settingsFields, "f_progress"));
+    name === "exercises" || (name === "progress" && !feature(settingsFields, "f_progress"));
   const start = settingsFields.startTab;
   useEffect(() => {
     if (opened) return;
