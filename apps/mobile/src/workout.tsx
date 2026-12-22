@@ -82,7 +82,6 @@ function complete(model: Model, ei: number, si: number) {
   const result = completeSet(draft, ctxOf(model), ei, si);
   workoutDraft.set(result.draft);
   if (result.problem) Alert.alert(t(problemText[result.problem]));
-  else if (result.allDone) Alert.alert(t("wo.allDone"));
 }
 
 /** Saving: the workout and its records go to the store, the draft goes away. */
@@ -861,6 +860,26 @@ export function Workout({ draft }: { draft: Draft }) {
             )}
           </View>
         ))}
+        {done && done === sets.length ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => askFinish(model, draft)}
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 8,
+              ...c.btn,
+              borderRadius: c.radius,
+              paddingVertical: 14,
+            }}
+          >
+            <Icon name="check" size={18} color={c.btnFg} />
+            <Text style={{ color: c.btnFg, fontWeight: "700" }}>
+              {t(draft.editing ? "wo.saveChanges" : "wo.finish")}
+            </Text>
+          </Pressable>
+        ) : null}
         <Pressable
           accessibilityRole="button"
           onPress={() => open(addExercisesSheet(model))}
