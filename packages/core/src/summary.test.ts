@@ -7,6 +7,7 @@ import { seedDocs } from "./legacy.ts";
 import { modelOf } from "./model.ts";
 import type { RecordResult } from "./records.ts";
 import {
+  cardioSum,
   cardioText,
   draftTemplate,
   goalsWithReached,
@@ -105,4 +106,24 @@ test("reached goals get a date; a workout saved again replaces the one of the sa
     id: "t1",
     fields: { createdAt: 2, updatedAt: 5 },
   });
+});
+
+test("a cardio card sums its sections, a single one only when it yields a speed", () => {
+  const sum = (sets: { durationSec: number; distKm?: number }[], mode: "dist" | "time") => {
+    const entries = [{ exerciseId: "run", sets: sets.map((s) => ({ ...s, done: false })) }];
+    const ctx = {
+      settings: model.settings,
+      exercise: () => undefined,
+      sessions: () => [],
+      now: 1,
+      newId: () => "x",
+    };
+    const [en] = draftFromWorkout("w", { entries }, "edit", ctx).entries;
+    return en && cardioSum(f, en, { mode, level: null }, t);
+  };
+  expect(sum([{ durationSec: 1800 }], "time")).toBe("");
+  expect(sum([{ durationSec: 1800, distKm: 5 }], "dist")).toBe("30 min · 5 km · 10 km/h");
+  expect(sum([{ durationSec: 1800 }, { durationSec: 600 }], "time")).toBe(
+    t("cd.sum", { text: "40 min" }),
+  );
 });
