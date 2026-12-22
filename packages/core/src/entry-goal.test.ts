@@ -41,7 +41,7 @@ test("the goal editor starts from the target, steps and checks its fields", () =
   expect(typeEntryGoal(g, "sets", "0", 2).sets).toBe(2);
   expect(typeEntryGoal(g, "high", "5", 1).high).toBeNull();
   expect(typeEntryGoal(g, "weight", "", 1).weight).toBeNull();
-  expect(entryGoalSummary(g, false, "kg", t)).toBe(
+  expect(entryGoalSummary(g, false, "kg", t, "de")).toBe(
     `3 × 8–12 @ 80 kg · ${t("goal.summaryRest", { clock: "01:30" })}`,
   );
   expect(entryGoalApplied({ ...g, note: " x " }, settingsOf({ unit: "lb" }))).toMatchObject({

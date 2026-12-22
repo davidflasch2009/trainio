@@ -3,7 +3,8 @@ import type { Format } from "./format.ts";
 import { isObject, type Json, type JsonObject } from "./json.ts";
 import type { Phase, PhaseType } from "./progress.ts";
 import { linearRegression } from "./strength.ts";
-import { fromUnit, parseNumber, toUnit, weightInput, type Unit } from "./units.ts";
+import { decimalText, fromUnit, parseNumber, toUnit, weightInput, type Unit } from "./units.ts";
+import type { Language } from "./i18n.ts";
 
 /** A plausible body weight in kg; it holds for every unit (convert first, then check). */
 export const bodyWeightMin = 20;
@@ -134,12 +135,12 @@ export function rateRuleAt(
 }
 
 /** A weekly rate (kg per week) as its field shows it: grams in kg, pounds in lb. */
-export const rateIn = (kg: number | null, unit: Unit) =>
+export const rateIn = (kg: number | null, unit: Unit, language: Language) =>
   kg === null
     ? ""
     : unit === "kg"
       ? String(Math.round(kg * 1000))
-      : String(Math.round(toUnit(kg, unit) * 100) / 100).replace(".", ",");
+      : decimalText(Math.round(toUnit(kg, unit) * 100) / 100, language);
 
 /** A typed weekly rate back in kg per week, or null. */
 export const rateOut = (text: string, unit: Unit) => {
@@ -157,22 +158,37 @@ export const goalWeightOut = (text: string, unit: Unit) => {
 export type RateForm = { type: RateGoal | ""; min: string; max: string };
 
 /** The rate goal editor's fields from the settings. */
-export function rateForm(settings: JsonObject, unit: Unit): RateForm {
+export function rateForm(settings: JsonObject, unit: Unit, language: Language): RateForm {
   const g = generalRate(settings);
   return g
-    ? { type: g.type ?? "maintain", min: rateIn(g.lo, unit), max: rateIn(g.hi, unit) }
+    ? {
+        type: g.type ?? "maintain",
+        min: rateIn(g.lo, unit, language),
+        max: rateIn(g.hi, unit, language),
+      }
     : { type: "", min: "", max: "" };
 }
 
 /** Picks a goal: a range left empty or as the last goal suggested takes the new goal's range. */
-export function pickRateGoal(form: RateForm, next: RateGoal | "", unit: Unit): RateForm {
+export function pickRateGoal(
+  form: RateForm,
+  next: RateGoal | "",
+  unit: Unit,
+  language: Language,
+): RateForm {
   const prev = form.type ? rateDefaults[form.type] : null;
   const to = rateDefaults[next || "other"];
   const untouched =
     (!form.min && !form.max) ||
-    (prev && form.min === rateIn(prev[0], unit) && form.max === rateIn(prev[1], unit));
+    (prev &&
+      form.min === rateIn(prev[0], unit, language) &&
+      form.max === rateIn(prev[1], unit, language));
   return untouched
-    ? { type: next, min: to ? rateIn(to[0], unit) : "", max: to ? rateIn(to[1], unit) : "" }
+    ? {
+        type: next,
+        min: to ? rateIn(to[0], unit, language) : "",
+        max: to ? rateIn(to[1], unit, language) : "",
+      }
     : { ...form, type: next };
 }
 
@@ -243,9 +259,10 @@ export const bodyForm = (
   lastKg: number | null,
   unit: Unit,
   today: string,
+  language: Language,
 ): BodyForm => ({
   date: entry?.date ?? today,
-  weight: weightInput(entry ? entry.bodyWeightKg : lastKg, unit),
+  weight: weightInput(entry ? entry.bodyWeightKg : lastKg, unit, language),
   notes: entry?.notes ?? "",
 });
 

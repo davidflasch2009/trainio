@@ -12,13 +12,13 @@ import {
 } from "@trainio/core/settings";
 import { restSounds } from "@trainio/core/sounds";
 import { plannedDays } from "@trainio/core/templates";
-import { fromUnit, toUnit } from "@trainio/core/units";
+import { weightInput, decimalText, fromUnit } from "@trainio/core/units";
 import { router } from "expo-router";
 import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AccountSection } from "../../src/account.tsx";
 import { Icon } from "../../src/icon.tsx";
-import { t } from "../../src/i18n.ts";
+import { language, t } from "../../src/i18n.ts";
 import { Picker } from "../../src/choices.tsx";
 import { useMinute } from "../../src/draft.ts";
 import {
@@ -160,15 +160,15 @@ export default function More() {
             fit
             k="weightSteps"
             opts={[
-              [1.25, "1,25"],
-              [2.5, "2,5"],
+              [1.25, decimalText(1.25, language)],
+              [2.5, decimalText(2.5, language)],
               [5, "5"],
             ]}
           />
         </Row>
         <Row title={t("more.bar")} sub={t("more.barSub")}>
           <NumberSetting
-            value={String(Math.round(toUnit(s.barKg, unit) * 100) / 100).replace(".", ",")}
+            value={weightInput(s.barKg, unit, language)}
             suffix={unit}
             commit={(v) =>
               void saveSettings({ barKg: Math.round(fromUnit(v, unit) * 1000) / 1000 })

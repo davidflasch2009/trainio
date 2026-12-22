@@ -18,7 +18,7 @@ import { useState } from "react";
 import { Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { OnOff } from "./choices.tsx";
 import { workoutDraft } from "./draft.ts";
-import { t } from "./i18n.ts";
+import { language, t } from "./i18n.ts";
 import { Icon } from "./icon.tsx";
 import { usePalette } from "./theme.ts";
 
@@ -71,8 +71,8 @@ export function EntryGoalSheet({
     >
       {button(field, label, -1)}
       <TextInput
-        key={entryGoalText(goal, field)}
-        defaultValue={entryGoalText(goal, field)}
+        key={entryGoalText(goal, field, language)}
+        defaultValue={entryGoalText(goal, field, language)}
         placeholder="–"
         placeholderTextColor={c.textFaint}
         accessibilityLabel={label}
@@ -113,7 +113,7 @@ export function EntryGoalSheet({
       >
         <Text style={{ color: c.text, fontSize: 20, fontWeight: "700" }}>{entryName(t, en)}</Text>
         <Text style={{ color: c.accentText, fontWeight: "600" }}>
-          {entryGoalSummary(goal, sec, settings.unit, t)}
+          {entryGoalSummary(goal, sec, settings.unit, t, language)}
         </Text>
         <View style={row}>
           <View>

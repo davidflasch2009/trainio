@@ -16,7 +16,7 @@ import {
   type Settings,
 } from "@trainio/core/settings";
 import { plannedDays } from "@trainio/core/templates";
-import { fromUnit, parseNumber, toUnit } from "@trainio/core/units";
+import { decimalText, weightInput, fromUnit, parseNumber, toUnit } from "@trainio/core/units";
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import {
@@ -38,7 +38,7 @@ import { openPlates, openPlatesConfig } from "./plates.tsx";
 import { store, uiState, workoutDraft } from "./store.ts";
 import { toast } from "./toast.tsx";
 import { open1RM, openWarmupConfig } from "./tools.tsx";
-import { EmptyState, InfoBtn, goTab, motionFull, replay, t } from "./ui.tsx";
+import { language, EmptyState, InfoBtn, goTab, motionFull, replay, t } from "./ui.tsx";
 import { column } from "./workout-actions.tsx";
 import { contextOf } from "./workout-context.ts";
 import { lookPages } from "./look.tsx";
@@ -414,11 +414,6 @@ type ToggleKey =
   | "sound";
 
 const before = (n: number) => t("more.secBefore", { n });
-const inputWeight = (kg: number, unit: "kg" | "lb") =>
-  String(
-    Math.round(toUnit(kg, unit) * (unit === "lb" ? 10 : 100)) / (unit === "lb" ? 10 : 100),
-  ).replace(".", ",");
-
 function groupsOf(
   model: Model,
   today: number,
@@ -438,7 +433,7 @@ function groupsOf(
   const phases = phasesOf(f);
   const period = settingText(f, "progPeriod");
   const hidden = featureList.flatMap(([, items]) => items).filter((k) => !on(k)).length;
-  const bar = inputWeight(s.barKg, unit);
+  const bar = weightInput(s.barKg, unit, language);
   const plates = (unit === "lb" ? s.platesLb : s.platesKg).map((x) => nf(x, 2)).join(" · ");
   const warm = [
     ...s.warmupSteps.map(([p, r]) => `${p} %×${r}`),
@@ -719,8 +714,8 @@ function groupsOf(
                 model={model}
                 k="weightSteps"
                 opts={[
-                  [1.25, "1,25"],
-                  [2.5, "2,5"],
+                  [1.25, decimalText(1.25, language)],
+                  [2.5, decimalText(2.5, language)],
                   [5, "5"],
                 ]}
               />,

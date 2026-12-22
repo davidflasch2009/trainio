@@ -14,7 +14,7 @@ import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-nativ
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Segments } from "../../src/choices.tsx";
 import { useMinute } from "../../src/draft.ts";
-import { t } from "../../src/i18n.ts";
+import { language, t } from "../../src/i18n.ts";
 import { Icon } from "../../src/icon.tsx";
 import { saveSettings, useModel } from "../../src/store.ts";
 import { usePalette } from "../../src/theme.ts";
@@ -43,8 +43,8 @@ export default function PhaseEditor() {
       name: old?.name ?? "",
       from: old?.from ?? dayOfNumber(today - 30),
       to: old?.to ?? "",
-      min: rateIn(rate?.[0] ?? null, unit),
-      max: rateIn(rate?.[1] ?? null, unit),
+      min: rateIn(rate?.[0] ?? null, unit, language),
+      max: rateIn(rate?.[1] ?? null, unit, language),
     };
   });
   const suggested = rateDefaults[start.type];
@@ -53,7 +53,9 @@ export default function PhaseEditor() {
     const next = rateDefaults[type];
     const untouched =
       (!form.min && !form.max) ||
-      (prev && form.min === rateIn(prev[0], unit) && form.max === rateIn(prev[1], unit));
+      (prev &&
+        form.min === rateIn(prev[0], unit, language) &&
+        form.max === rateIn(prev[1], unit, language));
     const plainName =
       !form.name.trim() || phaseTypes.some((k) => form.name.startsWith(typeName(k)));
     setForm(
@@ -62,7 +64,10 @@ export default function PhaseEditor() {
         form,
         { type },
         untouched
-          ? { min: next ? rateIn(next[0], unit) : "", max: next ? rateIn(next[1], unit) : "" }
+          ? {
+              min: next ? rateIn(next[0], unit, language) : "",
+              max: next ? rateIn(next[1], unit, language) : "",
+            }
           : {},
         plainName ? { name: `${typeName(type)} ${year}` } : {},
       ),
@@ -170,7 +175,9 @@ export default function PhaseEditor() {
               <TextInput
                 value={form[key]}
                 onChangeText={set(key)}
-                placeholder={suggested ? rateIn(suggested[key === "min" ? 0 : 1], unit) : ""}
+                placeholder={
+                  suggested ? rateIn(suggested[key === "min" ? 0 : 1], unit, language) : ""
+                }
                 placeholderTextColor={c.textFaint}
                 keyboardType="numbers-and-punctuation"
                 style={input}

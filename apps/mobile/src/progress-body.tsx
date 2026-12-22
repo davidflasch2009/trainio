@@ -20,7 +20,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Alert, Pressable, Text, TextInput, View } from "react-native";
 import { BarChart, dateLabel, LineChart } from "./charts.tsx";
-import { t } from "./i18n.ts";
+import { language, t } from "./i18n.ts";
 import { Icon } from "./icon.tsx";
 import { Prompt, type PromptSpec } from "./prompt.tsx";
 import { Big, Card, type ProgressProps } from "./progress-ui.tsx";
@@ -108,7 +108,7 @@ export function Body({ model, f, today, range, c }: ProgressProps) {
     setPrompt({
       title: t("body.goalTitle"),
       label: t("body.goalLabel", { unit }),
-      value: goal ? weightInput(goal, unit) : "",
+      value: goal ? weightInput(goal, unit, language) : "",
       numeric: true,
       okLabel: t("phase.save"),
       ok: (v) => void saveSettings({ bwGoal: goalWeightOut(v, unit) }),
@@ -141,7 +141,7 @@ export function Body({ model, f, today, range, c }: ProgressProps) {
             value={text}
             onChangeText={setText}
             keyboardType="decimal-pad"
-            placeholder={latest ? weightInput(latest.kg, unit) : t("body.weightPh")}
+            placeholder={latest ? weightInput(latest.kg, unit, language) : t("body.weightPh")}
             placeholderTextColor={c.textFaint}
             onSubmitEditing={() => {
               saveWeight(model, text);

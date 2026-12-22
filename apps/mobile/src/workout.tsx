@@ -30,7 +30,7 @@ import { goalsWithReached } from "@trainio/core/summary";
 import { workoutOf } from "@trainio/core/workouts";
 import { router } from "expo-router";
 import { newId } from "@trainio/core/store";
-import { fromUnit, parseNumber, weightInput, type Unit } from "@trainio/core/units";
+import { decimalText, fromUnit, parseNumber, weightInput, type Unit } from "@trainio/core/units";
 import { useEffect, useRef, useState, useSyncExternalStore, type ComponentRef } from "react";
 import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -243,8 +243,8 @@ function SetRow({
         {kind === "kg" ? (
           <Field
             c={c}
-            value={weightInput(s.weightKg, unit)}
-            hint={weightInput(hints.weightKg, unit)}
+            value={weightInput(s.weightKg, unit, language)}
+            hint={weightInput(hints.weightKg, unit, language)}
             keyboard="decimal-pad"
             commit={(text) => {
               const v = parseNumber(text);
@@ -265,7 +265,7 @@ function SetRow({
         {model.settings.rpeColumn ? (
           <Field
             c={c}
-            value={s.rpe === null ? "" : String(s.rpe).replace(".", ",")}
+            value={decimalText(s.rpe, language)}
             hint="RPE"
             keyboard="decimal-pad"
             commit={(text) => {

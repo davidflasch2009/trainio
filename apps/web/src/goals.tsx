@@ -14,7 +14,7 @@ import { isObject } from "@trainio/core/json";
 import type { Model } from "@trainio/core/model";
 import { newId } from "@trainio/core/store";
 import { goalLabel } from "@trainio/core/summary";
-import { parseNumber, toUnit } from "@trainio/core/units";
+import { decimalText, parseNumber, toUnit } from "@trainio/core/units";
 import { useState } from "react";
 import { actionMenu, Modal, openDialog, type Dialog } from "./dialogs.tsx";
 import { openExerciseDetail } from "./exercise-detail.tsx";
@@ -22,9 +22,9 @@ import { Icon } from "./icons.tsx";
 import { pickExercises } from "./picker.tsx";
 import { saveSettings } from "./store.ts";
 import { toast } from "./toast.tsx";
-import { InfoBtn, t, useFormat } from "./ui.tsx";
+import { language, InfoBtn, t, useFormat } from "./ui.tsx";
 
-const comma = (v: number | null) => (v === null ? "" : String(v).replace(".", ","));
+const comma = (v: number | null) => decimalText(v, language);
 
 /** Saves the goal; false with a warning when the form is not complete. */
 function saveGoal(
