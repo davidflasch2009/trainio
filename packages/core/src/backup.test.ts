@@ -51,6 +51,10 @@ test("only Trainio and GymLog backups are read, broken entries are skipped", () 
   expect(
     parseBackup('{"app":"GymLog","data":{"prs":[{"id":7,"e1rm":100},{"e1rm":1},"x"]}}'),
   ).toEqual({ exportedAt: null, docs: [{ key: "prs/7", fields: { e1rm: 100 } }] });
+  expect(parseBackup('{"app":"Trainio","data":{"workouts":[]}}')).toBe("foreign");
+  expect(
+    parseBackup('{"app":"Trainio","data":{"workouts":[{"id":"a/b"},{"id":".."},{"id":"ok"}]}}'),
+  ).toEqual({ exportedAt: null, docs: [{ key: "workouts/ok", fields: {} }] });
 });
 
 test("merging keeps other data, replacing removes it", () => {

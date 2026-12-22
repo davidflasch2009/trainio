@@ -21,7 +21,11 @@ export const backupOf = (docs: readonly Doc<Fields>[], now: number) =>
 
 export type Backup = { exportedAt: string | null; docs: { key: string; fields: Fields }[] };
 
-/** Reads a backup file; GymLog was the app's earlier name. */
+/** Ids Firestore refuses; one such doc would keep its whole batch from syncing. */
+const refusedId = /^$|\/|^\.\.?$|^__.*__$/u;
+
+/** Reads a backup file; GymLog was the app's earlier name. One without any document is no backup:
+ *  replacing with it would only delete. */
 export function parseBackup(text: string): Backup | "json" | "foreign" {
   let json: Json;
   try {
@@ -37,11 +41,12 @@ export function parseBackup(text: string): Backup | "json" | "foreign" {
     return (Array.isArray(list) ? list : []).flatMap((doc) => {
       if (!isObject(doc)) return [];
       const { id, ...fields } = doc;
-      return (typeof id === "string" && id) || typeof id === "number"
+      return (typeof id === "string" || typeof id === "number") && !refusedId.test(String(id))
         ? [{ key: keyOf(c, String(id)), fields }]
         : [];
     });
   });
+  if (!docs.length) return "foreign";
   return { exportedAt: typeof json.exportedAt === "string" ? json.exportedAt : null, docs };
 }
 

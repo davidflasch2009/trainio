@@ -37,18 +37,25 @@ export function csvSplit(line: string, sep: string) {
 }
 
 const pad = (s: string) => s.padStart(2, "0");
-/** A CSV date as ISO: 2026-10-15, 2026/10/15, 15.10.2026, 15.10.26, 15/10/2026; a time after it is ignored. */
-export function csvDate(value: string | undefined) {
+/** A CSV date as ISO: 2026-10-15, 2026/10/15, 15.10.2026, 15.10.26, 15/10/2026, with `monthFirst`
+ *  10/15/2026; a time after it is ignored. */
+export function csvDate(value: string | undefined, monthFirst = false) {
   const t = (value ?? "").trim();
   const ymd = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/.exec(t);
   const dmy = /^(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})/.exec(t);
   const iso = ymd
     ? `${ymd[1]}-${pad(ymd[2] ?? "")}-${pad(ymd[3] ?? "")}`
     : dmy
-      ? `${dmy[3]?.length === 2 ? `20${dmy[3]}` : dmy[3]}-${pad(dmy[2] ?? "")}-${pad(dmy[1] ?? "")}`
+      ? `${dmy[3]?.length === 2 ? `20${dmy[3]}` : dmy[3]}-${pad(dmy[monthFirst ? 1 : 2] ?? "")}-${pad(dmy[monthFirst ? 2 : 1] ?? "")}`
       : "";
   return isDay(iso) ? iso : null;
 }
+
+/** Whether a file's slash dates are US ones: some only make sense month first, none day first. */
+const monthFirstIn = (text: string) => {
+  const dates = [...text.matchAll(/\b(\d{1,2})\/(\d{1,2})\/\d{2,4}\b/gu)];
+  return dates.some((d) => Number(d[2]) > 12) && !dates.some((d) => Number(d[1]) > 12);
+};
 
 export type WeightCsv =
   | { error: "empty" | "columns" | "values"; skipped: number }
@@ -69,7 +76,9 @@ export function parseWeightCsv(text: string, today: string): WeightCsv {
       ? ";"
       : ",";
   const head = csvSplit(first, sep);
-  let dateCol = head.findIndex((h) => /datum|date|tag\b|day|zeit|time/iu.test(h));
+  const monthFirst = monthFirstIn(text);
+  let dateCol = head.findIndex((h) => /datum|date|tag\b|day/iu.test(h));
+  if (dateCol < 0) dateCol = head.findIndex((h) => /zeit|time/iu.test(h));
   let weightCol = head.findIndex(
     (h) =>
       /gewicht|weight|masse|mass|kg|lbs?\b/iu.test(h) &&
@@ -78,20 +87,20 @@ export function parseWeightCsv(text: string, today: string): WeightCsv {
   let lb = weightCol >= 0 && /\blbs?\b|pound|pfund/iu.test(head[weightCol] ?? "");
   let start = 1;
   if (dateCol < 0 || weightCol < 0) {
-    dateCol = head.findIndex((c) => csvDate(c));
+    dateCol = head.findIndex((c) => csvDate(c, monthFirst));
     weightCol = head.findIndex((c, i) => {
       const n = number(c);
       return i !== dateCol && n !== null && n > 20 && n < 700;
     });
     lb = false;
-    start = csvDate(first.split(sep)[Math.max(0, dateCol)]) ? 0 : 1;
+    start = 0;
     if (dateCol < 0 || weightCol < 0) return { error: "columns", skipped: lines.length };
   }
   const byDate = new Map<string, number[]>();
   let skipped = 0;
   for (const line of lines.slice(start)) {
     const cells = csvSplit(line, sep);
-    const date = csvDate(cells[dateCol]);
+    const date = csvDate(cells[dateCol], monthFirst);
     const read = number(cells[weightCol]);
     const kg = read !== null && lb ? read * kgPerLb : read;
     if (!date || kg === null || kg < 20 || kg > 400 || date > today) skipped++;
