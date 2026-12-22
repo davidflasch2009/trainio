@@ -128,7 +128,13 @@ export async function play(from: Element, settings: Settings) {
   // Nothing reacts any more, however long the last preparations take.
   app.inert = true;
   const audio = settings.sound ? unlockAudio() : null;
+  // Until the blow lands, what was pressed trembles with it.
+  const tremble = from.animate(
+    { translate: ["-1.5px 1px", "1.5px -1px"], filter: ["brightness(1)", "brightness(1.8)"] },
+    { duration: 60, direction: "alternate", iterations: Infinity },
+  );
   const show = await prepare(true);
+  tremble.cancel();
   if (!show) {
     app.inert = false;
     return null;

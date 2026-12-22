@@ -301,7 +301,7 @@ export function createStage(gl: WebGL2RenderingContext) {
     yield* brushes.prepare();
     // The driver builds a pipeline at its first draw: do that now, not in the middle of the show.
     resize(48, 96);
-    for (const at of [0, ...Object.values(beats).flat()]) {
+    for (const at of [0, ...Object.values(beats).filter((beat) => typeof beat === "number")]) {
       render(at + 0.02, [0, 0]);
       yield;
     }
