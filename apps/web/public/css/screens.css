@@ -496,7 +496,7 @@ button.score-ring { display: block; border: 0; background: none; padding: 0; col
 .preview-box .warn-line { color: var(--warning); }
 .progress-track { height: 10px; border-radius: calc(6px * var(--rs)); background: var(--surface-3); overflow: hidden; }
 .progress-track i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
-.drop-zone { border: 2px dashed var(--border-strong); border-radius: calc(14px * var(--rs)); padding: 14px; text-align: center; color: var(--text-dim); font-size: calc(13.5px * var(--fs)); }
+.drop-zone { border: 2px dashed var(--border-strong); border-radius: calc(14px * var(--rs)); padding: 14px; color: var(--text-dim); font-size: calc(13.5px * var(--fs)); }
 .drop-zone.over { border-color: var(--accent); background: var(--accent-soft); }
 
 /* Plates */
@@ -505,6 +505,7 @@ button.score-ring { display: block; border: 0; background: none; padding: 0; col
 .plates-vis .sleeve { width: 18px; height: 22px; background: var(--text-dim); border-radius: calc(3px * var(--rs)); }
 .plates-vis .plate { width: 14px; border-radius: calc(4px * var(--rs)); display: flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 1px rgba(0,0,0,.25); position: relative; }
 .plates-vis .plate em { font-style: normal; font-size: 9px; font-weight: var(--fw-x); color: #fff; writing-mode: vertical-rl; transform: rotate(180deg); text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+.plates-vis .plate em.dark { color: #0b0d10; text-shadow: none; }
 .pl-ctx { display: flex; align-items: center; gap: 8px; margin: -4px 0 12px; padding: 6px; border-radius: var(--radius-sm); background: var(--surface-2); }
 .pl-ctx .btn-icon:disabled { opacity: .3; }
 .pl-target { display: flex; align-items: center; gap: 8px; }
