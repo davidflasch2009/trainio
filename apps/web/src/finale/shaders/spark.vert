@@ -26,8 +26,8 @@ vec2 where(float t) {
     return uFrom + dir * (uHole * (.7 + .6 * k.y) + v * (1. - exp(-uDrag * t)) / uDrag) - vec2(0., uFall * t * t * (.4 + k.y)) + drift;
   }
   if (uMode < 1.5) {
-    float s = fract(h.z + t * uSpeed), r = 2.7 * (1. - s * s * s);
-    a += (2.7 - r) * .75;
+    float s = fract(h.z + t * uSpeed), r = uHole * (1. - s * s * s);
+    a += (1. - r / uHole) * 2.;
     return uFrom + vec2(cos(a), sin(a)) * r;
   }
   if (uMode < 2.5) {

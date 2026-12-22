@@ -72,7 +72,7 @@ vec4 inhale(vec2 q) {
   vec2 flow = vec2(a * 4. + l * .42, l * .16 + uTime * .55);
   float n = tex(flow * vec2(1., .5)).r + (tex(flow * vec2(4., .5) + .3).r - .5) * .4;
   float strands = smoothstep(.03, 0., abs(n - .5)) + .6 * smoothstep(.025, 0., abs(n - .42));
-  float pull = smoothstep(1.7, .1, r) * uLevel;
+  float pull = smoothstep(uSeed, .1, r) * uLevel;
   float core = .13 * uLevel;
   float ring = exp(-abs(r - core) * 70.) * uLevel;
   vec3 c = vec3(.006, .003, .02);
@@ -86,7 +86,7 @@ vec4 inhale(vec2 q) {
 
 vec3 blast(vec2 q) {
   float r = length(q), a = atan(q.y, q.x) / (2. * PI), l = log(r + .05);
-  float t = uSince, size = 2.9 * (1. - exp(-t * 7.));
+  float t = uSince, size = max(2.9, uLevel) * (1. - exp(-t * 7.));
   float drawn = floor(t * 12.) / 12.;
   vec2 flow = vec2(a * 5., l * .28 - t * .75);
   float tongues = tex(flow).r * .6 + tex(flow * vec2(3., 1.6) + drawn * .37).r * .4;

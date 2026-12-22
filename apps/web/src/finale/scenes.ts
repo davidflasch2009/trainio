@@ -83,6 +83,9 @@ const ways = [0.9, 2.6, 0.35, 2.1];
 /** How much smaller a whole body is painted on a low screen. */
 const fitting = (hy: number) => Math.min(1, 0.45 + hy * 0.27);
 
+/** How far it is from `at` to the farthest corner. */
+const reachOf = (at: P, [hx, hy]: P) => Math.hypot(Math.abs(at[0]) + hx, Math.abs(at[1]) + hy);
+
 const middle: P = [0, 0.06];
 /** Where the last blow hits the screen. */
 export const screen: P = [0, -0.3];
@@ -154,7 +157,8 @@ export function createScenes(b: Brushes) {
   };
 
   /** The hero comes from the roomiest corner and hits the button; the app is drawn into it. */
-  const opening = (t: number, button: P, [hx, hy]: P): Partial<Shot> => {
+  const opening = (t: number, button: P, half: P): Partial<Shot> => {
+    const [hx, hy] = half;
     const since = t - beats.strike;
     const side = button[0] > 0.1 ? -1 : 1;
     const above = button[1] > hy - 0.75 ? -1 : 1;
@@ -185,9 +189,10 @@ export function createScenes(b: Brushes) {
     const page = since < 0.055;
     const close = ramp(t, 0.18, beats.dark);
     const level = ramp(t, 0.26, 0.9) * (1 - ramp(t, 0.95, beats.hush) ** 2);
-    const reach = Math.hypot(Math.abs(button[0]) + hx, Math.abs(button[1]) + hy);
+    const reach = reachOf(button, half);
     b.world(0, button, {
       uTime: t,
+      uSeed: Math.max(1.7, reach * 0.75),
       uIris: reach * 1.8 * (1 - close ** 1.6),
       uLevel: level,
       uSince: page ? 0.75 + since * 8 : 0.6 * (1 - ramp(since, 0.1, 0.18)),
@@ -234,8 +239,9 @@ export function createScenes(b: Brushes) {
       uSize: 0.01,
     });
     if (level > 0)
-      b.sparks(700, t, button, 2, {
+      b.sparks(280 * reach, t, button, 2, {
         uMode: 1,
+        uHole: reach * 1.1,
         uHot: cyan,
         uCool: pink,
         uSpeed: 0.9 + t * 0.25,
@@ -260,9 +266,9 @@ export function createScenes(b: Brushes) {
     return {};
   };
 
-  const boom = (t: number, center: P): Partial<Shot> => {
+  const boom = (t: number, center: P, half: P): Partial<Shot> => {
     const since = t - beats.boom;
-    b.world(1, center, { uTime: t, uSince: since });
+    b.world(1, center, { uTime: t, uSince: since, uLevel: reachOf(center, half) * 1.1 });
     b.cubes(110, since, center, 5, {
       uLit: [1.6, 0.5, 0.06],
       uMid: [0.22, 0.015, 0.2],

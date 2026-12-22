@@ -1,7 +1,6 @@
 uniform sampler2D uFrame;
 uniform vec2 uRes;
 uniform vec2 uCenter;
-uniform float uGone;
 uniform float uCrack;
 uniform float uReach;
 uniform float uClear;

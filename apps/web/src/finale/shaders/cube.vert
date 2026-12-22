@@ -8,7 +8,6 @@ uniform float uSize;
 uniform vec3 uLit;
 uniform vec3 uMid;
 uniform vec3 uDark;
-uniform vec3 uLine;
 out vec2 uv;
 flat out vec3 face;
 

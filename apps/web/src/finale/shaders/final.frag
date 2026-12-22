@@ -31,7 +31,8 @@ void main() {
     light += exp(-x * x * 90.) * ring.w;
   }
   vec2 at = ((p + bend) * m / uRes + 1.) * .5, mid = (uCenter * m / uRes + 1.) * .5, dir = at - mid;
-  dir *= smoothstep(.12, 1.25, length(p - uCenter));
+  float away = length(p - uCenter) + 1e-4;
+  dir *= smoothstep(.12, 1.25, away) * min(1., 1.7 / away);
   float grain = rnd(gl_FragCoord.x, gl_FragCoord.y, floor(uTime * 24.)).x;
   float dither = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
   vec4 scene = vec4(0.);

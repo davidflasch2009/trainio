@@ -99,6 +99,8 @@ export function createBrushes(gl: WebGL2RenderingContext, format: number) {
   };
   /** Lightning as it is drawn: a few long strokes that kink hard from side to side, with forks. */
   const bolt = (from: P, angle: number, length: number, seed: number, width: number, tint: RGB) => {
+    // Thinner than a pixel it would only flicker.
+    if (width < 0.005) return;
     const kinks = 6;
     const path: P[] = [from];
     let [x, y] = from;
