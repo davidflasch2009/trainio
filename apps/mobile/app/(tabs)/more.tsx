@@ -336,7 +336,11 @@ export default function More() {
       </Section>
       <Section head={t("more.g.look")}>
         <Row title={t("look.design")}>
-          <Choice k="design" opts={mobileDesigns.map((d) => [d, t(`design.${d}`)] as const)} />
+          <Picker
+            value={s.design}
+            options={mobileDesigns.map((d) => [d, t(`design.${d}`)] as const)}
+            onChange={(design) => void saveSettings({ design })}
+          />
         </Row>
         <Row title={t("look.mode")} sub={t("look.modeSub")} stack>
           <Seg

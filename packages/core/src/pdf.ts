@@ -263,3 +263,16 @@ export function reportSpec(
     },
   };
 }
+
+/** What the file is called: the log, or the report of one exercise. */
+export const pdfName = (today: string, exercise = "protokoll") => {
+  const slug = exercise
+    .toLowerCase()
+    .replaceAll("ä", "ae")
+    .replaceAll("ö", "oe")
+    .replaceAll("ü", "ue")
+    .replaceAll("ß", "ss")
+    .replaceAll(/[^a-z0-9]+/g, "-")
+    .replaceAll(/^-|-$/g, "");
+  return `trainio-${slug}-${today}.pdf`;
+};

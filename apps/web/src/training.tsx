@@ -577,8 +577,8 @@ function TemplateEditor({
       <div className="pe-daysum mt-12">
         {xs.length
           ? t("tpl.summary", {
-              exercises: xs.length,
-              sets: templateSets(asTemplate, isCardio),
+              exercises: t("share.exercises", { count: xs.length }),
+              sets: t("sets.count", { count: templateSets(asTemplate, isCardio) }),
               minutes: minutesOf(model, asTemplate),
             })
           : t("tpl.empty")}

@@ -15,6 +15,7 @@ import {
   trainingLog,
   type PdfRange,
   type ReportSpec,
+  pdfName,
 } from "@trainio/core/pdf";
 import Chart from "chart.js/auto";
 import type { jsPDF } from "jspdf";
@@ -36,15 +37,6 @@ const safe = (s: string) =>
     .replaceAll("•", "-")
     .replaceAll("≈", "~")
     .replaceAll(/[^\t\n\r -ÿ]/gu, "");
-const slug = (s: string) =>
-  s
-    .toLowerCase()
-    .replaceAll("ä", "ae")
-    .replaceAll("ö", "oe")
-    .replaceAll("ü", "ue")
-    .replaceAll("ß", "ss")
-    .replaceAll(/[^a-z0-9]+/g, "-")
-    .replaceAll(/^-|-$/g, "");
 const shortDate = (f: Format, date: string) =>
   f.day(date, { day: "2-digit", month: "2-digit", year: "2-digit" });
 
@@ -190,7 +182,7 @@ function workoutLog(
     st.y += 5;
   }
   footer(st, f, today);
-  d.save(`trainio-protokoll-${today}.pdf`);
+  d.save(pdfName(today));
 }
 
 function reportChart(spec: ReportSpec, ss: readonly Session[], kind: string, f: Format) {
@@ -354,7 +346,7 @@ function exerciseReportPdf(
     st.y += lines.length * 4.2 + 1.5;
   }
   footer(st, f, today);
-  d.save(`trainio-${slug(exName)}-${today}.pdf`);
+  d.save(pdfName(today, exName));
 }
 
 function PdfDialog({ dialog, today }: { dialog: Dialog<null>; today: string }) {
