@@ -15,6 +15,7 @@ import { EditorHead } from "../src/editor-head.tsx";
 import { language, t } from "../src/i18n.ts";
 import { saveSettings, useModel } from "../src/store.ts";
 import { usePalette } from "../src/theme.ts";
+import { signedPad } from "../src/ui.tsx";
 
 /** Allgemeines Wochenziel: the weekly weight change a week outside any phase is measured by. */
 export default function BodyRate() {
@@ -68,7 +69,7 @@ export default function BodyRate() {
                   onChangeText={(v) => setForm({ ...form, [k]: v })}
                   placeholder={suggested ? rateIn(suggested[i] ?? null, unit, language) : ""}
                   placeholderTextColor={c.textFaint}
-                  keyboardType="numbers-and-punctuation"
+                  keyboardType={signedPad}
                   style={input}
                 />
               </View>

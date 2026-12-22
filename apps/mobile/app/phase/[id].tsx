@@ -18,6 +18,7 @@ import { language, t } from "../../src/i18n.ts";
 import { Icon } from "../../src/icon.tsx";
 import { saveSettings, useModel } from "../../src/store.ts";
 import { usePalette } from "../../src/theme.ts";
+import { signedPad } from "../../src/ui.tsx";
 
 const typeName = (k: PhaseType) => t(`phase.${k}`);
 
@@ -179,7 +180,7 @@ export default function PhaseEditor() {
                   suggested ? rateIn(suggested[key === "min" ? 0 : 1], unit, language) : ""
                 }
                 placeholderTextColor={c.textFaint}
-                keyboardType="numbers-and-punctuation"
+                keyboardType={signedPad}
                 style={input}
               />
             </View>

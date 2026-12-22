@@ -7,11 +7,12 @@ import { plateColor, platesFor } from "@trainio/core/plates";
 import { newId } from "@trainio/core/store";
 import { fromUnit, parseNumber, toUnit } from "@trainio/core/units";
 import { useState } from "react";
-import { Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Keyboard, Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { useDraft, workoutDraft } from "./draft.ts";
 import { language, t } from "./i18n.ts";
 import { Icon } from "./icon.tsx";
 import { usePalette, type Palette } from "./theme.ts";
+import { TypedInput } from "./ui.tsx";
 
 export type PlateAt = { entry: number; set: number };
 
@@ -93,7 +94,6 @@ export function PlateSheet({
       fromTotal: first?.total ?? null,
     };
   });
-  const [typing, setTyping] = useState<string | null>(null);
   const { total, bar } = state;
   const plates = [...(unit === "lb" ? settings.platesLb : settings.platesKg)].sort((a, b) => b - a);
   const { out, rest } = platesFor(total, bar, plates);
@@ -106,6 +106,7 @@ export function PlateSheet({
     .filter((v) => v > 0)
     .toSorted((a, b) => b - a);
   const goTo = (d: 1 | -1) => {
+    Keyboard.dismiss();
     if (!at || !en) return;
     const next = { entry: at.entry, set: Math.min(en.sets.length - 1, Math.max(0, at.set + d)) };
     const w = loaded(model, next);
@@ -117,11 +118,13 @@ export function PlateSheet({
       fromTotal: w?.total ?? null,
     }));
   };
-  const step = (d: number) =>
+  const step = (d: number) => {
+    Keyboard.dismiss();
     setState((s) => ({
       ...s,
       total: Math.max(0, round(s.total + d * settings.weightSteps * 2, 2)),
     }));
+  };
   const apply = () => {
     const live = workoutDraft.get();
     if (!live || !at) return;
@@ -190,17 +193,13 @@ export function PlateSheet({
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
           <Step icon="minus" label={t("pl.less")} onPress={() => step(-1)} c={c} />
           <View style={{ flex: 1, alignItems: "center" }}>
-            <TextInput
-              value={typing ?? f.number(total, 2)}
+            <TypedInput
+              value={f.number(total, 2)}
               keyboardType="decimal-pad"
               accessibilityLabel={t("pl.target")}
-              onFocus={() => setTyping(f.number(total, 2))}
-              onChangeText={setTyping}
-              onEndEditing={(e) => {
-                const v = parseNumber(e.nativeEvent.text) ?? 0;
-                setState((s) => ({ ...s, total: Math.max(0, v) }));
-                setTyping(null);
-              }}
+              commit={(text) =>
+                setState((s) => ({ ...s, total: Math.max(0, parseNumber(text) ?? 0) }))
+              }
               style={{
                 color: c.text,
                 fontSize: 34,

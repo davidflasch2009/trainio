@@ -1,7 +1,7 @@
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
-import { Appearance } from "react-native";
+import { Appearance, Keyboard } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import "../src/errlog.ts";
 import { ready, useModel } from "../src/store.ts";
@@ -36,6 +36,11 @@ function Root() {
 
 export default function Layout() {
   const [loaded, setLoaded] = useState(false);
+  // Android keeps the focus when Back closes the keyboard; without it a field saves what it holds.
+  useEffect(() => {
+    const sub = Keyboard.addListener("keyboardDidHide", () => Keyboard.dismiss());
+    return () => sub.remove();
+  }, []);
   useEffect(() => {
     void ready.then(() => {
       setLoaded(true);

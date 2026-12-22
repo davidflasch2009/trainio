@@ -15,12 +15,13 @@ import type { Model } from "@trainio/core/model";
 import { contextOf } from "@trainio/core/save";
 import { newId } from "@trainio/core/store";
 import { useState } from "react";
-import { Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Keyboard, Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { OnOff } from "./choices.tsx";
 import { workoutDraft } from "./draft.ts";
 import { language, t } from "./i18n.ts";
 import { Icon } from "./icon.tsx";
 import { usePalette } from "./theme.ts";
+import { signedPad, TypedInput } from "./ui.tsx";
 
 /** Ziel at an exercise: work sets, reps or seconds, weight, rest, filling the open sets, note. */
 export function EntryGoalSheet({
@@ -52,9 +53,10 @@ export function EntryGoalSheet({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={t(d < 0 ? "goal.less" : "goal.more", { label })}
-      onPress={() =>
-        setGoal(bumpEntryGoal(goal, field, d, { sec, done, weightSteps: settings.weightSteps }))
-      }
+      onPress={() => {
+        Keyboard.dismiss();
+        setGoal(bumpEntryGoal(goal, field, d, { sec, done, weightSteps: settings.weightSteps }));
+      }}
       style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}
     >
       <Icon name={d < 0 ? "minus" : "plus"} size={18} color={c.text} />
@@ -70,15 +72,13 @@ export function EntryGoalSheet({
       }}
     >
       {button(field, label, -1)}
-      <TextInput
-        key={entryGoalText(goal, field, language)}
-        defaultValue={entryGoalText(goal, field, language)}
+      <TypedInput
+        value={entryGoalText(goal, field, language)}
+        commit={(text) => setGoal(typeEntryGoal(goal, field, text, done))}
         placeholder="–"
         placeholderTextColor={c.textFaint}
         accessibilityLabel={label}
-        keyboardType={field === "rest" ? "numbers-and-punctuation" : "decimal-pad"}
-        selectTextOnFocus
-        onEndEditing={(e) => setGoal(typeEntryGoal(goal, field, e.nativeEvent.text, done))}
+        keyboardType={field === "rest" ? signedPad : "decimal-pad"}
         style={{ color: c.text, fontWeight: "600", minWidth: 52, textAlign: "center" }}
       />
       {button(field, label, 1)}

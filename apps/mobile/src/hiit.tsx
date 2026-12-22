@@ -29,6 +29,7 @@ import { language, t } from "./i18n.ts";
 import { Icon } from "./icon.tsx";
 import { saveSettings } from "./store.ts";
 import { usePalette, type Palette } from "./theme.ts";
+import { signedPad } from "./ui.tsx";
 import { vibrate } from "./haptics.ts";
 
 const mmss = (seconds: number) => {
@@ -178,7 +179,7 @@ export function HiitSetup({
               <TextInput
                 value={form[key]}
                 onChangeText={(v) => setForm({ ...form, [key]: v })}
-                keyboardType={key === "rounds" ? "number-pad" : "numbers-and-punctuation"}
+                keyboardType={key === "rounds" ? "number-pad" : signedPad}
                 style={{
                   color: c.text,
                   backgroundColor: c.surface2,
