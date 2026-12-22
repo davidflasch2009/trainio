@@ -190,9 +190,8 @@ function face(x: Brush, look: Look, wide: number) {
 function scream(x: Brush, look: Look) {
   const { skin, hair, rim } = look;
   const left = "M600 60 C400 60 280 160 264 360 C252 480 270 620 300 740 C328 850 400 990 484 1090";
-  const right =
-    "C530 1140 670 1140 716 1090 C800 990 872 850 900 740 C930 620 948 480 936 360 C920 160 800 60 600 60 Z";
-  const head = `${left} ${right}`;
+  const right = "716 1090 C800 990 872 850 900 740 C930 620 948 480 936 360";
+  const head = `${left} C530 1140 670 1140 ${right} C920 160 800 60 600 60 Z`;
   fill(x, head, skin[0]);
   within(x, head, () => {
     fill(
@@ -208,7 +207,7 @@ function scream(x: Brush, look: Look) {
     fill(x, "M354 700 C308 780 332 880 394 976 C366 890 362 810 410 752 Z", skin[1]);
     fill(x, "M604 540 C620 600 644 650 676 690 L650 730 L598 724 Z", skin[1]);
     trace(x, left, 40, rim[0]);
-    trace(x, "M716 1090 C800 990 872 850 900 740 C930 620 948 480 936 360", 40, rim[1]);
+    trace(x, `M${right}`, 40, rim[1]);
   });
   trace(x, head, 12);
 
@@ -336,12 +335,6 @@ const portrait = (paint: (x: Brush) => void) => () =>
     x.scale(0.8, 0.8);
     paint(x);
   });
-const cry = () =>
-  sheet(640, 800, (x) => {
-    x.scale(640 / 1200, 640 / 1200);
-    x.translate(0, 300);
-    scream(x, hero);
-  });
 const letter = (path: string) => () =>
   sheet(320, 320, (x) => {
     x.translate(54, 72);
@@ -372,7 +365,15 @@ export const drawings = [
   ["rival", portrait((x) => face(x, rival, 0))],
   ["shock", portrait((x) => face(x, rival, 1))],
   ["rivalHair", portrait((x) => locks(x, rival))],
-  ["scream", cry],
+  [
+    "scream",
+    () =>
+      sheet(640, 800, (x) => {
+        x.scale(640 / 1200, 640 / 1200);
+        x.translate(0, 300);
+        scream(x, hero);
+      }),
+  ],
   ["go", letter(letters.go)],
   ["do", letter(letters.do)],
   ["n", letter(letters.n)],
