@@ -63,8 +63,8 @@ export default function More() {
   const phases = phasesOf(f);
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: c.bg }}
-      contentContainerStyle={{ gap: 18, padding: 16, paddingTop: insets.top + 16 }}
+      style={{ flex: 1, marginTop: insets.top, backgroundColor: c.bg }}
+      contentContainerStyle={{ gap: 18, padding: 16 }}
       keyboardShouldPersistTaps="handled"
     >
       <Text style={{ color: c.text, fontSize: 28, fontWeight: "700" }}>{t("tab.more")}</Text>
@@ -86,6 +86,7 @@ export default function More() {
         </Row>
         <Row title={t("more.sex")} sub={t("more.sexSub")}>
           <Seg
+            fit
             k="sex"
             opts={[
               ["m", t("more.man")],
@@ -134,6 +135,7 @@ export default function More() {
         </Row>
         <Row title={t("more.weekStart")} sub={t("more.weekStartSub")}>
           <Seg
+            fit
             k="weekStart"
             opts={[
               ["monday", t("more.mon")],
@@ -145,6 +147,7 @@ export default function More() {
       <Section head={t("more.weights")}>
         <Row title={t("more.unit")} sub={t("more.unitSub")}>
           <Seg
+            fit
             k="unit"
             opts={[
               ["kg", "kg"],
@@ -154,6 +157,7 @@ export default function More() {
         </Row>
         <Row title={t("more.step")} sub={t("more.stepSub")}>
           <Seg
+            fit
             k="weightSteps"
             opts={[
               [1.25, "1,25"],

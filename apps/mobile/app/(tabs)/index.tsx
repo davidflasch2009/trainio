@@ -27,8 +27,8 @@ export default function Start() {
   const recent = count ? model.index.rows.slice(-count).toReversed() : [];
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: c.bg }}
-      contentContainerStyle={{ gap: 14, padding: 16, paddingTop: insets.top + 16 }}
+      style={{ flex: 1, marginTop: insets.top, backgroundColor: c.bg }}
+      contentContainerStyle={{ gap: 14, padding: 16 }}
     >
       <Text style={{ color: c.text, fontSize: 26, fontWeight: "700" }}>
         {new Date(now).toLocaleDateString(language, {

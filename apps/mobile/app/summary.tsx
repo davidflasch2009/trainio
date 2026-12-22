@@ -162,7 +162,10 @@ export default function Summary() {
   const heading = { color: c.text, fontWeight: "700", fontSize: 16, marginTop: 8 } as const;
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingTop: insets.top + 24, gap: 12 }}>
+      <ScrollView
+        style={{ marginTop: insets.top }}
+        contentContainerStyle={{ padding: 16, paddingTop: 24, gap: 12 }}
+      >
         <View style={{ alignItems: "center", gap: 6 }}>
           {s.score ? (
             <Pressable
