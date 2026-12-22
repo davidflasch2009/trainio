@@ -87,13 +87,13 @@ export const mesh = (count: number, faces: ArrayLike<number>) => {
 };
 
 /** The skin around all parts, as a net with cells of `cell`. `cut` is below 0 where something is
- *  cut away, `paint` colours each corner. */
-export function sculpt(
+ *  cut away, `paint` colours each corner. It takes a while, so it pauses every few milliseconds. */
+export function* sculpt(
   parts: readonly Part[],
   cell: number,
   paint: (p: V) => number,
   cut?: (p: V) => number,
-): Mesh {
+): Generator<undefined, Mesh> {
   const room = parts.map(({ a, ra, b, rb, k }) => {
     const more = k + cell * 3;
     const low = [0, 1, 2].map((i) => Math.min((a[i] ?? 0) - ra, (b[i] ?? 0) - rb) - more);
@@ -120,6 +120,7 @@ export function sculpt(
     const { k } = part;
     const gauge = gauges[i];
     if (!gauge) continue;
+    yield;
     for (let z = z0; z <= z1; z++)
       for (let y = y0; y <= y1; y++)
         for (let x = x0; x <= x1; x++) {
@@ -132,6 +133,7 @@ export function sculpt(
   }
   if (cut)
     for (let at = 0; at < field.length; at++) {
+      if (at % (dz * 4) === 0) yield;
       const d = field[at] ?? 9;
       if (d < cell * 4)
         field[at] = Math.max(
@@ -184,7 +186,8 @@ export function sculpt(
     [6, 7],
   ] as const;
   const offsets = [0, 1, dy, dy + 1, dz, dz + 1, dz + dy, dz + dy + 1];
-  for (let z = 0; z < nz - 1; z++)
+  for (let z = 0; z < nz - 1; z++) {
+    yield;
     for (let y = 0; y < ny - 1; y++)
       for (let x = 0; x < nx - 1; x++) {
         const at = x + y * dy + z * dz;
@@ -207,12 +210,14 @@ export function sculpt(
         for (let i = 0; i < 2; i++) p = sub(p, mul(slope(p), sample(p)));
         spots[at] = places.push(p) - 1;
       }
+  }
   const quad = (a: number, b: number, c: number, d: number, flip: boolean) => {
     const [p = -1, q = -1, r = -1, s = -1] = [a, b, c, d].map((i) => spots[i]);
     if (Math.min(p, q, r, s) < 0) return;
     faces.push(...(flip ? [p, r, q, p, s, r] : [p, q, r, p, r, s]));
   };
-  for (let z = 1; z < nz - 1; z++)
+  for (let z = 1; z < nz - 1; z++) {
+    yield;
     for (let y = 1; y < ny - 1; y++)
       for (let x = 1; x < nx - 1; x++) {
         const at = x + y * dy + z * dz;
@@ -221,9 +226,11 @@ export function sculpt(
         if (here !== (field[at + dy] ?? 9) < 0) quad(at - 1 - dz, at - 1, at, at - dz, !here);
         if (here !== (field[at + dz] ?? 9) < 0) quad(at - 1 - dy, at - dy, at, at - 1, !here);
       }
+  }
 
   const { mesh: made, set } = mesh(places.length, faces);
   for (const [i, p] of places.entries()) {
+    if (i % 40 === 0) yield;
     const n = slope(p);
     const near = new Map<number, number>();
     for (const [j, part] of parts.entries()) {

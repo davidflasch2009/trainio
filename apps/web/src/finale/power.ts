@@ -1215,7 +1215,7 @@ export const dive = ({ b, fx, half, tall, look }: Scene): Shot => {
         uRush: [way[0], way[2], 0.7],
         uFlare: dim(cyan, 0.05),
       });
-      b.smoke(30, {
+      b.smoke(22, {
         ...thunder,
         uMode: 3,
         uAge: t,
@@ -1226,7 +1226,7 @@ export const dive = ({ b, fx, half, tall, look }: Scene): Shot => {
         uSpeed: 1.6,
         uSize: 2.4,
       });
-      b.smoke(44, {
+      b.smoke(32, {
         ...thunder,
         uFrom: wall,
         uAge: 0.24 + 1.5 * Math.max(0, t - torn),

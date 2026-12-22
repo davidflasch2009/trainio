@@ -457,7 +457,7 @@ const mane = locks([
   [[0, 0.7, -0.75], [0.01, -0.6, -0.31], 0.06, 0.13],
 ]);
 /** What the locks grow from. */
-const scalp = (): Mesh =>
+const scalp = () =>
   sculpt(
     [
       part("head", [0, 0.038, -0.026], 0.107, [0, 0.022, -0.004], 0.1, 0.03, {
@@ -502,11 +502,12 @@ export function* build(role: Role): Generator<void, Cast> {
   const hero = role === "hero";
 
   if (hero) {
-    pieces.push(sculpt([...torso(0), ...abs, ...neck, ...arms(0)], 0.021, () => paints.skin));
-    yield;
+    pieces.push(
+      yield* sculpt([...torso(0), ...abs, ...neck, ...arms(0)], 0.021, () => paints.skin),
+    );
     // A sleeveless jacket, open in front.
     pieces.push(
-      sculpt(
+      yield* sculpt(
         torso(0.013),
         0.0185,
         () => paints.top,
@@ -522,9 +523,8 @@ export function* build(role: Role): Generator<void, Cast> {
         },
       ),
     );
-    yield;
     const wrap = both([part("foreR", [-0.004, 0.09, -0.002], 0.061, [0, 0.25, 0], 0.042, 0.02)]);
-    pieces.push(sculpt(wrap, 0.019, () => paints.wraps));
+    pieces.push(yield* sculpt(wrap, 0.019, () => paints.wraps));
     const scarf = Array.from({ length: 12 }, (_, i) => {
       const [a, b] = [(i / 12) * Math.PI * 2, ((i + 1) / 12) * Math.PI * 2];
       return [
@@ -532,7 +532,7 @@ export function* build(role: Role): Generator<void, Cast> {
         part("chest", round(a, 0.074, 0.385), 0.026, round(b, 0.074, 0.385), 0.026, 0.008),
       ];
     }).flat();
-    pieces.push(sculpt(scarf, 0.018, () => paints.cloth));
+    pieces.push(yield* sculpt(scarf, 0.018, () => paints.cloth));
   } else {
     const collar = both([
       part("chest", [-0.05, 0.33, -0.055], 0.03, [-0.085, 0.44, -0.075], 0.014, 0.05),
@@ -542,10 +542,9 @@ export function* build(role: Role): Generator<void, Cast> {
       part("foreR", [0, 0.13, 0], 0.056, [0, 0.235, 0], 0.074, 0.02),
       part("upperR", [-0.03, -0.045, 0], 0.075, [-0.05, 0.02, 0], 0.06, 0.03),
     ]);
-    pieces.push(sculpt([...neck, ...torso(-0.012)], 0.025, () => paints.skin));
-    yield;
+    pieces.push(yield* sculpt([...neck, ...torso(-0.012)], 0.025, () => paints.skin));
     pieces.push(
-      sculpt(
+      yield* sculpt(
         [...torso(0.012), ...arms(0.014), ...collar, ...cuffs],
         0.0195,
         () => paints.top,
@@ -562,12 +561,10 @@ export function* build(role: Role): Generator<void, Cast> {
       ),
     );
   }
-  yield;
-  pieces.push(sculpt(trousers(hero ? 0.022 : 0.004), 0.026, () => paints.pants));
-  yield;
-  pieces.push(sculpt(boots, 0.02, () => paints.boots));
+  pieces.push(yield* sculpt(trousers(hero ? 0.022 : 0.004), 0.026, () => paints.pants));
+  pieces.push(yield* sculpt(boots, 0.02, () => paints.boots));
   pieces.push(
-    sculpt(
+    yield* sculpt(
       [
         part("hips", [0, 0.06, 0], 0.128, [0, 0.1, 0], 0.126, 0.01, { flat: [front, 0.84] }),
         part("hips", [0.118, 0.075, 0.05], 0.032, [0.1, 0.085, 0.075], 0.028, 0.01),
@@ -577,18 +574,15 @@ export function* build(role: Role): Generator<void, Cast> {
       (p) => 0.045 - Math.abs(local("hips", p)[1] - 0.08),
     ),
   );
-  yield;
-  pieces.push(sculpt(skull(), 0.0112, face));
-  yield;
-  pieces.push(scalp(), ...(hero ? spikes : mane));
+  pieces.push(yield* sculpt(skull(), 0.0112, face));
+  pieces.push(yield* scalp(), ...(hero ? spikes : mane));
 
-  const hand = (parts: Part[]) => {
-    const right = sculpt(parts, 0.0096, () => (hero ? paints.skin : paints.wraps));
+  const hand = function* (parts: Part[]) {
+    const right = yield* sculpt(parts, 0.0096, () => (hero ? paints.skin : paints.wraps));
     return [right, mirrored(right, swap)] as const;
   };
-  const fists = hand(fist());
-  yield;
-  const palms = hand(palm());
+  const fists = yield* hand(fist());
+  const palms = yield* hand(palm());
   yield;
   return { body: joined(pieces), fists, palms };
 }

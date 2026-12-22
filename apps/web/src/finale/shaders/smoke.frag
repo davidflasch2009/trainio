@@ -16,16 +16,14 @@ flat in float gone;
 flat in vec4 lobes[10];
 out vec4 color;
 
-/* Every billow is made of small ones. */
-float curl(vec2 p) {
-  return texture(uNoise, p * .3 + chance.xy).b + .45 * texture(uNoise, p * .72 + chance.yz).b;
-}
-
 void main() {
+  if (dot(uv, uv) > 1.) discard;
   float spin = chance.x * 6.28 + uTime * (chance.y - .5) * .7;
   vec2 q = turn(spin) * uv;
   vec2 p = q * .16 + chance.yz * 3. + uTime * .02;
   q += (texture(uNoise, p).rg - .5) * .3 + (texture(uNoise, p * 4.).rg - .5) * .07;
+  float curled = texture(uNoise, q * .3 + chance.xy).b + .45 * texture(uNoise, q * .72 + chance.yz).b;
+  vec2 slope = vec2(dFdx(curled), dFdy(curled)) / max(abs(dFdx(uv.x)), 1e-5);
   /* A heap of round billows. The highest one shows, and it turns away towards its rim. */
   float top = -1., next = -1.;
   vec2 lean = vec2(0.);
@@ -40,11 +38,10 @@ void main() {
       lean = d / size;
     }
   }
-  float curled = curl(q);
+  /* Every billow is made of small ones. */
   top += (curled - 1.05) * .3;
   if (top < 0.) discard;
-  lean = lean * .8 + q * .3 + (curled - vec2(curl(q + vec2(.03, 0.)), curl(q + vec2(0., .03)))) * 3.4;
-  lean = turn(-spin) * lean;
+  lean = turn(-spin) * (lean * .8 + q * .3) - slope * .1;
   vec3 n = normalize(uRight * lean.x + uUp * lean.y - uFront * sqrt(max(.04, 1. - min(1., dot(lean, lean)))));
   float day = dot(n, uSun), fold = smoothstep(.07, 0., top - next);
   vec3 c = mix(uShade, uLit, smoothstep(.0, .07, day - fold * .12));

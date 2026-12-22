@@ -7,7 +7,8 @@ import { createStage } from "./stage.ts";
 
 let stage: ReturnType<typeof build> | null = null;
 let lost = () => false;
-let pace = 1;
+/** For how many milliseconds of every picture the preparations may keep the page busy. */
+let pace = 5;
 let running: { covered: Promise<void>; reveal: Promise<void> } | null = null;
 
 async function build() {
@@ -36,11 +37,12 @@ async function build() {
   };
   const step = async (): Promise<void> => {
     await new Promise(requestAnimationFrame);
-    let done = false;
-    for (let i = 0; i < pace && !done; i++) done = work.next().done === true;
+    const until = performance.now() + pace;
+    let next = work.next();
+    while (!next.done && next.value !== "wait" && performance.now() < until) next = work.next();
     // Whatever the card has not painted yet would hold up the show.
     await painted();
-    if (!done) return step();
+    if (!next.done) return step();
   };
   await step();
   const [w, h] = [450, 975];
@@ -49,7 +51,7 @@ async function build() {
   const measure = async (left: number): Promise<number> => {
     if (!left) return Infinity;
     const from = performance.now();
-    render(beats.surge + left / 60, [0, 0]);
+    render(beats.slam + 0.3 + left / 60, [0, 0]);
     await painted();
     return Math.min((performance.now() - from) / (w * h), await measure(left - 1));
   };
@@ -61,7 +63,7 @@ async function build() {
 /** Compiles the shaders and paints the figures ahead of time: a little per frame, so that the page
  *  stays smooth, or fast when somebody waits. */
 export function prepare(waiting = false) {
-  if (waiting) pace = 12;
+  if (waiting) pace = 200;
   if (!stage || lost())
     stage = build().catch((error: unknown) => {
       if (!lost()) console.error("[Trainio]", error);
@@ -210,9 +212,10 @@ export async function play(from: Element, settings: Settings) {
   const draw = (now: number) => {
     const t = Math.max(0, now - start) / 1000;
     if (t >= beats.end || lost()) return stop();
-    took += (now - last - took) * 0.15;
+    // A single hitch says nothing, but below 30 pictures a second it has to get coarser.
+    took += (Math.min(60, now - last) - took) * 0.15;
     last = now;
-    if (took > 36 && ratio > least) {
+    if (took > 34 && ratio > least) {
       ratio = Math.max(least, ratio * 0.8);
       took = 16;
       fit();

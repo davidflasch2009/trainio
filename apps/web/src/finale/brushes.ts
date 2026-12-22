@@ -116,7 +116,7 @@ export function createBrushes(gl: WebGL2RenderingContext, format: number) {
 
   /** Paints and sculpts everything bit by bit, so that the page stays smooth meanwhile. */
   function* prepare() {
-    while (!Object.values(draw).every((p) => p.ready())) yield;
+    while (!Object.values(draw).every((p) => p.ready())) yield "wait" as const;
     noise.bind();
     draw.noise.use({});
     gl.drawArrays(gl.TRIANGLES, 0, 3);
