@@ -51,11 +51,14 @@ void main() {
   along = far > 1e-4 ? along / far : vec2(0., 1.);
   float size = uSize * (.45 + 1.8 * k.y * k.y) * (1. - gone * .5) * mix(1., 9., soft);
   if (uMode > .5) size *= smoothstep(0., .5, distance(to, uFrom));
+  // Thinner than a pixel it would fall apart into dots: it gets paler instead.
+  float least = 2.5 / min(uRes.x, uRes.y), faint = min(1., size / least);
+  size = max(size, least);
   vec2 corner = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1.;
   uv = corner;
   float reach = mix(far * .5 + size * 1.5, size, soft);
   vec2 p = (to + from) * .5 + along * corner.y * reach + vec2(-along.y, along.x) * corner.x * size;
   float flicker = .65 + .35 * sin(uAge * 60. + k.x * 90.);
-  tint = mix(uHot, uCool, smoothstep(.1, .8, max(gone, uMode > .5 ? k.x : 0.))) * flicker * mix(1., .07, soft);
+  tint = mix(uHot, uCool, smoothstep(.1, .8, max(gone, uMode > .5 ? k.x : 0.))) * flicker * faint * mix(1., .07, soft);
   gl_Position = gone < 1. && uAge > 0. ? vec4(p * min(uRes.x, uRes.y) / uRes, 0., 1.) : vec4(9., 9., 9., 1.);
 }

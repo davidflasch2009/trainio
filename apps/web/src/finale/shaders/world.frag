@@ -65,13 +65,15 @@ vec4 inhale(vec2 q) {
   float r = length(q), a = atan(q.y, q.x) / (2. * PI), l = log(r + .02);
   float rough = tex(vec2(a * 5., l * .5 + uTime * .9)).r * .7 + tex(vec2(a * 14., l + uTime * 1.7)).r * .3;
   float hole = uIris * (.55 + rough * .9);
-  float dark = band(r - hole, 0.);
-  float rim = exp(-abs(r - hole) * 26.) * step(.01, uIris);
+  float shut = 1. - step(.01, uIris);
+  float dark = max(shut, band(r - hole, 0.));
+  float rim = exp(-abs(r - hole) * 26.) * (1. - shut);
   vec3 glow = mix(vec3(.1, .9, 1.6), vec3(1.7, .12, .9), smoothstep(-.3, .3, sin(a * 2. * PI * 2. + uTime * 9.)));
 
   vec2 flow = vec2(a * 4. + l * .42, l * .16 + uTime * .55);
   float n = tex(flow * vec2(1., .5)).r + (tex(flow * vec2(4., .5) + .3).r - .5) * .4;
-  float strands = smoothstep(.03, 0., abs(n - .5)) + .6 * smoothstep(.025, 0., abs(n - .42));
+  float fine = .03 + fwidth(n);
+  float strands = (smoothstep(fine, 0., abs(n - .5)) + .6 * smoothstep(fine, 0., abs(n - .42))) * .03 / fine;
   float pull = smoothstep(uSeed, .1, r) * uLevel;
   float core = .13 * uLevel;
   float ring = exp(-abs(r - core) * 70.) * uLevel;
@@ -167,7 +169,7 @@ vec3 rush(vec2 q) {
   c = mix(c, vec3(.8, .03, .55), band(e, .54));
   c = mix(c, vec3(2.2, .55, .1), band(e, .66));
   c = mix(c, vec3(4., 3., 1.8), band(e, .8));
-  float k = floor(uTime * 12.);
+  float k = floor(uTime * 8.);
   c = mix(c, vec3(.004, .002, .02), wedges(q, 60., k, .6, .34));
   return mix(c, vec3(2.4, 2.3, 2.2), wedges(q, 84., k + 40., .7, .17 - uLevel * .12));
 }

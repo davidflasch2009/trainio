@@ -294,7 +294,7 @@ export function createScore(ctx: BaseAudioContext, out: AudioNode) {
     [beats.smash, (at) => blow(at, 1.5)],
     [beats.smash, (at) => clash(at, 410)],
     ...shower(16, beats.smash + 0.02, 0.36, (at) => glass(at, 0.07)),
-    [beats.smash + 0.17, (at) => blow(at, 0.7)],
+    [beats.burst, (at) => blow(at, 0.7)],
 
     [beats.shatter, (at) => blow(at, 0.6)],
     [

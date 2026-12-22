@@ -58,7 +58,7 @@ const buzz = [
   [beats.boom, 200],
   ...beats.hits.map((at) => [at, 70] as const),
   ...Array.from({ length: 6 }, (_, i) => [beats.barrage + i * 0.08, 40] as const),
-  ...Array.from({ length: 9 }, (_, i) => [beats.power + i * 0.12, 30 + i * 8] as const),
+  ...Array.from({ length: 11 }, (_, i) => [beats.power + i * 0.12, 30 + i * 7] as const),
   [beats.shock, 40],
   [beats.smash, 260],
   [beats.shatter, 60],
@@ -115,6 +115,9 @@ export async function play(from: Element, settings: Settings) {
   veil.className = "finale";
   veil.append(show.canvas);
   document.body.append(veil);
+  const bars = document.createElement("meta");
+  bars.name = "theme-color";
+  document.head.prepend(bars);
   const usual = app.style.cssText;
 
   const marks: { at: number; done: () => void }[] = [];
@@ -122,7 +125,12 @@ export async function play(from: Element, settings: Settings) {
   const pass = (t: number) => {
     if (t < beats.dark) hit(app, t, x, y);
     else app.style.cssText = usual;
-    if (t >= beats.shatter - 0.08) app.inert = false;
+    // The first one tints the bars around the page; the app takes it for its own whenever it saves.
+    if (t < beats.shatter - 0.08) bars.content = "#000000";
+    else {
+      app.inert = false;
+      bars.remove();
+    }
     for (const m of marks) if (t >= m.at) m.done();
   };
   const current = { covered: mark(beats.dark), reveal: mark(beats.shatter - 0.08) };
@@ -152,6 +160,7 @@ export async function play(from: Element, settings: Settings) {
     cancelAnimationFrame(frame);
     document.removeEventListener("visibilitychange", stop);
     removeEventListener("keydown", onKey, true);
+    removeEventListener("resize", fit);
     veil.remove();
     show.resize(2, 2);
     pass(beats.end);
@@ -190,6 +199,7 @@ export async function play(from: Element, settings: Settings) {
   };
   veil.addEventListener("pointerdown", skip);
   addEventListener("keydown", onKey, true);
+  addEventListener("resize", fit);
   document.addEventListener("visibilitychange", stop);
   draw(start);
   return current;

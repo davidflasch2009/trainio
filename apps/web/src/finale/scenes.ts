@@ -126,7 +126,7 @@ export function rings(t: number, button: P) {
     ...beats.hits.map((at) => [at, middle, 0.55] as const),
     [beats.power + 0.1, middle, 0.5],
     [beats.blaze, middle, 0.9],
-    [beats.smash + 0.17, screen, 0.8],
+    [beats.burst, screen, 0.8],
   ];
   const list = waves
     .filter(([at]) => t >= at && t < at + 0.7)
@@ -484,26 +484,46 @@ export function createScenes(b: Brushes) {
       uSize: 0.05,
     });
     const quake = 0.004 + level * 0.014;
-    const at: P = [
-      center[0] + wobble(t * 30, 1) * quake,
-      (near ? hy * 0.42 - 0.57 : feet[1] - 0.92 * fit) + wobble(t * 30, 9) * quake,
+    const shaken = (x: number, y: number): P => [
+      x + wobble(t * 30, 1) * quake,
+      y + wobble(t * 30, 9) * quake,
     ];
-    b.actor(
-      near ? "roar" : "charge",
-      near
-        ? { at, scale: (2.05 + blaze * 0.3) * fit, pivot: [0.5, 0.6] }
-        : { at, scale: mix(1.3, 1.5, smooth(ramp(since, 0, 0.7))) * fit, pivot: [0.5, 0.17] },
-      {
-        uLightA: near ? [-3, 1.6] : [feet[0] - 1.4, feet[1] - 0.4],
-        uLightB: near ? [3, 1.2] : [feet[0] + 1.4, feet[1] - 0.2],
-        uEdge: near ? 0.5 : 0.3,
-        uRimA: near ? white : cyan,
-        uRimB: near ? pink : gold,
-        uDark: [0.004, 0.001, 0.012],
-        uMid: [0.12, 0.02, 0.16],
-        uBlaze: near || (blaze > -0.3 && rand(drawing(t)) > 0.6) ? 1 : 0,
-      },
-    );
+    // The camera is thrown back and then drives into his face, faster and faster.
+    const zoom = (2.3 + 0.5 * Math.exp(-blaze * 18) + blaze ** 2 * 1.4) * fit;
+    const head = shaken(0, hy * 0.26 - 0.16);
+    if (near)
+      b.actor(
+        "roar",
+        { at: [head[0], head[1] - 0.172 * zoom], scale: zoom, pivot: [0.5, 0.6] },
+        {
+          uDark: [0.004, 0.001, 0.012],
+          uMid: [0.5, 0.06, 0.12],
+          uLightA: [-3, 1.6],
+          uLightB: [3, 1.2],
+          uRimA: white,
+          uRimB: pink,
+          uEdge: 0.5,
+          uBlaze: 1,
+        },
+      );
+    else
+      b.actor(
+        "charge",
+        {
+          at: shaken(feet[0], feet[1] - 0.92 * fit),
+          scale: mix(1.3, 1.5, smooth(ramp(since, 0, 0.7))) * fit,
+          pivot: [0.5, 0.17],
+        },
+        {
+          uDark: [0.004, 0.001, 0.012],
+          uMid: [0.12, 0.02, 0.16],
+          uLightA: [feet[0] - 1.4, feet[1] - 0.4],
+          uLightB: [feet[0] + 1.4, feet[1] - 0.2],
+          uRimA: cyan,
+          uRimB: gold,
+          uBlaze: Number(blaze > -0.3 && rand(drawing(t)) > 0.6),
+        },
+      );
     const drawn = drawing(t);
     for (let i = 0; i < 4 + level * 6; i++) {
       const a = rand(drawn * 5 + i) * 6.28;
@@ -517,6 +537,7 @@ export function createScenes(b: Brushes) {
       );
     }
     b.flush();
+    if (near) b.cel("scream", { at: head, scale: 0.3 * zoom, angle: wobble(t * 26, 4) * 0.03 });
     b.sparks(900, since + 0.3, center, 33, {
       uMode: 2,
       uHot: gold,
@@ -541,13 +562,13 @@ export function createScenes(b: Brushes) {
         );
     }
     return {
-      center: near ? [at[0], at[1] + 0.2] : center,
+      center: near ? head : center,
       flash:
         ramp(t, beats.stare - 0.16, beats.stare) ** 2 * 3 +
         (near ? 0.9 * Math.exp(-blaze * 16) : 0),
       blur: 0.02 + level * 0.1,
       split: level * 0.025,
-      glow: 0.2 + level * 0.12,
+      glow: near ? 0.2 : 0.2 + level * 0.12,
     };
   };
 
@@ -656,11 +677,14 @@ export function createScenes(b: Brushes) {
   };
 
   /** He comes at the viewer and hits the screen from behind. */
-  const rush = (t: number, center: P, [hx, hy]: P): Partial<Shot> => {
+  const rush = (now: number, center: P, [hx, hy]: P): Partial<Shot> => {
+    const inked = now >= beats.smash && now < beats.burst;
+    const turned = now >= beats.smash + 0.125;
+    // On the page of ink everything stands still, once as drawn and once as its negative.
+    const t = inked ? beats.smash + (turned ? 0.125 : 0.03) : now;
     const k = ramp(t, beats.rush, beats.smash);
     const since = t - beats.smash;
-    const inked = since >= 0 && since < 0.17;
-    b.world(5, center, { uTime: t, uLevel: ramp(since, 0.16, 0.2) });
+    b.world(5, center, { uTime: t, uLevel: ramp(t, beats.burst - 0.01, beats.burst + 0.03) });
     b.sparks(700, t, center, 41, {
       uMode: 3,
       uHot: white,
@@ -694,6 +718,15 @@ export function createScenes(b: Brushes) {
       for (let i = 4; i > 0; i--)
         b.actor("smash", { at: center, scale: scale * (1 - i * 0.1) }, { ...values, uGhost: 0.05 });
     b.actor("smash", { at: center, scale }, values);
+    b.cel(
+      "scream",
+      {
+        at: [center[0] + 0.095 * scale, center[1] + 0.716 * scale],
+        scale: 0.336 * scale,
+        angle: -0.06,
+      },
+      { uTint: inked ? [0.5, 0.5, 0.5] : [1, 1, 1] },
+    );
     if (since >= 0) {
       const tall = hy > hx;
       const size = (tall ? 0.36 : 0.3) * (1 + 0.6 * Math.exp(-since * 40));
@@ -705,7 +738,7 @@ export function createScenes(b: Brushes) {
           size,
           t,
           i + 21,
-          [0.55, 0.53, 0.5],
+          [0.95, 0.92, 0.86],
         );
       }
     }
@@ -715,7 +748,7 @@ export function createScenes(b: Brushes) {
       split: 0.012,
       ink: 1,
       glow: 0,
-      ...(since > 0.085 ? { paper: [0.04, 0, 0.02], dark: [1, 0.96, 0.9] } : {}),
+      ...(turned ? { paper: [0.04, 0, 0.02], dark: [1, 0.96, 0.9] } : {}),
     };
   };
 
@@ -734,7 +767,7 @@ export function createScenes(b: Brushes) {
       t < beats.rush ? [mix(button[0], middle[0], move), mix(button[1], middle[1], move)] : screen;
     const scene = list.find(([until]) => t < until)?.[1];
     const shot = scene?.(t, t < beats.boom ? button : center, half);
-    if (t > beats.smash + 0.17)
+    if (t > beats.burst)
       b.sparks(1500, t - beats.smash, screen, 51, {
         uHot: white,
         uCool: gold,

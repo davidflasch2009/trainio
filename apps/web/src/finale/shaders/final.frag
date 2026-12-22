@@ -28,23 +28,25 @@ void main() {
     vec2 d = p - ring.xy;
     float r = length(d) + 1e-4, x = (r - ring.z) / (.03 + ring.z * .1), g = exp(-x * x) * ring.w;
     bend -= d / r * g * .12;
-    light += exp(-x * x * 90.) * ring.w;
+    float pen = texture(uNoise, vec2(atan(d.y, d.x) / (2. * PI) * 3., floor(uTime * 12.) * .17)).r;
+    float w = .22 * ring.w * smoothstep(.34, .62, pen);
+    light += smoothstep(w + .03, w, abs(x)) * smoothstep(0., .02, w);
   }
   vec2 at = ((p + bend) * m / uRes + 1.) * .5, mid = (uCenter * m / uRes + 1.) * .5, dir = at - mid;
   float away = length(p - uCenter) + 1e-4;
   dir *= smoothstep(.12, 1.25, away) * min(1., 1.7 / away);
-  float grain = rnd(gl_FragCoord.x, gl_FragCoord.y, floor(uTime * 24.)).x;
-  float dither = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
+  vec3 grain = rnd(gl_FragCoord.x, gl_FragCoord.y, floor(uTime * 24.));
   vec4 scene = vec4(0.);
   if (uBlur + uSplit < .002) scene = texture(uScene, at);
   else {
     vec3 total = vec3(0.);
-    for (float i = 0.; i < 9.; i++) {
-      float k = (i + dither) / 9.;
+    float n = clamp(ceil(length(dir * uRes) * (uBlur + uSplit) / 2.5), 3., 16.);
+    for (float i = 0.; i < n; i++) {
+      float k = (i + grain.y) / n;
       vec4 s = min(texture(uScene, at - dir * (k * uBlur + (k - .5) * uSplit)), 3.);
       vec3 w = max(vec3(0.), 1. - abs(k * 3. - vec3(.55, 1.5, 2.45)) * .8);
       scene.rgb += s.rgb * w;
-      scene.a += s.a / 9.;
+      scene.a += s.a / n;
       total += w;
     }
     scene.rgb /= total;
@@ -58,7 +60,7 @@ void main() {
     c = mix(c, ink, uInk);
   }
   c *= 1. - dot(uv - .5, uv - .5) * .5 * (1. - uInk);
-  c += (grain - .5) * .035;
+  c += (grain.x - .5) * .035;
   float a = clamp(max(scene.a, max(max(c.r, c.g), c.b) - .02), 0., 1.);
   color = vec4(clamp(c, 0., 1.) * step(.001, a), a);
 }

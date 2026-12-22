@@ -9,10 +9,12 @@ export const beats = {
   barrage: 3.46,
   power: 3.98,
   blaze: 4.62,
-  stare: 5.14,
-  shock: 5.46,
-  rush: 5.74,
-  smash: 5.96,
-  shatter: 6.38,
-  end: 7.6,
+  stare: 5.4,
+  shock: 5.72,
+  rush: 6,
+  smash: 6.22,
+  /** The page of ink gets its colours back. */
+  burst: 6.44,
+  shatter: 6.72,
+  end: 7.94,
 } as const;

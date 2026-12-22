@@ -123,9 +123,32 @@ function eye(x: Brush, { iris, skin, slit }: Look, wide: number) {
   trace(x, `M750 ${412 + down} C830 ${426 + down} 900 ${414 + down} 956 ${378 + down}`, 5, skin[1]);
 }
 
+const brow =
+  "M630 284 L640 226 L690 204 L896 104 C962 74 1052 88 1112 160 C1040 132 976 140 918 170 L712 296 C684 310 652 306 630 284 Z";
+
+/** Both eyes under knitted brows. */
+const glare = (x: Brush, look: Look, wide: number) =>
+  twice(x, () => {
+    const { skin, hair } = look;
+    fill(x, "M630 280 L704 346 L672 370 L752 400 L668 432 L618 366 Z", skin[1]);
+    trace(x, "M624 232 C616 262 620 288 636 306", 7, skin[2]);
+    trace(x, "M607 258 C604 276 606 290 611 300", 5, skin[2]);
+    eye(x, look, wide);
+    x.save();
+    x.translate(0, wide * -58);
+    fill(x, brow, hair[2]);
+    fill(
+      x,
+      "M654 250 L700 220 L902 122 C944 104 990 100 1026 114 C976 118 944 128 908 146 L706 252 Z",
+      hair[1],
+    );
+    trace(x, brow, 8);
+    x.restore();
+  });
+
 /** A face from the brows to the cheeks, over 1200 x 600. */
 function face(x: Brush, look: Look, wide: number) {
-  const { skin, hair, rim } = look;
+  const { skin, rim } = look;
   const head =
     "M80 -40 L1120 -40 L1106 260 C1094 400 1054 520 985 640 L215 640 C146 520 106 400 94 260 Z";
   fill(x, head, skin[0]);
@@ -141,7 +164,6 @@ function face(x: Brush, look: Look, wide: number) {
       "M860 -40 L1130 -40 L1110 640 L800 640 C876 560 920 480 896 424 L1010 336 L1028 226 L900 160 Z",
       skin[1],
     );
-    twice(x, () => fill(x, "M630 280 L704 346 L672 370 L752 400 L668 432 L618 366 Z", skin[1]));
     fill(
       x,
       "M602 306 C620 390 640 470 672 552 L640 640 L588 640 C612 560 604 440 602 306 Z",
@@ -152,29 +174,7 @@ function face(x: Brush, look: Look, wide: number) {
   });
   trace(x, head, 9);
   trace(x, "M584 334 C578 424 566 484 546 548", 5, skin[2]);
-  twice(x, () => {
-    trace(x, "M624 232 C616 262 620 288 636 306", 7, skin[2]);
-    trace(x, "M607 258 C604 276 606 290 611 300", 5, skin[2]);
-    eye(x, look, wide);
-    x.save();
-    x.translate(0, wide * -58);
-    fill(
-      x,
-      "M630 284 L640 226 L690 204 L896 104 C962 74 1052 88 1112 160 C1040 132 976 140 918 170 L712 296 C684 310 652 306 630 284 Z",
-      hair[2],
-    );
-    fill(
-      x,
-      "M654 250 L700 220 L902 122 C944 104 990 100 1026 114 C976 118 944 128 908 146 L706 252 Z",
-      hair[1],
-    );
-    trace(
-      x,
-      "M630 284 L640 226 L690 204 L896 104 C962 74 1052 88 1112 160 C1040 132 976 140 918 170 L712 296 C684 310 652 306 630 284 Z",
-      8,
-    );
-    x.restore();
-  });
+  glare(x, look, wide);
   if (wide) {
     fill(x, "M1004 372 C1030 420 1036 446 1016 460 C992 470 976 450 984 424 Z", "#c8f6ff");
     trace(x, "M1004 372 C1030 420 1036 446 1016 460 C992 470 976 450 984 424 Z", 6);
@@ -183,6 +183,107 @@ function face(x: Brush, look: Look, wide: number) {
   } else {
     trace(x, "M190 424 L306 476", 6, skin[2]);
     trace(x, "M206 466 L290 502", 5, skin[2]);
+  }
+}
+
+/** The whole head while he screams, over 1200 x 1500, the roots of his burning hair above it. */
+function scream(x: Brush, look: Look) {
+  const { skin, hair, rim } = look;
+  const left = "M600 60 C400 60 280 160 264 360 C252 480 270 620 300 740 C328 850 400 990 484 1090";
+  const right =
+    "C530 1140 670 1140 716 1090 C800 990 872 850 900 740 C930 620 948 480 936 360 C920 160 800 60 600 60 Z";
+  const head = `${left} ${right}`;
+  fill(x, head, skin[0]);
+  within(x, head, () => {
+    fill(
+      x,
+      "M240 40 L960 40 L960 420 L896 300 L850 372 L780 262 L712 352 L650 268 L596 366 L536 262 L474 350 L416 262 L350 372 L304 300 L240 430 Z",
+      skin[1],
+    );
+    fill(
+      x,
+      "M868 330 L1000 330 L1000 1180 L640 1180 C736 1116 800 1010 838 900 L852 806 L800 712 L884 642 L898 560 Z",
+      skin[1],
+    );
+    fill(x, "M354 700 C308 780 332 880 394 976 C366 890 362 810 410 752 Z", skin[1]);
+    fill(x, "M604 540 C620 600 644 650 676 690 L650 730 L598 724 Z", skin[1]);
+    trace(x, left, 40, rim[0]);
+    trace(x, "M716 1090 C800 990 872 850 900 740 C930 620 948 480 936 360", 40, rim[1]);
+  });
+  trace(x, head, 12);
+
+  x.save();
+  x.translate(222, 330);
+  x.scale(0.63, 0.63);
+  glare(x, look, 0.3);
+  x.restore();
+
+  twice(x, () => {
+    trace(x, "M664 712 C728 722 800 760 820 822 C832 872 822 912 804 952", 9, skin[2]);
+    trace(x, "M650 668 C676 680 680 712 660 726", 6, skin[2]);
+    fill(x, "M622 716 C632 702 650 704 654 716 C646 728 632 728 622 716 Z", ink);
+    trace(x, "M616 590 L654 574", 6, skin[2]);
+    trace(x, "M618 624 L662 606", 6, skin[2]);
+  });
+
+  const mouth =
+    "M600 772 C668 764 742 770 772 794 C796 818 788 890 764 956 C740 1018 690 1056 600 1058 C510 1056 460 1018 436 956 C412 890 404 818 428 794 C458 770 532 764 600 772 Z";
+  fill(x, mouth, "#2c0420");
+  within(x, mouth, () => {
+    fill(x, "M470 1080 C470 950 540 900 600 930 C660 900 730 950 730 1080 Z", "#d8405c");
+    fill(x, "M590 936 C600 960 604 1000 600 1060 L612 1060 C618 1000 614 960 606 936 Z", "#8c1540");
+    fill(
+      x,
+      "M400 740 L800 740 L786 838 L728 846 L706 880 L684 852 C640 858 560 858 516 852 L494 880 L472 846 L414 838 Z",
+      "#fff",
+    );
+    fill(
+      x,
+      "M430 1080 L452 1000 L500 1012 C560 1004 640 1004 700 1012 L748 1000 L770 1080 Z",
+      "#efe4fb",
+    );
+    for (let i = -3; i <= 3; i++) {
+      trace(x, `M${600 + i * 48} 740 L${600 + i * 46} 850`, 4, "#b79fd0");
+      trace(x, `M${600 + i * 40} 1006 L${600 + i * 38} 1080`, 4, "#b79fd0");
+    }
+    fill(
+      x,
+      "M660 730 L820 730 L800 1080 L700 1080 C740 980 740 860 660 730 Z",
+      "rgba(60, 6, 80, .35)",
+    );
+  });
+  trace(x, mouth, 14);
+  fill(x, "M530 1082 C570 1094 630 1094 670 1082 L650 1104 C620 1112 580 1112 550 1104 Z", skin[1]);
+
+  const [light, base, shade] = hair;
+  const spikes = (
+    [
+      [288, 130, 70, 150, 470],
+      [912, 130, 1130, 130, 480],
+      [350, 170, 190, -60, 400],
+      [850, 170, 1010, -90, 396],
+      [450, 180, 360, -230, 330],
+      [750, 180, 850, -250, 340],
+      [545, 170, 520, -280, 322],
+      [660, 170, 690, -290, 350],
+    ] as const
+  ).map(([at, width, tx, ty, low]) => {
+    const y = 160 + ((at - 600) / 336) ** 2 * 190;
+    const [a, b] = [at - width / 2, at + width / 2];
+    const [ma, mb, my] = [(a + tx) / 2, (b + tx) / 2 + 10, (y + ty) / 2];
+    return {
+      whole: `M${a} ${y} C${a} ${y - 90} ${ma} ${my} ${tx} ${ty} C${mb} ${my} ${b} ${y - 90} ${b} ${y} L${at + 6} ${low} Z`,
+      dark: `M${at + 6} ${low} L${at + width * 0.12} ${y - 40} L${tx} ${ty} L${b + 200} ${ty} L${b + 200} ${low} Z`,
+      bright: `M${a + width * 0.2} ${y + 20} L${ma + width * 0.24} ${my} L${tx} ${ty} L${ma + width * 0.34} ${my + 20} L${a + width * 0.38} ${y + 40} Z`,
+    };
+  });
+  for (const { whole } of spikes) trace(x, whole, 20);
+  for (const { whole, dark, bright } of spikes) {
+    fill(x, whole, base);
+    within(x, whole, () => {
+      fill(x, dark, shade);
+      fill(x, bright, light);
+    });
   }
 }
 
@@ -235,6 +336,12 @@ const portrait = (paint: (x: Brush) => void) => () =>
     x.scale(0.8, 0.8);
     paint(x);
   });
+const cry = () =>
+  sheet(640, 800, (x) => {
+    x.scale(640 / 1200, 640 / 1200);
+    x.translate(0, 300);
+    scream(x, hero);
+  });
 const letter = (path: string) => () =>
   sheet(320, 320, (x) => {
     x.translate(54, 72);
@@ -265,6 +372,7 @@ export const drawings = [
   ["rival", portrait((x) => face(x, rival, 0))],
   ["shock", portrait((x) => face(x, rival, 1))],
   ["rivalHair", portrait((x) => locks(x, rival))],
+  ["scream", cry],
   ["go", letter(letters.go)],
   ["do", letter(letters.do)],
   ["n", letter(letters.n)],
