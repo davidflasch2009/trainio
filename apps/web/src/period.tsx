@@ -24,7 +24,7 @@ import { Modal, openDialog, type Dialog } from "./dialogs.tsx";
 import { Icon } from "./icons.tsx";
 import { saveSettings, uiState } from "./store.ts";
 import { toast, withUndo } from "./toast.tsx";
-import { t } from "./ui.tsx";
+import { language, t } from "./ui.tsx";
 
 const typeName = (k: PhaseType) => t(`phase.${k}`);
 const short = (day: number) =>
@@ -226,8 +226,8 @@ function PhaseEditor({
     name: start.name,
     from: start.from,
     to: start.to,
-    min: rateIn(start.rateMin, unit),
-    max: rateIn(start.rateMax, unit),
+    min: rateIn(start.rateMin, unit, language),
+    max: rateIn(start.rateMax, unit, language),
   });
   const suggested = rateDefaults[start.type];
   const year = new Date(today * 864e5).getUTCFullYear();
@@ -237,14 +237,19 @@ function PhaseEditor({
     const next = rateDefaults[type];
     const untouched =
       (!form.min && !form.max) ||
-      (prev && form.min === rateIn(prev[0], unit) && form.max === rateIn(prev[1], unit));
+      (prev &&
+        form.min === rateIn(prev[0], unit, language) &&
+        form.max === rateIn(prev[1], unit, language));
     const plainName =
       !form.name.trim() || phaseTypes.some((k) => form.name.startsWith(typeName(k)));
     setForm({
       ...form,
       type,
       ...(untouched
-        ? { min: next ? rateIn(next[0], unit) : "", max: next ? rateIn(next[1], unit) : "" }
+        ? {
+            min: next ? rateIn(next[0], unit, language) : "",
+            max: next ? rateIn(next[1], unit, language) : "",
+          }
         : {}),
       ...(plainName ? { name: `${typeName(type)} ${year}` } : {}),
     });
@@ -362,7 +367,7 @@ function PhaseEditor({
                 className="input"
                 id="rtMin"
                 value={form.min}
-                placeholder={suggested ? rateIn(suggested[0], unit) : ""}
+                placeholder={suggested ? rateIn(suggested[0], unit, language) : ""}
                 autoComplete="off"
                 enterKeyHint="next"
                 onChange={(e) => setForm({ ...form, min: e.target.value })}
@@ -374,7 +379,7 @@ function PhaseEditor({
                 className="input"
                 id="rtMax"
                 value={form.max}
-                placeholder={suggested ? rateIn(suggested[1], unit) : ""}
+                placeholder={suggested ? rateIn(suggested[1], unit, language) : ""}
                 autoComplete="off"
                 enterKeyHint="done"
                 onChange={(e) => setForm({ ...form, max: e.target.value })}

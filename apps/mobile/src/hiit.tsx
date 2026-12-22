@@ -135,6 +135,7 @@ export function HiitSetup({
       <ScrollView
         style={{
           backgroundColor: c.surface,
+          flexGrow: 0,
           maxHeight: "85%",
           borderTopLeftRadius: 16,
           borderTopRightRadius: 16,
@@ -369,7 +370,13 @@ export function HiitRunning({ model, onClose }: { model: Model; onClose: () => v
     );
   }
   return (
-    <Modal visible animationType="slide" onRequestClose={onClose}>
+    <Modal
+      visible
+      statusBarTranslucent
+      navigationBarTranslucent
+      animationType="slide"
+      onRequestClose={onClose}
+    >
       <View
         style={{
           flex: 1,

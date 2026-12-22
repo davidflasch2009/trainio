@@ -44,7 +44,7 @@ import { Icon } from "./icons.tsx";
 import { editPhase } from "./period.tsx";
 import { rawDoc, saveSettings, store } from "./store.ts";
 import { toast, withUndo } from "./toast.tsx";
-import { Delta, EmptyState, InfoBtn, t } from "./ui.tsx";
+import { language, Delta, EmptyState, InfoBtn, t } from "./ui.tsx";
 import { inputWeight } from "./workout-actions.tsx";
 
 type Props = { model: Model; f: Format; today: number; range: Range; full: boolean };
@@ -101,10 +101,10 @@ const weightRange = (unit: Unit) =>
 
 function RateGoalEditor({ dialog, model }: { dialog: Dialog<null>; model: Model }) {
   const unit = model.settings.unit;
-  const [form, setForm] = useState(() => rateForm(model.settingsFields, unit));
+  const [form, setForm] = useState(() => rateForm(model.settingsFields, unit, language));
   const { type, min, max } = form;
   const suggested = rateDefaults[type || "bulk"];
-  const pick = (next: RateGoal | "") => setForm(pickRateGoal(form, next, unit));
+  const pick = (next: RateGoal | "") => setForm(pickRateGoal(form, next, unit, language));
   const unitLabel = unit === "kg" ? "g" : "lb";
   return (
     <Modal
@@ -157,7 +157,7 @@ function RateGoalEditor({ dialog, model }: { dialog: Dialog<null>; model: Model 
                 className="input"
                 id="rtMin"
                 value={min}
-                placeholder={suggested ? rateIn(suggested[0], unit) : ""}
+                placeholder={suggested ? rateIn(suggested[0], unit, language) : ""}
                 autoComplete="off"
                 enterKeyHint="next"
                 onChange={(e) => setForm({ ...form, min: e.target.value })}
@@ -169,7 +169,7 @@ function RateGoalEditor({ dialog, model }: { dialog: Dialog<null>; model: Model 
                 className="input"
                 id="rtMax"
                 value={max}
-                placeholder={suggested ? rateIn(suggested[1], unit) : ""}
+                placeholder={suggested ? rateIn(suggested[1], unit, language) : ""}
                 autoComplete="off"
                 enterKeyHint="done"
                 onChange={(e) => setForm({ ...form, max: e.target.value })}
@@ -212,7 +212,7 @@ function BodyForm({
   const unit = model.settings.unit;
   const today = isoDate();
   const lastWeight = model.bodyWeights.at(-1)?.kg ?? null;
-  const [d, setD] = useState(() => bodyForm(entry, lastWeight, unit, today));
+  const [d, setD] = useState(() => bodyForm(entry, lastWeight, unit, today, language));
   const set = (patch: Partial<BodyForm>) => setD({ ...d, ...patch });
   const save = () => {
     const id = entry?.id ?? newId();

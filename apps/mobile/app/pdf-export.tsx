@@ -1,7 +1,8 @@
 import { exerciseName } from "@trainio/core/i18n";
 import { dayNumber, isoDate } from "@trainio/core/dates";
 import { formatter } from "@trainio/core/format";
-import { pdfRanges, rangeStart, reportExercises, type PdfRange } from "@trainio/core/pdf";
+import { pdfName, pdfRanges, rangeStart, reportExercises, type PdfRange } from "@trainio/core/pdf";
+import { File, Paths } from "expo-file-system";
 import { printToFileAsync } from "expo-print";
 import { router } from "expo-router";
 import { shareAsync } from "expo-sharing";
@@ -36,13 +37,18 @@ export default function PdfExport() {
           : "";
       const html = type === "log" ? logHtml(model, f, from, name) : reportHtml(model, f, ex, from);
       const { uri } = await printToFileAsync({ html });
-      await shareAsync(uri, {
+      const exercise =
+        type === "ex" ? exerciseName(t, model.exerciseById.get(ex)) || ex : undefined;
+      const file = new File(Paths.cache, pdfName(isoDate(), exercise));
+      await new File(uri).move(file, { overwrite: true });
+      await shareAsync(file.uri, {
         mimeType: "application/pdf",
         UTI: "com.adobe.pdf",
         dialogTitle: t("pdf.title"),
       });
     } catch (error) {
       Alert.alert(
+        t("pdf.title"),
         t("pdf.failed", { why: error instanceof Error ? error.message : t("pdf.offline") }),
       );
     } finally {

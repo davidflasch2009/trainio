@@ -1,5 +1,5 @@
 import { e1rm, repsAtPercent } from "@trainio/core/analytics";
-import { parseNumber } from "@trainio/core/units";
+import { decimalText, parseNumber } from "@trainio/core/units";
 import { warmupPresets } from "@trainio/core/settings";
 import { useState } from "react";
 import { nf } from "./charts.tsx";
@@ -7,9 +7,9 @@ import { Modal, openDialog, type Dialog } from "./dialogs.tsx";
 import { Icon } from "./icons.tsx";
 import { saveSettings, useModel } from "./store.ts";
 import { toast } from "./toast.tsx";
-import { InfoBtn, t, useFormat } from "./ui.tsx";
+import { language, InfoBtn, t, useFormat } from "./ui.tsx";
 
-const comma = (value: number) => String(value).replace(".", ",");
+const comma = (value: number) => decimalText(value, language);
 const percents = [100, 95, 90, 85, 80, 75, 70, 65, 60, 50] as const;
 
 /** A number field that keeps what is typed and commits it when it loses focus. */

@@ -12,13 +12,13 @@ import {
 } from "@trainio/core/settings";
 import { restSounds } from "@trainio/core/sounds";
 import { plannedDays } from "@trainio/core/templates";
-import { fromUnit, toUnit } from "@trainio/core/units";
+import { weightInput, decimalText, fromUnit } from "@trainio/core/units";
 import { router } from "expo-router";
 import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AccountSection } from "../../src/account.tsx";
 import { Icon } from "../../src/icon.tsx";
-import { t } from "../../src/i18n.ts";
+import { language, t } from "../../src/i18n.ts";
 import { Picker } from "../../src/choices.tsx";
 import { useMinute } from "../../src/draft.ts";
 import {
@@ -63,8 +63,8 @@ export default function More() {
   const phases = phasesOf(f);
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: c.bg }}
-      contentContainerStyle={{ gap: 18, padding: 16, paddingTop: insets.top + 16 }}
+      style={{ flex: 1, marginTop: insets.top, backgroundColor: c.bg }}
+      contentContainerStyle={{ gap: 18, padding: 16 }}
       keyboardShouldPersistTaps="handled"
     >
       <Text style={{ color: c.text, fontSize: 28, fontWeight: "700" }}>{t("tab.more")}</Text>
@@ -86,6 +86,7 @@ export default function More() {
         </Row>
         <Row title={t("more.sex")} sub={t("more.sexSub")}>
           <Seg
+            fit
             k="sex"
             opts={[
               ["m", t("more.man")],
@@ -134,6 +135,7 @@ export default function More() {
         </Row>
         <Row title={t("more.weekStart")} sub={t("more.weekStartSub")}>
           <Seg
+            fit
             k="weekStart"
             opts={[
               ["monday", t("more.mon")],
@@ -145,6 +147,7 @@ export default function More() {
       <Section head={t("more.weights")}>
         <Row title={t("more.unit")} sub={t("more.unitSub")}>
           <Seg
+            fit
             k="unit"
             opts={[
               ["kg", "kg"],
@@ -154,17 +157,18 @@ export default function More() {
         </Row>
         <Row title={t("more.step")} sub={t("more.stepSub")}>
           <Seg
+            fit
             k="weightSteps"
             opts={[
-              [1.25, "1,25"],
-              [2.5, "2,5"],
+              [1.25, decimalText(1.25, language)],
+              [2.5, decimalText(2.5, language)],
               [5, "5"],
             ]}
           />
         </Row>
         <Row title={t("more.bar")} sub={t("more.barSub")}>
           <NumberSetting
-            value={String(Math.round(toUnit(s.barKg, unit) * 100) / 100).replace(".", ",")}
+            value={weightInput(s.barKg, unit, language)}
             suffix={unit}
             commit={(v) =>
               void saveSettings({ barKg: Math.round(fromUnit(v, unit) * 1000) / 1000 })
@@ -332,7 +336,11 @@ export default function More() {
       </Section>
       <Section head={t("more.g.look")}>
         <Row title={t("look.design")}>
-          <Choice k="design" opts={mobileDesigns.map((d) => [d, t(`design.${d}`)] as const)} />
+          <Picker
+            value={s.design}
+            options={mobileDesigns.map((d) => [d, t(`design.${d}`)] as const)}
+            onChange={(design) => void saveSettings({ design })}
+          />
         </Row>
         <Row title={t("look.mode")} sub={t("look.modeSub")} stack>
           <Seg

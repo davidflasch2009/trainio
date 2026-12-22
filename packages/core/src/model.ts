@@ -1,5 +1,5 @@
 import { buildIndex, type ExerciseMeta } from "./analytics.ts";
-import { dayNumber, isDay } from "./dates.ts";
+import { compareDays, dayNumber, isDay } from "./dates.ts";
 import { entriesOf, keyOf, type Fields } from "./docs.ts";
 import { exerciseOf, kindOf } from "./exercises.ts";
 import { settingsId, settingsOf } from "./settings.ts";
@@ -58,7 +58,7 @@ function build(docs: readonly Doc<Fields>[]) {
         },
       ];
     })
-    .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt);
+    .sort((a, b) => compareDays(a.date, b.date) || a.createdAt - b.createdAt);
   const plansById: ReadonlyMap<string, Plan> = byId(plans);
   /** Resting pulse and measured VO2max per day, as legacy stores them under `heart/d<date>`. */
   const heartEntries = entriesOf(docs, "heart")
@@ -75,7 +75,7 @@ function build(docs: readonly Doc<Fields>[]) {
           ]
         : [],
     )
-    .sort((a, b) => a.date.localeCompare(b.date));
+    .sort((a, b) => compareDays(a.date, b.date));
   const restingRates = entriesOf(docs, "heart")
     .flatMap(({ fields }) =>
       isDay(fields.date) && typeof fields.rhr === "number" && fields.rhr > 0

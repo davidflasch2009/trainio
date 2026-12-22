@@ -15,18 +15,10 @@ import type { Model } from "@trainio/core/model";
 import { contextOf } from "@trainio/core/save";
 import { newId } from "@trainio/core/store";
 import { useState } from "react";
-import {
-  Keyboard,
-  Modal,
-  Pressable,
-  ScrollView,
-  Switch,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Keyboard, Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { OnOff } from "./choices.tsx";
 import { workoutDraft } from "./draft.ts";
-import { t } from "./i18n.ts";
+import { language, t } from "./i18n.ts";
 import { Icon } from "./icon.tsx";
 import { usePalette } from "./theme.ts";
 import { signedPad, TypedInput } from "./ui.tsx";
@@ -81,7 +73,7 @@ export function EntryGoalSheet({
     >
       {button(field, label, -1)}
       <TypedInput
-        value={entryGoalText(goal, field)}
+        value={entryGoalText(goal, field, language)}
         commit={(text) => setGoal(typeEntryGoal(goal, field, text, done))}
         placeholder="–"
         placeholderTextColor={c.textFaint}
@@ -111,6 +103,7 @@ export function EntryGoalSheet({
       <ScrollView
         style={{
           backgroundColor: c.surface,
+          flexGrow: 0,
           maxHeight: "85%",
           borderTopLeftRadius: 16,
           borderTopRightRadius: 16,
@@ -120,7 +113,7 @@ export function EntryGoalSheet({
       >
         <Text style={{ color: c.text, fontSize: 20, fontWeight: "700" }}>{entryName(t, en)}</Text>
         <Text style={{ color: c.accentText, fontWeight: "600" }}>
-          {entryGoalSummary(goal, sec, settings.unit, t)}
+          {entryGoalSummary(goal, sec, settings.unit, t, language)}
         </Text>
         <View style={row}>
           <View>
@@ -169,12 +162,7 @@ export function EntryGoalSheet({
         </View>
         <View style={row}>
           <Text style={label}>{t("goal.apply")}</Text>
-          <Switch
-            value={goal.apply}
-            onValueChange={(apply) => setGoal({ ...goal, apply })}
-            trackColor={{ true: c.accent, false: c.surface3 }}
-            thumbColor={goal.apply ? c.accentInk : c.surface}
-          />
+          <OnOff value={goal.apply} onChange={(apply) => setGoal({ ...goal, apply })} />
         </View>
         <Text style={{ color: c.textDim, fontSize: 12, fontWeight: "600" }}>{t("goal.note")}</Text>
         <TextInput

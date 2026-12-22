@@ -5,7 +5,7 @@ import { fromUnit, parseNumber, weightInput } from "@trainio/core/units";
 import { useState } from "react";
 import { Modal, Pressable, ScrollView, Text, TextInput } from "react-native";
 import { workoutDraft } from "./draft.ts";
-import { t } from "./i18n.ts";
+import { language, t } from "./i18n.ts";
 import { usePalette } from "./theme.ts";
 import { signedPad } from "./ui.tsx";
 
@@ -39,6 +39,7 @@ export function WorkoutDetailsSheet({ unit, onClose }: { unit: Unit; onClose: ()
       <ScrollView
         style={{
           backgroundColor: c.surface,
+          flexGrow: 0,
           maxHeight: "85%",
           borderTopLeftRadius: 16,
           borderTopRightRadius: 16,
@@ -51,7 +52,7 @@ export function WorkoutDetailsSheet({ unit, onClose }: { unit: Unit; onClose: ()
         </Text>
         <Text style={label}>{t("wo.bodyWeight", { unit })}</Text>
         <TextInput
-          defaultValue={weightInput(draft.bodyWeightKg, unit)}
+          defaultValue={weightInput(draft.bodyWeightKg, unit, language)}
           placeholder={t("wo.optional")}
           placeholderTextColor={c.textFaint}
           accessibilityLabel={t("wo.bodyWeight", { unit })}

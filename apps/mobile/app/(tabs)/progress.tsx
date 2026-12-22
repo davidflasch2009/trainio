@@ -87,8 +87,8 @@ export default function Progress() {
   return (
     <ScrollView
       keyboardShouldPersistTaps="handled"
-      style={{ flex: 1, backgroundColor: c.bg }}
-      contentContainerStyle={{ gap: 12, padding: 16, paddingTop: insets.top + 16 }}
+      style={{ flex: 1, marginTop: insets.top, backgroundColor: c.bg }}
+      contentContainerStyle={{ gap: 12, padding: 16 }}
     >
       <Text style={{ color: c.text, fontSize: 28, fontWeight: "700" }}>{t("pg.title")}</Text>
       <Segments

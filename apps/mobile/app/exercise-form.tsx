@@ -15,9 +15,9 @@ import { categoryLabel, equipmentLabel, exerciseName, muscleLabel } from "@train
 import { newId } from "@trainio/core/store";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState, type ReactNode } from "react";
-import { Alert, Pressable, ScrollView, Switch, Text, TextInput, View } from "react-native";
+import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Picker, Segments } from "../src/choices.tsx";
+import { OnOff, Picker, Segments } from "../src/choices.tsx";
 import { EditorHead } from "../src/editor-head.tsx";
 import { t } from "../src/i18n.ts";
 import { store, useModel } from "../src/store.ts";
@@ -160,12 +160,10 @@ export default function ExerciseFormScreen() {
               {t("form.unilateralInfo")}
             </Text>
           </View>
-          <Switch
+          <OnOff
             value={isUnilateral(shown)}
-            accessibilityLabel={t("form.unilateralShort")}
-            onValueChange={(unilateral) => set({ unilateral })}
-            trackColor={{ true: c.accent, false: c.surface3 }}
-            thumbColor={isUnilateral(shown) ? c.accentInk : c.surface}
+            onChange={(unilateral) => set({ unilateral })}
+            label={t("form.unilateralShort")}
           />
         </View>
         {field(

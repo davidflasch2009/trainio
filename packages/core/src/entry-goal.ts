@@ -1,9 +1,9 @@
 import { formatClock } from "./dates.ts";
 import { goalWeight, stepOnGrid, workSets, type DraftEntry, type Goal } from "./draft.ts";
-import type { Translate } from "./i18n.ts";
+import type { Language, Translate } from "./i18n.ts";
 import { parseRange } from "./records.ts";
 import type { Settings } from "./settings.ts";
-import { fromUnit, parseNumber, toUnit } from "./units.ts";
+import { decimalText, fromUnit, parseNumber, toUnit } from "./units.ts";
 
 /** The goal editor of an exercise in the running workout, the weight in the user's unit. */
 export type EntryGoal = {
@@ -79,18 +79,22 @@ export function typeEntryGoal(
 }
 
 /** A field as its input shows it. */
-export const entryGoalText = (g: EntryGoal, field: EntryGoalField) =>
+export const entryGoalText = (g: EntryGoal, field: EntryGoalField, language: Language) =>
   field === "rest"
     ? formatClock(g.rest)
     : field === "weight"
-      ? g.weight === null
-        ? ""
-        : String(g.weight).replace(".", ",")
+      ? decimalText(g.weight, language)
       : String(g[field] ?? "");
 
 /** "4 × 8–12 @ 80 kg · 2:00 Pause". */
-export const entryGoalSummary = (g: EntryGoal, sec: boolean, unit: string, t: Translate) =>
-  `${g.sets} × ${g.low}${g.high ? `–${g.high}` : ""}${sec ? " s" : ""}${g.weight ? ` @ ${String(g.weight).replace(".", ",")} ${unit}` : ""} · ${t("goal.summaryRest", { clock: formatClock(g.rest) })}`;
+export const entryGoalSummary = (
+  g: EntryGoal,
+  sec: boolean,
+  unit: string,
+  t: Translate,
+  language: Language,
+) =>
+  `${g.sets} × ${g.low}${g.high ? `–${g.high}` : ""}${sec ? " s" : ""}${g.weight ? ` @ ${decimalText(g.weight, language)} ${unit}` : ""} · ${t("goal.summaryRest", { clock: formatClock(g.rest) })}`;
 
 /** What `applyGoal` takes. */
 export const entryGoalApplied = (g: EntryGoal, settings: Settings): Goal => ({

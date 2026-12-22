@@ -32,7 +32,7 @@ export default function WorkoutMeta() {
   const { settings } = model;
   const { id } = useLocalSearchParams<{ id: string }>();
   const [fields] = useState(() => model.workoutFields.get(id));
-  const [form, setForm] = useState(() => workoutMetaForm(fields ?? {}, settings.unit));
+  const [form, setForm] = useState(() => workoutMetaForm(fields ?? {}, settings.unit, language));
   const unit = settings.unit;
   const save = () => {
     if (!fields) return router.back();
