@@ -1,6 +1,6 @@
 import type { Format } from "@trainio/core/format";
 import { useState } from "react";
-import { Text, TextInput, type TextInputProps } from "react-native";
+import { Platform, Text, TextInput, type TextInputProps } from "react-native";
 import type { Palette } from "./theme.ts";
 
 /** The change against before: a percentage, or the given text; green up, red down (or the
@@ -38,6 +38,10 @@ export function Delta({
     </Text>
   );
 }
+
+/** Digits with a minus and what separates them. Each system knows its own; the other one's would
+ * bring up letters or leave the minus out. */
+export const signedPad = Platform.OS === "ios" ? "numbers-and-punctuation" : "numeric";
 
 /** A field that hands on every keystroke, so the button next to it finds what was typed; it keeps
  * the text as typed until it loses the focus. */

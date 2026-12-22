@@ -7,6 +7,7 @@ import { Modal, Pressable, ScrollView, Text, TextInput } from "react-native";
 import { workoutDraft } from "./draft.ts";
 import { t } from "./i18n.ts";
 import { usePalette } from "./theme.ts";
+import { signedPad } from "./ui.tsx";
 
 const patch = (fields: Partial<Draft>) => {
   const live = workoutDraft.get();
@@ -67,7 +68,7 @@ export function WorkoutDetailsSheet({ unit, onClose }: { unit: Unit; onClose: ()
           placeholder="2026-12-31"
           placeholderTextColor={c.textFaint}
           accessibilityLabel={t("wo.date")}
-          keyboardType="numbers-and-punctuation"
+          keyboardType={signedPad}
           onChangeText={(text) => {
             if (/^\d{4}-\d{2}-\d{2}$/.test(text) && text <= isoDate()) patch({ date: text });
           }}

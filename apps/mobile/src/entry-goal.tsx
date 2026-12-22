@@ -29,7 +29,7 @@ import { workoutDraft } from "./draft.ts";
 import { t } from "./i18n.ts";
 import { Icon } from "./icon.tsx";
 import { usePalette } from "./theme.ts";
-import { TypedInput } from "./ui.tsx";
+import { signedPad, TypedInput } from "./ui.tsx";
 
 /** Ziel at an exercise: work sets, reps or seconds, weight, rest, filling the open sets, note. */
 export function EntryGoalSheet({
@@ -86,7 +86,7 @@ export function EntryGoalSheet({
         placeholder="–"
         placeholderTextColor={c.textFaint}
         accessibilityLabel={label}
-        keyboardType={field === "rest" ? "numbers-and-punctuation" : "decimal-pad"}
+        keyboardType={field === "rest" ? signedPad : "decimal-pad"}
         style={{ color: c.text, fontWeight: "600", minWidth: 52, textAlign: "center" }}
       />
       {button(field, label, 1)}

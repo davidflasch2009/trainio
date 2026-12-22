@@ -49,7 +49,7 @@ import { WorkoutDetailsSheet } from "./workout-details.tsx";
 import { Prompt } from "./prompt.tsx";
 import { useRestAlarm } from "./rest-alarm.ts";
 import { Swipe } from "./swipe.tsx";
-import { TypedInput } from "./ui.tsx";
+import { signedPad, TypedInput } from "./ui.tsx";
 import { Collapsed } from "./workout-view.tsx";
 import { editPinNote, exerciseMenu, setMenu, workoutMenu, type Sheet } from "./workout-menus.tsx";
 
@@ -128,7 +128,7 @@ function Field({
 }: {
   value: string;
   hint: string;
-  keyboard: "decimal-pad" | "number-pad" | "numbers-and-punctuation";
+  keyboard: "decimal-pad" | "number-pad" | typeof signedPad;
   commit: (text: string) => void;
   c: Palette;
 }) {
@@ -393,7 +393,7 @@ function CardioSets({
                 c={c}
                 value={minutesText(s.durationSec)}
                 hint={hints.durationSec ? minutesText(hints.durationSec) : "min"}
-                keyboard="numbers-and-punctuation"
+                keyboard={signedPad}
                 commit={(text) => put(si, "durationSec", text)}
               />
               {dist ? (

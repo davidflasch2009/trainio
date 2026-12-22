@@ -682,7 +682,7 @@ const en = {
   "cd.intervals": "Intervals",
   "hiit.title": "Interval timer",
   "hiit.info":
-    "Times in minutes, e.g. 4 or 0:30. Hard: so much resistance that only single words still work. Easy: keep pedalling calmly. Each change comes with sound and vibration, the screen stays on.",
+    "Times in minutes, e.g. 4 or 0.5. Hard: so much resistance that only single words still work. Easy: keep pedalling calmly. Each change comes with sound and vibration, the screen stays on.",
   "hiit.warm": "Warm-up",
   "hiit.work": "Hard",
   "hiit.rest": "Easy",
@@ -2831,7 +2831,7 @@ const de: Record<Key, Message> = {
   "cd.intervals": "Intervalle",
   "hiit.title": "Intervall-Timer",
   "hiit.info":
-    "Zeiten in Minuten, z. B. 4 oder 0:30. Hart: so viel Widerstand, dass nur noch einzelne Wörter gehen. Locker: ruhig weitertreten. Beim Wechsel kommen Ton und Vibration, der Bildschirm bleibt an.",
+    "Zeiten in Minuten, z. B. 4 oder 0,5. Hart: so viel Widerstand, dass nur noch einzelne Wörter gehen. Locker: ruhig weitertreten. Beim Wechsel kommen Ton und Vibration, der Bildschirm bleibt an.",
   "hiit.warm": "Aufwärmen",
   "hiit.work": "Hart",
   "hiit.rest": "Locker",
