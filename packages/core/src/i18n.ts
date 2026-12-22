@@ -1686,6 +1686,10 @@ const en = {
   "wu.barFirstSub": "With a barbell: {w} × 10",
   "wu.saved": "Warm-up sets saved",
   "err.title": "Error log",
+  "err.storage": "Trainio cannot open its storage",
+  "err.storageText":
+    "Your browser does not let Trainio read or save data right now, for example in private mode or when the disk is full. Nothing was deleted.",
+  "err.reload": "Try again",
   "err.intro":
     "Errors that happened in the app land here (at most 30). Tap “Copy” and send the text to the developer – it holds version, device and error message, but no training data.",
   "err.none": "No errors",
@@ -3831,6 +3835,10 @@ const de: Record<Key, Message> = {
   "wu.barFirstSub": "Bei Langhantel: {w} × 10",
   "wu.saved": "Aufwärmsätze gespeichert",
   "err.title": "Fehlerprotokoll",
+  "err.storage": "Trainio kommt nicht an seinen Speicher",
+  "err.storageText":
+    "Der Browser lässt Trainio gerade keine Daten lesen oder speichern, zum Beispiel im privaten Modus oder wenn der Speicher voll ist. Es wurde nichts gelöscht.",
+  "err.reload": "Erneut versuchen",
   "err.intro":
     'Hier landen Fehler, die in der App aufgetreten sind (höchstens 30). Tippe auf „Kopieren" und schick den Text an den Entwickler – er enthält Version, Gerät und Fehlermeldung, aber keine Trainingsdaten.',
   "err.none": "Keine Fehler",

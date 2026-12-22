@@ -37,6 +37,7 @@ import {
   language,
   motionFull,
   Popover,
+  EmptyState,
   replay,
   t,
   useMinute,
@@ -293,6 +294,20 @@ function App() {
 }
 
 const container = document.getElementById("root");
+/** Without the device's storage there is nothing to show or save. */
+const showNoStorage = (error: unknown) => {
+  console.error("[Trainio]", error);
+  if (container)
+    createRoot(container).render(
+      <div style={{ position: "fixed", inset: 0, display: "grid", placeItems: "center" }}>
+        <EmptyState icon="database" title={t("err.storage")} text={t("err.storageText")}>
+          <button className="btn btn-primary" onClick={() => location.reload()}>
+            {t("err.reload")}
+          </button>
+        </EmptyState>
+      </div>,
+    );
+};
 void ready.then(() => {
   const start = modelOf(store.docs()).settingsFields.startTab;
   if (start === "start" || start === "training") uiState.set({ ...uiState.get(), tab: start });
@@ -304,4 +319,4 @@ void ready.then(() => {
     );
   void sync().then((m) => m.startSync());
   registerWorker();
-});
+}, showNoStorage);
