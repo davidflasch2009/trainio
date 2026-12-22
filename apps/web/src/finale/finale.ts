@@ -8,7 +8,7 @@ import { createStage } from "./stage.ts";
 let stage: ReturnType<typeof build> | null = null;
 let lost = () => false;
 let pace = 1;
-let playing = false;
+let running: { covered: Promise<void>; reveal: Promise<void> } | null = null;
 
 async function build() {
   const canvas = document.createElement("canvas");
@@ -16,13 +16,22 @@ async function build() {
     antialias: false,
     depth: false,
     powerPreference: "high-performance",
+    failIfMajorPerformanceCaveat: true,
   });
   if (!gl) return null;
   lost = () => gl.isContextLost();
   const { work, resize, render } = createStage(gl);
+  let done = false;
+  let fence: WebGLSync | null = null;
   const step = async (): Promise<void> => {
-    for (let i = 0; i < pace; i++) if (work.next().done) return;
     await new Promise(requestAnimationFrame);
+    // Whatever the card has not painted yet would hold up the show.
+    if (fence && gl.getSyncParameter(fence, gl.SYNC_STATUS) === gl.UNSIGNALED) return step();
+    gl.deleteSync(fence);
+    if (done) return undefined;
+    for (let i = 0; i < pace && !done; i++) done = work.next().done === true;
+    fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    gl.flush();
     return step();
   };
   await step();
@@ -35,7 +44,7 @@ export function prepare(waiting = false) {
   if (waiting) pace = 12;
   if (!stage || lost())
     stage = build().catch((error: unknown) => {
-      console.error("[Trainio]", error);
+      if (!lost()) console.error("[Trainio]", error);
       return null;
     });
   return stage;
@@ -83,11 +92,16 @@ function hit(app: HTMLElement, t: number, x: number, y: number) {
  *  the app shows any more, `reveal` just before the glass breaks and it shows again. A tap skips
  *  to the last blow. */
 export async function play(from: Element, settings: Settings) {
+  const app = document.getElementById("root");
+  if (!app || app.inert) return running;
+  // Nothing reacts any more, however long the last preparations take.
+  app.inert = true;
   const audio = settings.sound ? unlockAudio() : null;
   const show = await prepare(true);
-  const app = document.getElementById("root");
-  if (!show || !app || playing) return null;
-  playing = true;
+  if (!show) {
+    app.inert = false;
+    return null;
+  }
 
   const box = from.getBoundingClientRect();
   const x = box.left + box.width / 2;
@@ -101,7 +115,6 @@ export async function play(from: Element, settings: Settings) {
   veil.className = "finale";
   veil.append(show.canvas);
   document.body.append(veil);
-  app.inert = true;
   const usual = app.style.cssText;
 
   const marks: { at: number; done: () => void }[] = [];
@@ -112,8 +125,8 @@ export async function play(from: Element, settings: Settings) {
     if (t >= beats.shatter - 0.08) app.inert = false;
     for (const m of marks) if (t >= m.at) m.done();
   };
-  const covered = mark(beats.dark);
-  const reveal = mark(beats.shatter - 0.08);
+  const current = { covered: mark(beats.dark), reveal: mark(beats.shatter - 0.08) };
+  running = current;
 
   let band: { out: GainNode; score: ReturnType<typeof createScore> } | null = null;
   const mute = () => audio && band?.out.gain.setTargetAtTime(0, audio.currentTime, 0.02);
@@ -133,8 +146,8 @@ export async function play(from: Element, settings: Settings) {
   let slow = 0;
   let frame = 0;
   const stop = () => {
-    if (!playing) return;
-    playing = false;
+    if (!running) return;
+    running = null;
     if (performance.now() - start < beats.end * 1000) mute();
     cancelAnimationFrame(frame);
     document.removeEventListener("visibilitychange", stop);
@@ -150,14 +163,13 @@ export async function play(from: Element, settings: Settings) {
     perform(beats.smash);
   };
   const onKey = (event: KeyboardEvent) => {
-    event.preventDefault();
     event.stopPropagation();
     if (!event.repeat) skip();
   };
   const draw = (now: number) => {
     const t = Math.max(0, now - start) / 1000;
     if (t >= beats.end || lost()) return stop();
-    slow = now - last > 24 ? slow + 1 : 0;
+    slow = now - last > 40 ? slow + 1 : 0;
     last = now;
     if (slow > 5 && ratio > 1) {
       ratio *= 0.75;
@@ -180,5 +192,5 @@ export async function play(from: Element, settings: Settings) {
   addEventListener("keydown", onKey, true);
   document.addEventListener("visibilitychange", stop);
   draw(start);
-  return { covered, reveal };
+  return current;
 }

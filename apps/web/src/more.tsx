@@ -387,8 +387,10 @@ function openPlateTool(model: Model) {
 
 /* ---------- The groups ---------- */
 
-const watchFinale = async (from: Element, settings: Settings) =>
-  (await import("./finale/finale.ts")).play(from, settings);
+const watchFinale = async (from: Element, settings: Settings) => {
+  const { play } = await import("./finale/finale.ts");
+  if (!(await play(from, settings))) toast(t("more.finaleNot"), "info", { cat: "always" });
+};
 
 const restOptions = [45, 60, 90, 120, 150, 180, 240, 300];
 const toastCats = ["confirm", "workout", "pr", "sync", "update"] as const;
@@ -895,7 +897,7 @@ function groupsOf(
               />,
               "bestätigen nachfragen beenden offen",
             ),
-            (still ? mv : mi)(
+            mv(
               t("more.t.animeFinale"),
               t(still ? "more.finaleStill" : "more.t.animeFinale.sub"),
               <>
