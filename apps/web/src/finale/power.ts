@@ -1,9 +1,9 @@
 import { beats } from "./beats.ts";
 import { bones, type Pose } from "./body.ts";
 import { dim, mix, pulse, ramp, rand, smooth, wobble, type Key, type RGB } from "./ease.ts";
-import { crimson, cyan, ember, fire, gold, rumble, violet, white } from "./effects.ts";
+import { crimson, cyan, fire, gold, rumble, violet, white } from "./effects.ts";
 import { embody } from "./fighters.ts";
-import { blazing, floor, glory, loose, wasteland } from "./land.ts";
+import { blazing, floor, gloom, glory, loose, wasteland } from "./land.ts";
 import { hex } from "./looks.ts";
 import { flip, poses } from "./poses.ts";
 import {
@@ -406,6 +406,7 @@ export const answer = ({ b, fx, low, look, seen }: Scene): Shot => {
     ],
     back: (t) => {
       wasteland(b, t, [6.2, -floor], dim(cyan, 0.5 + 0.8 * k(t)), dim(crimson, 0.14));
+      b.shadow("hero", hero.body(t), add(hands(t), [-0.6, 2, -1.7]), floor, gloom);
       loose(b, t - from + 0.9);
     },
     front: (t) => {
@@ -537,6 +538,7 @@ export const release = ({ b, fx, low, upward, look, seen }: Scene): Shot => {
     back: (t) => {
       const age = t - beats.fire;
       wasteland(b, t, [6.2, -floor], dim(cyan, 1.4), dim(cyan, 0.16));
+      b.shadow("hero", hero.body(t), add(hands(t), [-0.4, 1.6, -1.6]), floor, gloom);
       b.smoke(34, {
         ...dust,
         uMode: 1,
@@ -727,9 +729,7 @@ export const struggle = (
       const at = clashAt(t);
       const much = strong(t);
       fx.beam(t, [0, floor + 1.6, 0.4], at, 1.15 * much * (1 + 0.1 * wobble(t * 20, 4)), cyan);
-      b.orb(ball(t), doomed * (1 + 0.04 * wobble(t * 17, 9)), {
-        ...ruin,
-      });
+      b.orb(ball(t), doomed * (1 + 0.04 * wobble(t * 17, 9)), ruin);
       // What does not get through runs off around the ball.
       for (let i = 0; i < 11; i++) {
         const a = i * 0.571 + 0.3 * Math.sin(t * 5 + i);
@@ -757,16 +757,25 @@ export const struggle = (
         uDeep: cyan,
         uPower: 0.7,
       });
-      for (let i = 0; i < 4; i++) {
-        const x = t / 0.36 + i / 4;
-        const k = x - Math.floor(x);
-        b.ring(at, upward, 3 + 26 * k, {
-          uHot: white,
-          uCool: i % 2 ? crimson : cyan,
-          uWide: 0.24,
-          uPower: (1 - k) ** 2 * 0.8,
-        });
-      }
+      const k = (t / 0.3) % 1;
+      b.ring(at, upward, 3 + 20 * k, {
+        uHot: white,
+        uCool: cyan,
+        uWide: 0.4,
+        uPower: (1 - k) ** 2 * 0.8,
+      });
+      // The land behind goes up in flames.
+      for (const [when, away, z, big] of [
+        [14.48, 14, 15, 9],
+        [14.64, 22, -12, 12],
+        [14.82, 30, 5, 15],
+        [15, 13, -17, 10],
+        [15.5, 15, 14, 10],
+        [15.62, 23, -11, 13],
+        [15.74, 31, 6, 16],
+        [15.84, 14, -18, 11],
+      ] as const)
+        fx.blast(t, when, [-side * away, 0.5, z], big, fire, 1.5);
       for (let i = 0; i < 3; i++) {
         const x = t / 0.3 + i / 3;
         b.sparks(200, {
@@ -948,12 +957,12 @@ export const silence = ({ b, look }: Scene): Shot => {
 };
 
 const sinceNova = (t: number) => t - beats.nova;
-/** How far the light has come. */
+/** How far the fire has come: at one blow, then faster and faster until it swallows everything. */
 const wide = (t: number) => {
   const x = sinceNova(t);
-  return 64 * (1 - Math.exp(-x * 4)) + 56 * x ** 1.8;
+  return 52 * (1 - Math.exp(-x * 6)) + 135 * x ** 3;
 };
-/** The last rocks still standing: where, how big and when the wall of dust gets there. */
+/** The last rocks still standing: where, how big and when the fire gets there. */
 const mesas = (
   [
     [-34, 26, 15, 46],
@@ -964,23 +973,24 @@ const mesas = (
     [-3, 97, 7, 38],
     [39, 104, 6, 27],
   ] as const
-).map(([x, z, thick, high]) => ({
-  at: [x, z] as const,
-  size: [thick, high, thick] as const,
-  hit: beats.nova - Math.log(1 - (2 * (Math.hypot(x, z) - 14)) / 215) / 2,
-}));
+).map(([x, z, thick, high]) => {
+  let hit = beats.nova;
+  while (wide(hit) * 1.14 < Math.hypot(x, z)) hit += 0.004;
+  return { at: [x, z] as const, size: [thick, high, thick] as const, hit };
+});
 
 /** Then the horizon goes. */
 export const nova = ({ b, fx, low, look, seen }: Scene): Shot => {
   const heart: V = [0, 16, 0];
   const view = once((t) => {
-    const back = 1 - Math.exp(-sinceNova(t) * 1.7);
+    const x = sinceNova(t);
+    const back = 1 - Math.exp(-x * 1.7);
     return look(
-      [mix(18, 34, back), mix(7, 17, back), mix(105, 178, back)],
-      [0, mix(24, 40, back) + mix(10, 26, back) * low, 0],
+      [mix(18, 34, back), mix(6, 12, back), mix(105, 178, back)],
+      [0, mix(24, 44, back) + mix(10, 30, back) * low, 0],
       mix(0.05, -0.12, back),
       0.52,
-      rumble(t, 0.02 + 0.09 * pulse(t, beats.nova + 0.05, 1)),
+      rumble(t, 0.02 + 0.09 * pulse(t, beats.nova + 0.05, 1) + 0.07 * ramp(x, 0.4, 1) ** 2),
     );
   });
   return {
@@ -989,23 +999,24 @@ export const nova = ({ b, fx, low, look, seen }: Scene): Shot => {
     light: (t) => ({
       ...night,
       far: 520,
-      // The blast is the only sun left.
+      // The fire is the only sun left.
       sun: unit([0.15, 0.5, -1]),
       sunTint: dim(night.sunTint, 0.7),
       lamps: [
-        { at: [0, 40, 0], reach: 5200 * (1 - Math.exp(-sinceNova(t) * 4)), tint: [1.5, 2.1, 3] },
-        { at: [60, 90, 120], reach: 9000, tint: [0.42, 0.26, 0.14] },
+        { at: [0, 40, 0], reach: 5200 * (1 - Math.exp(-sinceNova(t) * 4)), tint: [3, 1.7, 0.7] },
+        { at: [60, 90, 120], reach: 9000, tint: [0.16, 0.14, 0.4] },
       ],
     }),
     actors: () => [],
     still: true,
     back: (t) => {
-      wasteland(b, t, [40, 5], dim(gold, 2), dim(cyan, 0.2 * Math.exp(-sinceNova(t) * 0.8)));
+      const x = sinceNova(t);
+      const r = wide(t);
+      wasteland(b, t, [40, 5], dim(gold, 2), dim(fire[2], 0.12 + 0.3 * Math.exp(-x * 3)));
       for (const [i, { at, size: big, hit }] of mesas.entries()) {
-        const [x, z] = at;
         const age = Math.max(0, t - hit);
-        const out = unit([x, 0, z]);
-        b.spire([x + out[0] * 14 * age, -3 - 26 * age * age, z + out[2] * 14 * age], big, {
+        const out = unit([at[0], 0, at[1]]);
+        b.spire([at[0] + out[0] * 14 * age, -3 - 26 * age * age, at[1] + out[2] * 14 * age], big, {
           ...stone,
           uAge: 1.1 * age,
           uWay: [out[2], 0, -out[0]],
@@ -1014,7 +1025,7 @@ export const nova = ({ b, fx, low, look, seen }: Scene): Shot => {
         for (const part of [0.25, 0.7])
           b.rocks(24, {
             ...stone,
-            uFrom: [x, big[1] * part, z],
+            uFrom: [at[0], big[1] * part, at[1]],
             uWay: mul(out, 0.9),
             uAge: age,
             uSeed: 60 + i + part,
@@ -1025,50 +1036,55 @@ export const nova = ({ b, fx, low, look, seen }: Scene): Shot => {
             uSize: [5, 4, 4.6],
           });
       }
-      for (const [count, speed, big] of [
-        [90, 130, 8],
-        [120, 215, 9],
-      ] as const)
-        b.smoke(count, {
-          uLit: hex("#fff0d0"),
-          uShade: hex("#8a5a7c"),
-          uMode: 1,
-          uFrom: none,
-          uAge: sinceNova(t),
-          uSeed: count,
-          uSpread: 16,
-          uSpeed: speed,
-          uSize: big,
-          uLift: 12,
-          uLife: 3,
-          uHot: dim(gold, 0.2),
-        });
-      b.rocks(60, {
+      b.smoke(70, {
+        uMode: 4,
+        uFrom: [0, -4, 0],
+        uTo: [r, r * 0.9, r],
+        uLow: 0,
+        uAge: 0.3 + x,
+        uSeed: 5,
+        uSpeed: 40,
+        uSize: r * 0.26,
+        uLift: 0,
+        uLife: 6.5,
+        uFire: 1.12,
+        uFlames: fire.flat(),
+        uLit: dim(fire[3], 0.4),
+        uShade: dim(fire[3], 0.1),
+      });
+      b.smoke(90, {
+        uLit: hex("#e0a07a"),
+        uShade: hex("#4a2848"),
+        uMode: 1,
+        uFrom: none,
+        uAge: 1 + x,
+        uSeed: 90,
+        uSpread: r,
+        uSpeed: r * 0.35,
+        uSize: 3 + r * 0.07,
+        uLift: 2,
+        uLife: 9,
+      });
+      // The ground gives way before the fire is there.
+      b.rocks(90, {
         ...stone,
-        uFrom: [0, 2, 0],
-        uAge: sinceNova(t),
+        uMode: 2,
+        uFrom: [14, 0, 96],
+        uAge: Math.max(0, x - 0.16),
         uSeed: 33,
-        uSpeed: 190,
-        uFall: 50,
-        uSpread: 1.5,
-        uSize: [6, 5, 5.5],
+        uSpeed: 30,
+        uSpread: 38,
+        uFloor: -2,
+        uSize: [2.8, 2.2, 2.5],
       });
     },
     front: (t) => {
       const x = sinceNova(t);
       const r = wide(t);
-      b.orb(heart, r, {
-        uKind: 0,
-        uHot: white,
-        uCool: cyan,
-        uDeep: [0.05, 0.3, 2.2],
-        uCore: mix(1.2, 0.35, ramp(x, 0.1, 1)),
-      });
-      b.orb(heart, r * 1.5, { uKind: 1, uHot: white, uCool: cyan, uPower: Math.exp(-x * 2) });
+      b.orb(heart, r * 1.5, { uKind: 1, uHot: white, uCool: gold, uPower: Math.exp(-x * 2) });
       for (const [delay, speed, tint] of [
-        [0, 3, gold],
-        [0.1, 2.4, cyan],
-        [0.24, 2, crimson],
+        [0, 3, cyan],
+        [0.14, 2.2, gold],
       ] as const)
         b.ring([0, 5, 0], [0.04, 1, 0.03], 330 * (1 - Math.exp(-(x - delay) * speed)), {
           uHot: white,
@@ -1095,7 +1111,7 @@ export const nova = ({ b, fx, low, look, seen }: Scene): Shot => {
         0.2,
         (seed) => {
           const a = rand(seed) * 3.14;
-          const at: V = [Math.cos(a) * r, 16 + Math.sin(a) * r, 0];
+          const at: V = [Math.cos(a) * r, Math.sin(a) * r * 0.9, r * 0.2];
           return [
             at,
             add(at, [Math.cos(a) * 60, Math.sin(a) * 50 + (rand(seed + 1) - 0.5) * 40, 0]),
@@ -1111,26 +1127,24 @@ export const nova = ({ b, fx, low, look, seen }: Scene): Shot => {
       const at = seen(view(t), heart);
       return {
         center: at,
-        blur: 0.05 + 0.2 * Math.exp(-x * 5),
+        blur: 0.05 + 0.2 * Math.exp(-x * 5) + 0.1 * ramp(x, 0.6, 1) ** 2,
         split: 0.008 + 0.04 * Math.exp(-x * 5),
-        lines: 0.6 * Math.exp(-x * 2.4),
+        lines: 0.6 * Math.exp(-x * 2.4) + 0.5 * ramp(x, 0.6, 1),
         rings: [
           [...at, 3.6 * (1 - Math.exp(-x * 2.2)), 1.6 * Math.max(0, 1 - x) ** 2],
           [...at, 3 * (1 - Math.exp(-Math.max(0, x - 0.14) * 2.2)), 1.2 * Math.max(0, 1 - x) ** 2],
         ],
         glow: 0.16,
-        flash: dim(
-          [1, 1, 1],
-          3 * Math.exp(-x * 24) + 1.2 * ramp(t, beats.dive - 0.1, beats.dive) ** 2,
+        flash: add(
+          dim([1, 1, 1], 3 * Math.exp(-x * 24)),
+          dim([3, 1.7, 0.7], ramp(t, beats.dive - 0.12, beats.dive) ** 2),
         ),
       };
     },
   };
 };
 
-const thunder = { uLit: hex("#5a63d8"), uShade: hex("#1a1552") };
-
-/** Out of the clouds, straight at whoever is watching. */
+/** Out of the fire, straight at whoever is watching. */
 export const dive = ({ b, fx, half, tall, look }: Scene): Shot => {
   const eye: V = [0, 30, 0];
   const lens = 0.6;
@@ -1146,9 +1160,8 @@ export const dive = ({ b, fx, half, tall, look }: Scene): Shot => {
     [smash, poses.lance, "in"],
   ]);
   const after = (t: number) => Math.max(0, t - smash);
-  /** The clouds he breaks through, and when. */
-  const torn = beats.dive + 0.23;
-  const wall = add(eye, mul(way, -9));
+  /** The fire is right behind him. */
+  const heart = add(eye, mul(way, -60));
   const hero = fighter(
     "hero",
     (t) => ({
@@ -1156,7 +1169,8 @@ export const dive = ({ b, fx, half, tall, look }: Scene): Shot => {
         sub(goal, mul(held, 1.08)),
         mul(
           way,
-          -30 * (1 - ramp(t, beats.dive - 0.1, smash)) ** 2 + 0.02 * (1 - Math.exp(-after(t) * 6)),
+          -17 * (1 - ramp(t, beats.dive - 0.06, smash)) ** 1.7 +
+            0.02 * (1 - Math.exp(-after(t) * 6)),
         ),
       ),
       turn,
@@ -1187,9 +1201,9 @@ export const dive = ({ b, fx, half, tall, look }: Scene): Shot => {
       ...night,
       sunTint: [0.9, 0.8, 0.75],
       lamps: [
-        { at: [0.6, 29.5, -0.7], reach: 0.3, tint: dim(ember, 0.7) },
         { at: add(hero.part(t, "hips"), [-0.8, 0.6, 0.3]), reach: 1.6, tint: dim(cyan, 1) },
-        { at: hero.part(t, "chest"), reach: 26, tint: dim(glory, 0.9) },
+        { at: hero.part(t, "chest"), reach: 10, tint: dim(glory, 0.8) },
+        { at: heart, reach: 2600, tint: [3, 1.1, 0.3] },
         {
           at: add(goal, [0, 0, 0.1]),
           reach: 0.12,
@@ -1215,39 +1229,35 @@ export const dive = ({ b, fx, half, tall, look }: Scene): Shot => {
         uRush: [way[0], way[2], 0.7],
         uFlare: dim(cyan, 0.05),
       });
-      b.smoke(22, {
-        ...thunder,
-        uMode: 3,
-        uAge: t,
-        uFrom: eye,
-        uTo: way,
-        uSpread: 10,
-        uSpan: 70,
-        uSpeed: 1.6,
-        uSize: 2.4,
-      });
-      b.smoke(32, {
-        ...thunder,
-        uFrom: wall,
-        uAge: 0.24 + 1.5 * Math.max(0, t - torn),
+      const r = 15 + 16 * (1 - Math.exp(-(t - beats.dive) * 2.2));
+      b.smoke(56, {
+        uMode: 4,
+        uFrom: heart,
+        uTo: [r, r, r * 0.5],
+        uAge: 0.3 + 0.8 * (t - beats.dive),
         uSeed: 41,
-        uSpeed: 17,
-        uSize: 2.6,
-        uSpread: 1.4,
-        uLife: 1,
+        uSpeed: 40,
+        uSize: r * 0.3,
+        uLift: 0,
+        uLife: 4.5,
+        uFire: 1.2,
+        uFlames: fire.flat(),
+        uLit: dim(fire[3], 0.4),
+        uShade: dim(fire[3], 0.1),
       });
     },
     front: (t) => {
       if (stamped(t, smash)) return;
       fx.tail(t, (s) => hero.part(s, "hips"), 0.3, 0.5, glory);
+      // He is faster than sound, again and again.
       for (const [i, tint] of [glory, cyan, white].entries()) {
-        const x = t - torn - i * 0.05;
-        if (x > 0)
-          b.ring(wall, way, 13 * (1 - Math.exp(-x * 5)), {
+        const at = beats.dive + 0.05 + i * 0.14;
+        if (t > at)
+          b.ring(hero.part(at, "hips"), way, 9 * (1 - Math.exp(-(t - at) * 6)), {
             uHot: white,
             uCool: tint,
-            uWide: 0.3,
-            uPower: Math.exp(-x * 6),
+            uWide: 0.24,
+            uPower: Math.exp(-(t - at) * 8),
           });
       }
       b.sparks(420, {
@@ -1341,7 +1351,7 @@ export const dive = ({ b, fx, half, tall, look }: Scene): Shot => {
             ? []
             : [[...screen, 3.2 * (1 - Math.exp(-age * 4)), 1.4 * Math.max(0, 1 - age / 0.5) ** 2]],
         glow: 0.13,
-        flash: dim([1, 1, 1], 1.2 * Math.exp(-(t - beats.dive) * 24)),
+        flash: dim([3, 1.7, 0.7], Math.exp(-(t - beats.dive) * 42)),
         ...(stamped(t, smash) ? { ...page, inkAt: 0.72, dark: [0.14, 0.03, 0] } : {}),
       };
     },

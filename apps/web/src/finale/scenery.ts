@@ -71,25 +71,21 @@ export function boulder() {
   );
 }
 
-/** A pillar of rock with a flat top, from 0 to 1 and about 1 wide. */
+/** A pillar of rock with a flat top, from 0 to 1 and about 1 wide: columns that lean on each other,
+ *  broken off at different heights. */
 export function pillar() {
-  const [around, high] = [13, 11];
+  const [around, high] = [14, 10];
   const at = (i: number, j: number): V => {
-    const h = Math.min(1, j / (high - 1));
     const seed = (i % around) * 5.3;
-    // Its edges run down all the way, only a few ledges break them.
-    const edge = 0.78 + rand(seed) * 0.42;
-    const ledge = [0, 0.02, -0.03, 0, 0.05, -0.02, 0, 0.02, 0.06, 0.03, 0][j % 11] ?? 0;
-    const r =
-      j === high
-        ? 0
-        : (0.56 - h * 0.24 + 0.16 * (1 - h) ** 6 + ledge) * (edge + rand(seed + j * 17.7) * 0.12);
-    const a = ((i + rand(seed + 3) * 0.6) / around) * Math.PI * 2;
-    return [
-      Math.sin(a) * r,
-      h + (j && h < 1 ? (rand(seed + j * 7) - 0.5) * 0.05 : 0),
-      Math.cos(a) * r,
-    ];
+    const h = Math.min(1, j / (high - 1));
+    const top = 0.86 + 0.14 * rand(seed + 9);
+    // Every second edge lies deep: that is where the shadow sits, from top to bottom.
+    const edge = (i % around) % 2 ? 0.76 + rand(seed) * 0.14 : 1 + rand(seed) * 0.2;
+    const step =
+      (h > 0.35 + 0.3 * rand(seed + 5) ? 0.88 : 1) * (0.86 + 0.28 * rand(seed + j * 17.7));
+    const r = j === high ? 0 : (0.56 - h * 0.2 + 0.2 * (1 - h) ** 5) * edge * step;
+    const a = ((i + rand(seed + 3) * 0.5 + rand(seed + j * 7.3) * 0.4) / around) * Math.PI * 2;
+    return [Math.sin(a) * r, h * (j < high ? top : 0.93), Math.cos(a) * r];
   };
   return facets(
     Array.from({ length: high }, (_, j) =>

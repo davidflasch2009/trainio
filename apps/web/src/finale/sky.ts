@@ -1,7 +1,7 @@
 import { beats } from "./beats.ts";
 import { bones, type Pose } from "./body.ts";
 import { dim, mix, pulse, ramp, rand, smooth, wobble } from "./ease.ts";
-import { crimson, cyan, fire, gold, rumble, violet, white } from "./effects.ts";
+import { crimson, cyan, fire, frost, gold, rumble, violet, white } from "./effects.ts";
 import { embody, type Role } from "./fighters.ts";
 import { flip, poses } from "./poses.ts";
 import {
@@ -66,19 +66,25 @@ export const strike = ({ b, fx, button, look }: Scene): Shot => {
         b.ring(none, out, 0.08 - age * 22, { uHot: white, uCool: cyan, uWide: 0.5 });
         return;
       }
-      b.orb([0, 0, -0.12], 4.4 * ramp(age, 0, 0.42) ** 0.75, {
-        uKind: 2,
-        uHot: white,
-        uCool: cyan,
-        uDeep: violet,
-        uGone: ramp(t, 0.16, 0.5),
+      b.smoke(60, {
+        uMode: 4,
+        uFrom: [0, 0, -0.9],
+        uTo: [4.8, 4.8, 0.5],
+        uAge: age,
+        uSpeed: 5,
+        uSize: 1.35,
+        uLife: 0.9,
+        uFire: 1,
+        uFlames: frost.flat(),
+        uLit: dim(violet, 0.05),
+        uShade: dim(violet, 0.01),
       });
-      for (const [i, tint] of [cyan, crimson, gold].entries())
-        b.ring(none, out, 5.2 * (1 - Math.exp(-(age - i * 0.06) * 3.4)), {
+      for (const i of [0, 1])
+        b.ring(none, out, 6 * (1 - Math.exp(-(age - i * 0.09) * 3.4)), {
           uHot: white,
-          uCool: tint,
-          uWide: 0.4,
-          uPower: Math.exp(-(age - i * 0.06) * 4),
+          uCool: i ? gold : cyan,
+          uWide: 0.22,
+          uPower: 0.8 * Math.exp(-(age - i * 0.09) * 5),
         });
       b.orb(none, 0.2 + age * 1.3, {
         uKind: 0,

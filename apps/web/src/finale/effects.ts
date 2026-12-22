@@ -10,12 +10,19 @@ export const crimson: RGB = [3.6, 0.22, 0.5];
 export const gold: RGB = [3.8, 1.9, 0.3];
 export const ember: RGB = [3, 0.5, 0.06];
 export const violet: RGB = [1.1, 0.25, 2.8];
-/** From its hot middle to its dying rim. */
-export const fire = [
-  [4, 3, 1.3],
-  [2.4, 0.5, 0.04],
-  [1, 0.06, 0.03],
-] as const satisfies readonly RGB[];
+type Flames = readonly [heart: RGB, hot: RGB, cool: RGB, rim: RGB];
+export const fire: Flames = [
+  [4, 2.6, 0.9],
+  [2.4, 0.66, 0.03],
+  [1.7, 0.19, 0.01],
+  [0.5, 0.015, 0.01],
+];
+export const frost: Flames = [
+  [3, 3.4, 4],
+  [0.25, 1.6, 3],
+  [0.05, 0.36, 2],
+  [0.12, 0.01, 0.6],
+];
 
 /** A blow: when and where it lands, which way it goes and how hard it is. */
 export type Hit = { at: number; where: V; way: V; tint: RGB; force: number };
@@ -238,37 +245,59 @@ export function createEffects(b: Brushes) {
   };
 
   /** A ball of fire that tears everything apart, `wide` at its end. */
-  const blast = (
-    t: number,
-    at: number,
-    where: V,
-    wide: number,
-    [hot, cool, deep]: readonly [RGB, RGB, RGB],
-    long = 1.15,
-  ) => {
+  const blast = (t: number, at: number, where: V, wide: number, flames: Flames, long = 1.15) => {
     const age = t - at;
     if (age <= 0 || age > 2.6) return;
-    const grown = 1 - Math.exp(-age * 5);
-    b.orb(where, wide * grown, {
-      uKind: 2,
-      uHot: hot,
-      uCool: cool,
-      uDeep: deep,
-      uGone: ramp(age, 0.05, long),
+    const [uHot, , uCool, rim] = flames;
+    b.smoke(44, {
+      uMode: 4,
+      uFrom: where,
+      uTo: [wide * 0.8, wide * 0.8, wide * 0.8],
+      uAge: age,
+      uSeed: at * 100,
+      uSpeed: 5,
+      uSize: wide * 0.36,
+      uLift: wide * 0.12,
+      uLife: long * 1.5,
+      uFire: 1,
+      uFlames: flames.flat(),
+      uLit: dim(rim, 0.2),
+      uShade: dim(rim, 0.04),
     });
     if (age < 0.9)
       b.orb(where, wide * 1.9 * (1 - Math.exp(-age * 6)), {
         uKind: 1,
         uHot: white,
-        uCool: cool,
+        uCool,
         uPower: Math.exp(-age * 5),
       });
+    // Burning pieces fly out of it on arcs and leave their fire behind them.
+    if (age < 1.1)
+      for (let i = 0; i < 12; i++) {
+        const [a, up, far] = [rand(at + i * 3) * 6.28, rand(at + i * 5), rand(at + i * 7)];
+        const way = unit([Math.cos(a), up * 1.7 - 0.5, Math.sin(a)]);
+        const fly = (s: number): V =>
+          add(where, [
+            way[0] * wide * (1.1 + far) * (1 - Math.exp(-s * 3)),
+            way[1] * wide * (1.1 + far) * (1 - Math.exp(-s * 3)) - wide * 0.55 * s * s,
+            way[2] * wide * (1.1 + far) * (1 - Math.exp(-s * 3)),
+          ]);
+        const left = 1 - age / (0.6 + 0.5 * far);
+        if (left > 0)
+          b.line(
+            Array.from({ length: 9 }, (_, j) => fly(Math.max(0, age - j * 0.022))),
+            (k) => wide * 0.05 * (1 - k) * left,
+            uCool,
+            1,
+            0.4,
+          );
+      }
     b.sparks(520, {
       uFrom: where,
       uAge: age,
       uSeed: at * 100,
-      uHot: hot,
-      uCool: cool,
+      uHot,
+      uCool,
       uSpeed: wide * 6,
       uDrag: 3.2,
       uFall: wide * 0.6,

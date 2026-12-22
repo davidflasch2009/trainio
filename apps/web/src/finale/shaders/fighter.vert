@@ -8,6 +8,9 @@ uniform float uLift;
 uniform float uSmear;
 uniform float uHull;
 uniform float uJaw;
+uniform float uFlat;
+uniform float uFloor;
+uniform vec3 uFrom;
 layout(location = 0) in vec3 aAt;
 layout(location = 1) in vec4 aNormal;
 layout(location = 2) in vec4 aBones;
@@ -52,6 +55,8 @@ void main() {
     float far = max(length(way), 1e-4), behind = max(0., -dot(normal, way / far));
     at -= way * min(1., .32 / far) * behind * (.35 + 1.1 * rnd(aAt.x * 26., aAt.y * 26., aAt.z * 26.).x) * uSmear;
   }
+  /* What a light at `uFrom` casts of him onto the ground. */
+  if (uFlat > 1.5) at = uFrom + (at - uFrom) * (uFloor - uFrom.y) / min(at.y - uFrom.y, -.2);
   gl_Position = uCamera * vec4(at, 1.);
   if (uHull > 0.) {
     vec2 out_ = (uCamera * vec4(normal, 0.)).xy * uHalf;

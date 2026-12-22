@@ -13,10 +13,13 @@ uniform float uLift;
 uniform vec3 uFrom;
 uniform vec3 uTo;
 uniform float uSpan;
+uniform float uLow;
 out vec2 uv;
 out vec3 at;
 flat out vec3 chance;
 flat out float gone;
+/* How close to the middle of a ball of fire it is. */
+flat out float inner;
 /* Where each billow sits, how big it is and how far it stands out. */
 flat out vec4 lobes[10];
 
@@ -25,6 +28,7 @@ void main() {
   float id = float(gl_InstanceID);
   vec3 h = rnd(id, uSeed, 21.), k = rnd(id, uSeed, 22.);
   chance = k;
+  inner = 1. - sqrt(h.z);
   float a = h.x * 2. * PI, t = uAge, r;
   vec3 base;
   if (uMode < .5) {
@@ -36,6 +40,10 @@ void main() {
     /* A wall of dust that runs along the ground. */
     r = uSpread + uSpeed * (.75 + .3 * h.z) * (1. - exp(-t * 2.)) / 2.;
     base = uFrom + vec3(cos(a) * r, uSize * (.2 + h.y * .9) + uLift * t * h.y, sin(a) * r);
+  } else if (uMode > 3.5) {
+    /* A ball that swells as far as `uTo` along each axis; with `uLow` at 0 it is a dome. */
+    float y = mix(uLow, 1., h.y), s = sqrt(1. - y * y);
+    base = uFrom + vec3(cos(a) * s, y, sin(a) * s) * uTo * (1. - .85 * inner) * (1. - exp(-t * uSpeed)) + vec3(0., uLift * t, 0.);
   } else if (uMode > 2.5) {
     /* Clouds that race past along `uTo`. */
     float s = fract(h.z + t * uSpeed * (.7 + .5 * h.y));
@@ -48,7 +56,7 @@ void main() {
     t = uAge - h.z * uSpan;
     base = mix(uFrom, uTo, h.z) + (vec3(cos(a), h.y - .4, sin(a))) * (uSpread * k.x + uSpeed * (1. - exp(-max(0., t) * 3.)) / 3.);
   }
-  if (uMode < 2.5) gone = t / (uLife * (.55 + .6 * k.y));
+  if (abs(uMode - 3.) > .5) gone = t / (uLife * (.55 + .6 * k.y));
   wide = uSize * (.45 + k.z * .9) * (.35 + 1.1 * (1. - exp(-max(0., t) * 5.)));
   /* Right before the lens it would be nothing but a flat patch. */
   wide *= smoothstep(.5, 2.2, distance(base, uEye) / wide);

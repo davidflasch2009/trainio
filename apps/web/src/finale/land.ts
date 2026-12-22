@@ -201,7 +201,7 @@ export const slam = ({ b, fx, low, look, seen }: Scene): Shot => {
         {
           at: sinceSlam(t) < 0 ? fall(t) : [0, 0.8, 0],
           reach: 4 + 8 * pulse(t, beats.slam, 0.4),
-          tint: dim(fire[1], sinceSlam(t) < 0 ? 0.6 : 2 * pulse(t, beats.slam, 0.5)),
+          tint: dim(fire[2], sinceSlam(t) < 0 ? 0.6 : 2 * pulse(t, beats.slam, 0.5)),
         },
       ],
     }),
@@ -221,8 +221,8 @@ export const slam = ({ b, fx, low, look, seen }: Scene): Shot => {
         b,
         t,
         [0.01 + 4.4 * dug(t), dug(t)],
-        dim(fire[1], 1.3 * pulse(t, beats.slam, 2.4)),
-        dim(fire[1], 0.3 * pulse(t, beats.slam, 0.5)),
+        dim(fire[2], 1.3 * pulse(t, beats.slam, 2.4)),
+        dim(fire[2], 0.3 * pulse(t, beats.slam, 0.5)),
       );
       if (age < 0) return;
       b.rocks(70, {
@@ -343,6 +343,8 @@ export const floor = -1.05;
 export const shine = hex("#ffd75a");
 export const glory: RGB = [2.7, 1.05, 0.07];
 const crater = [4.6, -floor] as const;
+/** Ground no light reaches. */
+export const gloom: RGB = dim(earth.uShade, 0.45);
 
 const dregs = (b: Brushes, t: number) => {
   b.smoke(26, {
@@ -408,22 +410,29 @@ export const rise = ({ b, fx, low, look, seen }: Scene): Shot => {
   ]);
   const height = number([
     [9, floor + 0.53],
-    [9.42, floor + 0.82, "both"],
+    [9.42, floor + 0.87, "both"],
   ]);
   const hero = fighter(
     "hero",
     (t) => ({ at: [0, height(t), 0], turn: [0.25, 0, 0], pose: move(t) }),
     1.6,
   );
-  const rival = fighter("rival", () => ({
-    at: [-5.2, 9.6, -15],
-    turn: [0.35, 0.4, 0],
+  // He circles his prey, always up on the right.
+  const circle = path([
+    [beats.rise, [-4.6, 9.8, -15]],
+    [9, [1.4, 10.2, -15.3], "line"],
+    [beats.blaze, [10.6, 10.4, -12.2], "line"],
+  ]);
+  const rival = fighter("rival", (t) => ({
+    at: circle(t),
+    turn: [-0.3, 0.4, 0],
     pose: poses.brace,
   }));
+  const near = 1 - 0.28 * low;
   const eye = path([
-    [beats.rise, [2.1, -0.15, 2.9]],
-    [9, [0.7, -0.62, 2.3], "both"],
-    [beats.blaze, [-0.75, -0.8, 1.9], "both"],
+    [beats.rise, [2.1 * near, -0.35, 2.9 * near]],
+    [9, [0.7 * near, -0.66, 2.3 * near], "both"],
+    [beats.blaze, [-0.7, -0.78, 1.8], "both"],
   ]);
   const view = once((t) =>
     look(
@@ -441,17 +450,20 @@ export const rise = ({ b, fx, low, look, seen }: Scene): Shot => {
     fade: 3,
     light: (t) => ({
       ...night,
-      sunTint: dim(night.sunTint, 0.75),
+      // All light comes from behind him.
+      sun: unit([-0.55, 0.4, -0.75]),
+      sunTint: [0.75, 0.8, 1.3],
+      skyTint: [0.5, 0.46, 0.95],
       lamps: [
         {
-          at: [0, floor + 0.35, 0.7],
-          reach: 1 + 2 * throb(t),
-          tint: dim(cyan, 0.25 + 0.9 * throb(t) * (1 - power(t))),
+          at: [-0.5, floor + 0.5, -0.9],
+          reach: 1.2 + 3 * throb(t),
+          tint: dim(cyan, 0.5 + 1.3 * throb(t)),
         },
         {
-          at: [0.3, floor + 0.3, -0.7],
+          at: [0.7, floor + 0.4, -0.8],
           reach: 1 + 3 * power(t),
-          tint: dim(glory, 1.4 * power(t) + 0.5 * throb(t)),
+          tint: dim(glory, 1.8 * power(t) + 0.4 * throb(t)),
         },
         { at: rival.part(t, "chest"), reach: 5, tint: dim(crimson, 0.8) },
       ],
@@ -478,6 +490,7 @@ export const rise = ({ b, fx, low, look, seen }: Scene): Shot => {
     ],
     back: (t) => {
       wasteland(b, t, crater, dim(cyan, 0.25 + 0.7 * throb(t)), dim(cyan, 0.05 * throb(t)));
+      b.shadow("hero", hero.body(t), [-0.4, floor + 2.5, -2.4], floor, gloom);
       dregs(b, t);
       loose(b, t - 8.4);
     },
@@ -609,6 +622,7 @@ export const blaze = ({ b, fx, low, look, seen }: Scene): Shot => {
         dim(glory, 0.7),
         dim(violet, 0.1 + 0.3 * pulse(t, beats.blaze, 0.5)),
       );
+      b.shadow("hero", hero.body(t), [-0.8, floor + 5, -5], floor, gloom);
       b.rocks(80, {
         ...stone,
         uFrom: [0, floor, -2],
@@ -643,7 +657,7 @@ export const blaze = ({ b, fx, low, look, seen }: Scene): Shot => {
         (2.2 + 1.6 * pulse(t, beats.blaze, 0.4)) * k,
         dim(glory, 0.3),
       );
-      fx.blast(t, beats.blaze, [-1, 0.4, -7], 7, [gold, ember, crimson], 0.35);
+      fx.blast(t, beats.blaze, [-1, 0.4, -7], 7, fire, 0.35);
       for (const delay of [0, 0.09, 0.2, 0.33]) {
         const since = sinceBlaze(t) - delay;
         if (since > 0)

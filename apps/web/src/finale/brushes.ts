@@ -219,7 +219,8 @@ export function createBrushes(gl: WebGL2RenderingContext, format: number) {
     gl.drawArraysInstanced(gl.TRIANGLES, 0, tower.count, 1);
     gl.bindVertexArray(null);
   };
-  /** Dust; `uMode` 0 bursts, 1 runs along the ground, 2 hangs where something flew, 3 races past. */
+  /** Dust; `uMode` 0 bursts, 1 runs along the ground, 2 hangs where something flew, 3 races past,
+   *  4 swells into a ball. With `uFire` it burns. */
   const smoke = (count: number, values: Values) => {
     draw.smoke.use({
       ...common,
@@ -232,7 +233,9 @@ export function createBrushes(gl: WebGL2RenderingContext, format: number) {
       uLift: 0.3,
       uTo: [0, 0, 0],
       uSpan: 0.3,
+      uLow: -1,
       uHot: [0, 0, 0],
+      uFire: 0,
       ...values,
     });
     quads(count);
@@ -378,11 +381,11 @@ export function createBrushes(gl: WebGL2RenderingContext, format: number) {
     gl.bindVertexArray(null);
     wet.length = 0;
   };
-  /** A ball: `uKind` 0 is energy, 1 a wall of pressure, 2 fire. */
+  /** A ball: `uKind` 0 is energy, 1 a wall of pressure. */
   const orb = (
     uAt: V,
     uRadius: number,
-    values: { uKind: 0 | 1 | 2; uHot: RGB; uCool: RGB; uDeep?: RGB } & Values,
+    values: { uKind: 0 | 1; uHot: RGB; uCool: RGB; uDeep?: RGB } & Values,
   ) => {
     if (uRadius <= 0) return;
     draw.orb.use({
@@ -391,7 +394,6 @@ export function createBrushes(gl: WebGL2RenderingContext, format: number) {
       uRadius,
       uReach: values.uKind ? 1.12 : 2.5,
       uPower: 1,
-      uGone: 0,
       uCore: 0.75,
       uDeep: [0, 0, 0],
       ...values,
@@ -467,6 +469,15 @@ export function createBrushes(gl: WebGL2RenderingContext, format: number) {
     cast.draw(a.role, now);
     gl.disable(gl.CULL_FACE);
   };
+  /** What a light at `uFrom` casts of him onto the ground, which has to be there already. */
+  const shadow = (role: Role, body: Body, uFrom: V, uFloor: number, uGlow: RGB) => {
+    const values = wardrobe.get(role);
+    if (!values) return;
+    gl.disable(gl.DEPTH_TEST);
+    draw.fighter.use({ ...values, uFlat: 2, uFrom, uFloor, uGlow, uSmear: 0 });
+    cast.draw(role, body);
+    gl.enable(gl.DEPTH_TEST);
+  };
   /** Where he was a moment ago, as shapes of light. */
   const ghosts = (a: Actor) => {
     const values = wardrobe.get(a.role);
@@ -521,6 +532,7 @@ export function createBrushes(gl: WebGL2RenderingContext, format: number) {
     ring,
     place,
     fighter,
+    shadow,
     ghosts,
     shape,
     letter,

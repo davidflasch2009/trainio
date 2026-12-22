@@ -32,7 +32,7 @@ void main() {
   bool cloth = sway > 0. && paint == 9;
   if (uGone > 0. && texture(uNoise, still.xy * .9 + still.z * .6).r + (cloth ? -.4 * sway : still.y * .4) < uGone) discard;
   if (uFlat > 0.) {
-    color = vec4(uGlow, 1.);
+    color = vec4(uGlow, 2. - uFlat);
     return;
   }
   vec3 lit = uPaints[paint], shade = uPaints[paint + 12];
