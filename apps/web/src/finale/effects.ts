@@ -25,7 +25,7 @@ export const frost: Flames = [
 ];
 
 /** A blow: when and where it lands, which way it goes and how hard it is. */
-export type Hit = { at: number; where: V; way: V; tint: RGB; force: number };
+type Hit = { at: number; where: V; way: V; tint: RGB; force: number };
 
 /** Smooth trembling: sideways, up and turned. */
 export const rumble = (t: number, much: number): V => [

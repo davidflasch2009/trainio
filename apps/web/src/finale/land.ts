@@ -65,14 +65,15 @@ export const wasteland = (
   for (const [i, { at, where }] of spires.entries()) {
     const [x, y, z] = where;
     const age = t - at;
-    const foot: V = [x + 0.6, -1, z];
+    // The camera passes right beside it.
+    const foot: V = [x - 1.1, -1, z];
     if (age < 0) {
       b.spire(foot, [5.4, y + 9, 5.4], stone);
       continue;
     }
     b.spire(foot, [5.4, Math.max(1, y - 0.8), 5.4], stone);
     if (age > 1.6) continue;
-    b.spire([x + 0.6, y + 2.4 + 9 * age - 14 * age * age, z - 4 * age], [3.6, 6.4, 3.6], {
+    b.spire([foot[0], y + 2.4 + 9 * age - 14 * age * age, z - 4 * age], [3.6, 6.4, 3.6], {
       ...stone,
       uAge: age * 1.5,
     });

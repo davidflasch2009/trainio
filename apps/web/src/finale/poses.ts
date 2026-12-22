@@ -340,7 +340,6 @@ export const poses = {
     ll: { to: [0.3, -0.62, 0.22], knee: [0.5, 0.6, 0.9], toe: [0.2, -0.9, 0.3] },
   }),
 } as const;
-export type Move = keyof typeof poses;
 const mirrored = <K extends string>(all: Readonly<Record<K, Pose>>) => {
   const other: Record<K, Pose> = { ...all };
   for (const name in all) other[name] = mirror(all[name]);

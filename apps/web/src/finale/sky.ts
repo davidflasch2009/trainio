@@ -363,8 +363,8 @@ export const chase = ({ b, fx, tall, look, seen }: Scene): Shot => {
     back: (t) => {
       b.sky({
         ...dusk,
-        uCover: 0.45,
-        uDrift: [t * 0.1, 0, t * 0.6],
+        uCover: 0.8,
+        uDrift: [t * 0.06, 0, t * 0.36],
         uRush: [way[0], way[2], 0.72],
       });
       b.smoke(16, {

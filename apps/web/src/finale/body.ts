@@ -482,7 +482,7 @@ const inside = (p: V, center: V, radii: V) =>
   Math.min(...radii);
 
 export type Role = "hero" | "rival";
-export type Cast = { body: Mesh; fists: readonly Mesh[]; palms: readonly Mesh[] };
+type Cast = { body: Mesh; fists: readonly Mesh[]; palms: readonly Mesh[] };
 
 const swap = (bone: number) => other[bone] ?? 0;
 const face = (p: V) => {
