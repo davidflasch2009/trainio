@@ -1,4 +1,4 @@
-import { isDay } from "./dates.ts";
+import { compareDays, isDay } from "./dates.ts";
 import { entriesOf, keyOf, type Fields, type Put } from "./docs.ts";
 import { isObject, strings, type Json } from "./json.ts";
 import type { Doc } from "./store.ts";
@@ -108,7 +108,7 @@ export function parseWeightCsv(text: string, today: string): WeightCsv {
   }
   const rows = [...byDate]
     .map(([date, kgs]) => ({ date, kg: round(kgs.reduce((a, b) => a + b, 0) / kgs.length, 2) }))
-    .toSorted((a, b) => a.date.localeCompare(b.date));
+    .toSorted((a, b) => compareDays(a.date, b.date));
   return rows.length ? { error: null, rows, skipped, lb } : { error: "values", skipped };
 }
 

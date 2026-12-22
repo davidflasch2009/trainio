@@ -368,7 +368,13 @@ export function HiitRunning({ model, onClose }: { model: Model; onClose: () => v
     );
   }
   return (
-    <Modal visible animationType="slide" onRequestClose={onClose}>
+    <Modal
+      visible
+      statusBarTranslucent
+      navigationBarTranslucent
+      animationType="slide"
+      onRequestClose={onClose}
+    >
       <View
         style={{
           flex: 1,
