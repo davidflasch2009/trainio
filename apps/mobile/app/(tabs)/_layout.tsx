@@ -36,8 +36,7 @@ let opened = false;
 export default function TabsLayout() {
   const c = usePalette();
   const { settings, settingsFields } = useModel();
-  const hidden = (name: string) =>
-    name === "exercises" || (name === "progress" && !feature(settingsFields, "f_progress"));
+  const hidden = (name: string) => name === "progress" && !feature(settingsFields, "f_progress");
   const start = settingsFields.startTab;
   useEffect(() => {
     if (opened) return;
@@ -48,11 +47,12 @@ export default function TabsLayout() {
         : start === "training"
           ? "training"
           : Storage.getItemSync(lastTabKey);
-    const tab = tabs.find(([name]) => name === first && !hidden(name))?.[0];
+    const tab = tabs.find(([name]) => name === first && name !== "exercises" && !hidden(name))?.[0];
     if (tab && tab !== "index") router.navigate(paths[tab]);
   });
   return (
     <Tabs
+      backBehavior="history"
       screenListeners={({ route }) => ({
         focus: () => Storage.setItemSync(lastTabKey, route.name),
       })}
@@ -70,7 +70,13 @@ export default function TabsLayout() {
         <Tabs.Screen
           key={name}
           name={name}
-          options={{ title: t(label), tabBarIcon: icon, ...(hidden(name) ? { href: null } : {}) }}
+          options={{
+            title: t(label),
+            tabBarIcon: icon,
+            // `href: null` also closes the way in, so the library only loses its button.
+            ...(name === "exercises" ? { tabBarItemStyle: { display: "none" } } : {}),
+            ...(hidden(name) ? { href: null } : {}),
+          }}
         />
       ))}
     </Tabs>
