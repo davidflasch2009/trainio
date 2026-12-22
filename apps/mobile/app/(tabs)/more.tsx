@@ -63,8 +63,8 @@ export default function More() {
   const phases = phasesOf(f);
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: c.bg }}
-      contentContainerStyle={{ gap: 18, padding: 16, paddingTop: insets.top + 16 }}
+      style={{ flex: 1, marginTop: insets.top, backgroundColor: c.bg }}
+      contentContainerStyle={{ gap: 18, padding: 16 }}
       keyboardShouldPersistTaps="handled"
     >
       <Text style={{ color: c.text, fontSize: 28, fontWeight: "700" }}>{t("tab.more")}</Text>
