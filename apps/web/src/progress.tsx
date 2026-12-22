@@ -449,7 +449,7 @@ function Overview({ model, f, today, range, full }: Ctx) {
               ? donut(
                   [t("category.Push"), t("category.Pull"), t("category.Legs"), t("pg.other")],
                   ppl,
-                  [c.series[0] ?? "", c.series[1] ?? "", c.series[2] ?? "", c.faint],
+                  [c.series[0] ?? "", c.series[1] ?? "", c.series[2] ?? "", c.rest],
                   (v) => t("sets.count", { count: nf(v, 0) }),
                 )
               : null
@@ -500,7 +500,9 @@ function Overview({ model, f, today, range, full }: Ctx) {
                   key={d.day}
                   style={{
                     background: heatColor(d.level),
-                    ...(d.level >= 3 ? { color: "var(--accent-ink)" } : {}),
+                    ...(d.level
+                      ? { color: `var(${d.level >= 3 ? "--accent-ink" : "--text"})` }
+                      : {}),
                   }}
                   className={d.day === today ? "today" : ""}
                   {...(lastRow ? { "data-act": "openWorkout", "data-id": lastRow.id } : {})}

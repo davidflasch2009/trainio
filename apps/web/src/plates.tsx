@@ -1,6 +1,7 @@
 import { entryName } from "@trainio/core/i18n";
 import { plateWeight, setValue, type DraftEntry } from "@trainio/core/draft";
 import type { Model } from "@trainio/core/model";
+import { contrast } from "@trainio/core/look";
 import { allPlates, plateColor, platesFor } from "@trainio/core/plates";
 import { fromUnit, parseNumber, toUnit } from "@trainio/core/units";
 import { useState, useSyncExternalStore } from "react";
@@ -194,7 +195,7 @@ function Plates({
               background: plateColor(p),
             }}
           >
-            <em>{nf(p, 2)}</em>
+            <em className={contrast("#ffffff", plateColor(p)) < 2 ? "dark" : ""}>{nf(p, 2)}</em>
           </span>
         ))}
         <span className="sleeve" style={{ width: "26px", height: "12px", opacity: 0.6 }} />
