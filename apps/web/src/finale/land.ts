@@ -168,7 +168,7 @@ const sinceSlam = (t: number) => t - beats.slam;
 const dug = (t: number) => (sinceSlam(t) < 0 ? 0 : 1 - Math.exp(-sinceSlam(t) * 16));
 
 /** He hits the ground. */
-export const slam = ({ b, fx, look, seen }: Scene): Shot => {
+export const slam = ({ b, fx, low, look, seen }: Scene): Shot => {
   const hero = fighter("hero", (t) => ({
     at: sinceSlam(t) < 0 ? fall(t) : [0, mix(0.4, -0.75, dug(t)), 0],
     turn: sinceSlam(t) < 0 ? add(facing(mul(down, -1)), [0, 0.2, t * 5]) : [0.3, -0.9, 0],
@@ -177,8 +177,12 @@ export const slam = ({ b, fx, look, seen }: Scene): Shot => {
   const view = once((t) => {
     const back = 1 - Math.exp(-Math.max(0, sinceSlam(t)) * 5);
     return look(
-      [mix(2.4, 3.4, back), mix(0.7, 2, back), mix(6, 9.5, back)],
-      [0, mix(1 + fall(t)[1] * 0.42, 1.7, ramp(t, beats.slam - 0.06, beats.slam + 0.1)), 0],
+      [mix(2.4, 3.4, back), mix(0.6, 1.3, back), mix(6, 9.5, back)],
+      [
+        0,
+        mix(1 + fall(t)[1] * 0.42, 1.7, ramp(t, beats.slam - 0.06, beats.slam + 0.1)) + 1.8 * low,
+        0,
+      ],
       0.12 - 0.2 * back,
       0.5,
       rumble(t, 0.02 + 0.2 * pulse(t, beats.slam, 0.6)),
@@ -203,8 +207,9 @@ export const slam = ({ b, fx, look, seen }: Scene): Shot => {
         role: "hero",
         body: hero.body,
         face: "fierce",
-        aura: { tint: dim(crimson, 0.15), wide: 0.05 },
-        ...(sinceSlam(t) < 0 ? { ride: fall } : {}),
+        ...(sinceSlam(t) < 0
+          ? { ride: fall, aura: { tint: dim(crimson, 0.5), wide: 0.14 } }
+          : { aura: { tint: dim(crimson, 0.15), wide: 0.05 } }),
       },
     ],
     back: (t) => {
@@ -227,7 +232,7 @@ export const slam = ({ b, fx, look, seen }: Scene): Shot => {
         uSpread: 1.2,
         uSize: [0.62, 0.5, 0.56],
       });
-      b.smoke(36, {
+      b.smoke(46, {
         ...dust,
         uMode: 1,
         uFrom: none,
@@ -235,7 +240,7 @@ export const slam = ({ b, fx, look, seen }: Scene): Shot => {
         uSeed: 2,
         uSpread: 1.4,
         uSpeed: 24,
-        uSize: 1.15,
+        uSize: 0.95,
         uLift: 1,
         uLife: 1.9,
         uHot: dim(ember, 0.3),
@@ -253,10 +258,12 @@ export const slam = ({ b, fx, look, seen }: Scene): Shot => {
       });
     },
     front: (t) => {
-      fx.tail(t, (s) => (s < beats.slam ? fall(s) : [0, 0.5, 0]), 0.2, 0.5, crimson);
+      fx.tail(t, (s) => (s < beats.slam ? fall(s) : [0, 0.5, 0]), 0.24, 0.9, crimson);
       const age = sinceSlam(t);
       if (age < 0) return;
-      fx.blast(t, beats.slam, [0, 0.3, 0], 3.6, fire, 0.7);
+      fx.blast(t, beats.slam, [0, 0.3, 0], 4.6, fire, 0.8);
+      fx.blast(t, beats.slam + 0.14, [-2.9, 0.4, -1.6], 2.6, fire, 0.6);
+      fx.blast(t, beats.slam + 0.24, [2.3, 0.5, -2.6], 3, fire, 0.6);
       const glare = pulse(t, beats.slam, 0.5);
       fx.beam(t, [0, -1, 0], [0, 60, 0], 0.9 * glare, dim(crimson, glare));
       for (const [i, tint] of [gold, crimson].entries())
@@ -389,7 +396,7 @@ const throb = (t: number) =>
 const power = (t: number) => ramp(t, beats.rise, beats.blaze) ** 1.6;
 
 /** He gets up. The ground feels it first. */
-export const rise = ({ b, fx, look, seen }: Scene): Shot => {
+export const rise = ({ b, fx, low, look, seen }: Scene): Shot => {
   const move = posture([
     [beats.rise, poses.crouch],
     [9, poses.crouch],
@@ -418,7 +425,7 @@ export const rise = ({ b, fx, look, seen }: Scene): Shot => {
   const view = once((t) =>
     look(
       eye(t),
-      [0, floor + 1 + 0.35 * power(t), 0],
+      [0, floor + 1 + 0.35 * power(t) + 0.4 * low * (1 - power(t)), 0],
       mix(0.14, -0.16, power(t)),
       0.46,
       rumble(t, 0.012 + 0.03 * throb(t) + 0.03 * power(t)),

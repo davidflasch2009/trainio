@@ -58,11 +58,11 @@ export const blitz = ({ b, fx, look, seen }: Scene): Shot => {
     flip.thrust,
   ] as const;
   const way = path([
-    [beats.blitz, add(middle, [-6, -7, 5])],
+    [beats.blitz, add(middle, [-2.4, -3, 1.4])],
     ...beats.hits.flatMap((at, i): Key<V>[] => {
       const [from, to] = [corner(i), corner(i + 1)];
       return [
-        [turns[i] ?? at, add(middle, from), i ? "out" : "in"],
+        [turns[i] ?? at, add(middle, from), i ? "out" : "line"],
         [at, add(middle, lerp(from, to, 0.44)), "in"],
         [at + 0.045, add(middle, lerp(from, to, 0.5)), "line"],
       ];
@@ -947,16 +947,35 @@ export const silence = ({ b, look }: Scene): Shot => {
 
 const sinceNova = (t: number) => t - beats.nova;
 /** How far the light has come. */
-const wide = (t: number) => 104 * (1 - Math.exp(-sinceNova(t) * 2.8));
+const wide = (t: number) => {
+  const x = sinceNova(t);
+  return 64 * (1 - Math.exp(-x * 4)) + 56 * x ** 1.8;
+};
+/** The last rocks still standing: where, how big and when the wall of dust gets there. */
+const mesas = (
+  [
+    [-34, 26, 15, 46],
+    [27, 38, 12, 58],
+    [-13, 62, 9, 34],
+    [44, 66, 14, 66],
+    [-46, 74, 13, 60],
+    [-3, 97, 7, 38],
+    [39, 104, 6, 27],
+  ] as const
+).map(([x, z, thick, high]) => ({
+  at: [x, z] as const,
+  size: [thick, high, thick] as const,
+  hit: beats.nova - Math.log(1 - (2 * (Math.hypot(x, z) - 14)) / 215) / 2,
+}));
 
 /** Then the horizon goes. */
-export const nova = ({ b, fx, look, seen }: Scene): Shot => {
+export const nova = ({ b, fx, low, look, seen }: Scene): Shot => {
   const heart: V = [0, 16, 0];
   const view = once((t) => {
     const back = 1 - Math.exp(-sinceNova(t) * 1.7);
     return look(
-      [mix(18, 34, back), mix(9, 34, back), mix(105, 178, back)],
-      [0, mix(22, 40, back), 0],
+      [mix(18, 34, back), mix(7, 17, back), mix(105, 178, back)],
+      [0, mix(24, 40, back) + mix(10, 26, back) * low, 0],
       mix(0.05, -0.12, back),
       0.52,
       rumble(t, 0.02 + 0.09 * pulse(t, beats.nova + 0.05, 1)),
@@ -973,19 +992,44 @@ export const nova = ({ b, fx, look, seen }: Scene): Shot => {
       sunTint: dim(night.sunTint, 0.7),
       lamps: [
         { at: [0, 40, 0], reach: 5200 * (1 - Math.exp(-sinceNova(t) * 4)), tint: [1.5, 2.1, 3] },
-        { at: [0, 6, 60], reach: 500, tint: dim(gold, 0.5) },
+        { at: [60, 90, 120], reach: 9000, tint: [0.42, 0.26, 0.14] },
       ],
     }),
     actors: () => [],
     still: true,
     back: (t) => {
       wasteland(b, t, [40, 5], dim(gold, 2), dim(cyan, 0.2 * Math.exp(-sinceNova(t) * 0.8)));
+      for (const [i, { at, size: big, hit }] of mesas.entries()) {
+        const [x, z] = at;
+        const age = Math.max(0, t - hit);
+        const out = unit([x, 0, z]);
+        b.spire([x + out[0] * 14 * age, -3 - 26 * age * age, z + out[2] * 14 * age], big, {
+          ...stone,
+          uAge: 1.1 * age,
+          uWay: [out[2], 0, -out[0]],
+        });
+        if (!age) continue;
+        for (const part of [0.25, 0.7])
+          b.rocks(24, {
+            ...stone,
+            uFrom: [x, big[1] * part, z],
+            uWay: mul(out, 0.9),
+            uAge: age,
+            uSeed: 60 + i + part,
+            uSpeed: 130,
+            uFall: 60,
+            uSpread: 2.6,
+            uFloor: -20,
+            uSize: [5, 4, 4.6],
+          });
+      }
       for (const [count, speed, big] of [
-        [70, 170, 11],
-        [90, 280, 14],
+        [90, 130, 8],
+        [120, 215, 9],
       ] as const)
         b.smoke(count, {
-          ...dust,
+          uLit: hex("#fff0d0"),
+          uShade: hex("#8a5a7c"),
           uMode: 1,
           uFrom: none,
           uAge: sinceNova(t),
@@ -1124,7 +1168,12 @@ export const dive = ({ b, fx, tall, look }: Scene): Shot => {
       [0, 30, -1],
       mix(0.3, 0, smooth(ramp(t, beats.dive, smash))),
       lens,
-      rumble(t, 0.03 * ramp(t, beats.dive, smash) + 0.16 * pulse(t, smash, 0.35)),
+      rumble(
+        t,
+        0.03 * ramp(t, beats.dive, smash) +
+          0.16 * pulse(t, smash, 0.35) +
+          0.05 * ramp(t, smash + 0.2, beats.shatter) ** 2,
+      ),
     ),
   );
   return {

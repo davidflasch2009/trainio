@@ -28,15 +28,16 @@ float cel(float e, float to) {
 }
 
 void main() {
-  /* From his feet up he falls to pieces. */
-  if (uGone > 0. && texture(uNoise, still.xy * .9 + still.z * .6).r + still.y * .4 < uGone) discard;
+  /* From his feet up he falls to pieces, his bands from their ends. */
+  bool cloth = sway > 0. && paint == 9;
+  if (uGone > 0. && texture(uNoise, still.xy * .9 + still.z * .6).r + (cloth ? -.4 * sway : still.y * .4) < uGone) discard;
   if (uFlat > 0.) {
     color = vec4(uGlow, 1.);
     return;
   }
   vec3 lit = uPaints[paint], shade = uPaints[paint + 12];
   float shut = open;
-  if (sway > 0. && paint == 9) {
+  if (cloth) {
     /* Bands have a lining below. */
     float top = cel(open, .5);
     lit = mix(uPaints[10], lit, top);

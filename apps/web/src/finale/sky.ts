@@ -149,25 +149,37 @@ const spark = (t: number) => ramp(t, 0.72, beats.boom) ** 3;
 /** Dark, and in it 2 who wait for each other. */
 export const hush = ({ b, fx, tall, look }: Scene): Shot => {
   const [side, up] = tall ? [0.5, 0.82] : [1.25, 0.12];
-  const hero = fighter("hero", () => ({
-    at: [-side, -up, 0],
+  const strikes = beats.boom + 0.12;
+  const reach = (t: number) => 1 - 0.22 * ramp(t, beats.hush - 0.2, strikes) ** 2;
+  const heroMoves = posture([
+    [beats.dark, poses.guard],
+    [strikes - 0.06, poses.cock, "both"],
+  ]);
+  const rivalMoves = posture([
+    [beats.dark, poses.brace],
+    [strikes, flip.coil, "both"],
+  ]);
+  const hero = fighter("hero", (t) => ({
+    at: [-side * reach(t), -up * reach(t), 0],
     turn: [Math.PI / 2 - 0.3, 0, 0],
-    pose: poses.guard,
+    pose: heroMoves(t),
   }));
-  const rival = fighter("rival", () => ({
-    at: [side, up, -0.3],
+  const rival = fighter("rival", (t) => ({
+    at: [side * reach(t), up * reach(t), -0.3],
     turn: [-Math.PI / 2 + 0.3, 0, 0],
-    pose: poses.brace,
+    pose: rivalMoves(t),
   }));
   return {
-    camera: (t) =>
-      look(
-        [0.2, 0.1, mix(4, 3, smooth(ramp(t, beats.dark, beats.boom)))],
+    camera: (t) => {
+      const k = ramp(t, beats.dark, beats.boom);
+      return look(
+        [mix(-1.5, 0.7, k), mix(0.7, -0.2, k), mix(4.2, 2.8, k ** 1.5)],
         none,
-        -0.05,
+        mix(0.16, -0.12, k),
         0.46,
-        rumble(t, 0.02 * spark(t)),
-      ),
+        rumble(t, 0.03 * spark(t)),
+      );
+    },
     focus: () => none,
     light: (t) => ({
       ...night,
@@ -251,7 +263,7 @@ export const hush = ({ b, fx, tall, look }: Scene): Shot => {
 const swing = (t: number) => Math.sin(((t - beats.chase + 0.1875) / 0.375) * Math.PI);
 
 /** 2 lights shoot out of the sky, wind around each other and meet 3 times. */
-export const chase = ({ b, fx, look, seen }: Scene): Shot => {
+export const chase = ({ b, fx, tall, look, seen }: Scene): Shot => {
   const way = unit([0.2, 0.1, 1]);
   const side = unit(cross([0, 1, 0], way));
   const top = cross(way, side);
@@ -271,11 +283,12 @@ export const chase = ({ b, fx, look, seen }: Scene): Shot => {
       [c2 + 0.06, first > 0 ? poses.punch : flip.hook],
       [beats.melee, poses.dash, "both"],
     ]);
+  const apart = tall ? 0.75 : 1.2;
   const comet = (role: Role, first: 1 | -1) => {
     const move = moves(first);
     const at = (t: number): V => {
       const a = 0.4 + (t - beats.boom) * 2.6;
-      const r = first * (0.3 + 1.2 * Math.abs(swing(t))) * Math.sign(swing(t) || 1);
+      const r = first * (0.3 + apart * Math.abs(swing(t))) * Math.sign(swing(t) || 1);
       return from(middle(t), [Math.cos(a) * r, Math.sin(a) * r, 0]);
     };
     return fighter(role, (t) => {
@@ -298,9 +311,9 @@ export const chase = ({ b, fx, look, seen }: Scene): Shot => {
   );
   const place = path([
     [beats.boom, [4, -3, 34]],
-    [beats.chase, [1.6, -1.3, 5.4], "out"],
-    [c1, [3.4, 0.5, 3.4], "both"],
-    [beats.melee, [-2.4, -0.9, 4.2], "both"],
+    [beats.chase, [1.2, -1, 4.1], "out"],
+    [c1, [2.6, 0.4, 2.7], "both"],
+    [beats.melee, [-1.8, -0.7, 3.2], "both"],
   ]);
   const view = once((t) =>
     look(
@@ -585,7 +598,7 @@ export const melee = ({ b, fx, tall, look, seen }: Scene): Shot => {
     [b5, 2.35],
     [b6, 2.9],
     [b9, 2.6],
-    [clash - 0.1, 4.4],
+    [clash - 0.1, tall ? 6.2 : 4.4],
     [clash, 3.4, "in"],
     [beats.barrage, 2.7, "line"],
   ]);
@@ -900,31 +913,31 @@ export const barrage = ({ b, fx, tall, look, seen }: Scene): Shot => {
         uShutter: 0.024,
       });
       // Fists that are only light.
-      const fists = t < broken ? 12 : 0;
+      const fists = t < broken ? 20 : 0;
       for (let i = 0; i < fists; i++) {
-        const x = (t - beats.barrage) / 0.14 + i / 12;
-        const seed = Math.floor(x) * 12 + i;
-        const k = (x - Math.floor(x)) ** 2;
+        const x = (t - beats.barrage) / 0.15 + i / fists;
+        const seed = Math.floor(x) * fists + i;
+        const k = (x - Math.floor(x)) ** 1.6;
         const shoulder = add(rival.part(t, "chest"), [(i % 2 ? 1 : -1) * 0.26, 0.22, 0.05]);
-        const goal = add(chest(t), [(rand(seed) - 0.5) * 1.1, (rand(seed + 5) - 0.3) * 1, -0.18]);
+        const goal = add(chest(t), [(rand(seed) - 0.5) * 1.5, (rand(seed + 5) - 0.42) * 1.5, 0]);
         const fist = lerp(shoulder, goal, k);
         b.line(
           [
-            lerp(shoulder, goal, Math.max(0, k - 0.5)),
-            lerp(shoulder, goal, Math.max(0, k - 0.2)),
+            lerp(shoulder, goal, Math.max(0, k - 0.7)),
+            lerp(shoulder, goal, Math.max(0, k - 0.3)),
             fist,
           ],
-          (u) => 0.055 * u,
-          crimson,
-          0.7,
+          (u) => 0.075 * u,
+          dim(crimson, 0.7),
+          0.5,
           0.5,
         );
-        b.orb(fist, 0.075, {
+        b.orb(fist, 0.085, {
           uKind: 0,
-          uHot: white,
+          uHot: [3.4, 1.7, 1.9],
           uCool: crimson,
           uDeep: dim(crimson, 0.4),
-          uPower: 0.3 + 0.6 * k,
+          uPower: 0.2 + 0.6 * k,
         });
       }
       fight.show(t);

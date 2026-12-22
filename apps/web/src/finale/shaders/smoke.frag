@@ -16,6 +16,11 @@ flat in float gone;
 flat in vec4 lobes[10];
 out vec4 color;
 
+/* Every billow is made of small ones. */
+float curl(vec2 p) {
+  return texture(uNoise, p * .3 + chance.xy).b + .45 * texture(uNoise, p * .72 + chance.yz).b;
+}
+
 void main() {
   float spin = chance.x * 6.28 + uTime * (chance.y - .5) * .7;
   vec2 q = turn(spin) * uv;
@@ -35,8 +40,11 @@ void main() {
       lean = d / size;
     }
   }
+  float curled = curl(q);
+  top += (curled - 1.05) * .3;
   if (top < 0.) discard;
-  lean = turn(-spin) * (lean * .86 + q * .34);
+  lean = lean * .8 + q * .3 + (curled - vec2(curl(q + vec2(.03, 0.)), curl(q + vec2(0., .03)))) * 3.4;
+  lean = turn(-spin) * lean;
   vec3 n = normalize(uRight * lean.x + uUp * lean.y - uFront * sqrt(max(.04, 1. - min(1., dot(lean, lean)))));
   float day = dot(n, uSun), fold = smoothstep(.07, 0., top - next);
   vec3 c = mix(uShade, uLit, smoothstep(.0, .07, day - fold * .12));

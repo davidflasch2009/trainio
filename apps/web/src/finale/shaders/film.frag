@@ -37,6 +37,8 @@ void main() {
     if (ring.w <= 0.) continue;
     vec2 d = p - ring.xy;
     float r = length(d) + 1e-4, x = (r - ring.z) / (.04 + ring.z * .12), g = exp(-x * x) * ring.w;
+    /* A small ring would be a lens. */
+    g *= smoothstep(.15, .6, ring.z);
     bend -= d / r * g * .13;
     light += g * g * .05 * smoothstep(.3, 1., ring.z);
   }
