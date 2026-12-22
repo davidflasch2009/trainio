@@ -576,8 +576,13 @@ function Entry({
   );
 }
 
-function Rest({ draft, now, c }: { draft: Draft; now: number; c: Palette }) {
-  const left = restLeft(draft, now);
+/** The clocks tick on their own, so the workout and its sheets do not render every second. */
+function Elapsed({ draft }: { draft: Draft }) {
+  return formatClock(elapsedSeconds(draft, useNow()));
+}
+
+function Rest({ draft, c }: { draft: Draft; c: Palette }) {
+  const left = restLeft(draft, useNow());
   if (left === null || !draft.rest) return null;
   const next = draft.rest.next;
   return (
@@ -627,7 +632,6 @@ export function Workout({ draft }: { draft: Draft }) {
   const c = usePalette();
   const insets = useSafeAreaInsets();
   const model = useModel();
-  const now = useNow();
   useRestAlarm(draft, model);
   const f = formatter(language, model.settings.unit);
   const openAt = openIndex(draft);
@@ -682,7 +686,8 @@ export function Workout({ draft }: { draft: Draft }) {
             {draft.name}
           </Text>
           <Text style={{ color: c.textDim, fontSize: 13, marginTop: 2 }}>
-            {`${formatClock(elapsedSeconds(draft, now))}  ·  ${done}/${sets.length} ${t("wo.sets")}`}
+            <Elapsed draft={draft} />
+            {`  ·  ${done}/${sets.length} ${t("wo.sets")}`}
           </Text>
         </View>
         <Pressable
@@ -715,7 +720,7 @@ export function Workout({ draft }: { draft: Draft }) {
         contentContainerStyle={{ gap: 10, padding: 16 }}
         keyboardShouldPersistTaps="handled"
       >
-        <Rest draft={draft} now={now} c={c} />
+        <Rest draft={draft} c={c} />
         {draft.entries.map((en, ei) => (
           <View
             key={en.uid}

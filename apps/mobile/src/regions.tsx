@@ -51,7 +51,7 @@ export function RegionChips({
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      style={{ flexGrow: 0, marginTop: 12 }}
+      style={{ flexGrow: 0, flexShrink: 0, marginTop: 12 }}
       contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}
     >
       {(["all", ...regionKeys] as const).map((r) => {
