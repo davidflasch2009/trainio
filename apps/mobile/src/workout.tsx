@@ -50,7 +50,14 @@ import { Prompt } from "./prompt.tsx";
 import { useRestAlarm } from "./rest-alarm.ts";
 import { Swipe } from "./swipe.tsx";
 import { Collapsed } from "./workout-view.tsx";
-import { editPinNote, exerciseMenu, setMenu, workoutMenu, type Sheet } from "./workout-menus.tsx";
+import {
+  addExercisesSheet,
+  editPinNote,
+  exerciseMenu,
+  setMenu,
+  workoutMenu,
+  type Sheet,
+} from "./workout-menus.tsx";
 
 const problemText = {
   duration: "wo.needDuration",
@@ -170,7 +177,7 @@ function SetNumber({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={t("wo.set")}
+      accessibilityLabel={t(fix ? "wo.setOptionsFix" : "wo.setOptions", { n: label })}
       onPress={onPress}
       style={{
         width: 28,
@@ -275,7 +282,8 @@ function SetRow({
           />
         ) : null}
         <Pressable
-          accessibilityLabel={t("wo.set")}
+          accessibilityRole="button"
+          accessibilityLabel={t(s.done ? "wo.setUndo" : "wo.setDone")}
           onPress={() => complete(model, ei, si)}
           style={{
             width: 44,
@@ -489,7 +497,7 @@ function Entry({
         </Text>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={t("tpl.options")}
+          accessibilityLabel={t("wo.exerciseOptions")}
           onPress={() => open(exerciseMenu(model, draft, ei, open))}
           style={{ minWidth: 36, minHeight: 32, alignItems: "flex-end", justifyContent: "center" }}
         >
@@ -687,7 +695,7 @@ export function Workout({ draft }: { draft: Draft }) {
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={t("plan.options")}
+          accessibilityLabel={t("wo.more")}
           onPress={() => open(workoutMenu(model, draft, open))}
           style={{ minWidth: 40, minHeight: 40, alignItems: "center", justifyContent: "center" }}
         >
@@ -740,7 +748,7 @@ export function Workout({ draft }: { draft: Draft }) {
         ))}
         <Pressable
           accessibilityRole="button"
-          onPress={() => open(workoutMenu(model, draft, open))}
+          onPress={() => open(addExercisesSheet(model))}
           style={{
             flexDirection: "row",
             alignItems: "center",
@@ -752,8 +760,8 @@ export function Workout({ draft }: { draft: Draft }) {
             paddingVertical: 14,
           }}
         >
-          <Icon name="dots" size={18} color={c.text} />
-          <Text style={{ color: c.text, fontWeight: "600" }}>{t("plan.options")}</Text>
+          <Icon name="plus" size={18} color={c.text} />
+          <Text style={{ color: c.text, fontWeight: "600" }}>{t("wo.addExercise")}</Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"

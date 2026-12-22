@@ -263,6 +263,16 @@ export function setMenu(
   };
 }
 
+/** The library, to add exercises to the running workout. */
+export const addExercisesSheet = (model: Model): Sheet => ({
+  kind: "picker",
+  title: t("wo.addExercises"),
+  done: (ids) => {
+    const exercises = ids.flatMap((id) => model.exerciseById.get(id) ?? []);
+    commit((d) => addExercises(d, ctxOf(model), exercises));
+  },
+});
+
 /** ⋯ of the running workout: add exercises, plates, rename, details, keep as workout, cancel. */
 export function workoutMenu(model: Model, draft: Draft, open: Open): Sheet {
   return {
@@ -290,15 +300,7 @@ export function workoutMenu(model: Model, draft: Draft, open: Open): Sheet {
       },
     ],
     pick: (key) => {
-      if (key === "add")
-        open({
-          kind: "picker",
-          title: t("wo.addExercises"),
-          done: (ids) => {
-            const exercises = ids.flatMap((id) => model.exerciseById.get(id) ?? []);
-            commit((d) => addExercises(d, ctxOf(model), exercises));
-          },
-        });
+      if (key === "add") open(addExercisesSheet(model));
       else if (key === "plates") {
         const live = workoutDraft.get();
         const at = live ? plateTarget(live, ctxOf(model)) : null;
