@@ -539,3 +539,6 @@ button.score-ring { display: block; border: 0; background: none; padding: 0; col
 
 /* Konfetti */
 .confetti { position: fixed; inset: 0; pointer-events: none; z-index: 500; }
+.finale { position: fixed; inset: 0; z-index: 600; touch-action: none; overflow: hidden; }
+.finale.open { pointer-events: none; }
+.finale canvas { display: block; width: 100%; height: 100%; }

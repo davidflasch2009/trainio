@@ -67,6 +67,7 @@ export const settingsOf = (fields: JsonObject | undefined) => {
     prefill: f.prefillText === true,
     suggest: f.f_suggest !== false,
     finishConfirm: oneOf(["always", "open", "never"] as const, f.finishConfirm, "always"),
+    animeFinale: f.animeFinale === true,
     e1rmFormula: oneOf(e1rmFormulas, f.e1rmFormula, "epley"),
     restWarmSec: f.restWarmSec === "same" ? ("same" as const) : number(f.restWarmSec, 60),
     restDropSec:
@@ -133,6 +134,7 @@ export const settingDefaults: JsonObject = {
   defReps: "8-12",
   carryNext: true,
   finishConfirm: "always",
+  animeFinale: false,
   e1rmFormula: "epley",
   progPeriod: "last",
   restWarmSec: 60,

@@ -123,6 +123,10 @@ export function ActiveWorkout({ model, draft, f }: { model: Model; draft: Draft;
 
   useEffect(swipeSets, []);
   useEffect(keypad, []);
+  const finale = settings.animeFinale && motionFull(settings);
+  useEffect(() => {
+    if (finale) void import("./finale/finale.ts").then((m) => m.prepare());
+  }, [finale]);
   useLayoutEffect(syncKeypad);
 
   useLayoutEffect(() => {
@@ -166,7 +170,7 @@ export function ActiveWorkout({ model, draft, f }: { model: Model; draft: Draft;
           <button
             className="btn btn-primary"
             data-act="woFinish"
-            onClick={() => void finishWorkout(model)}
+            onClick={(event) => void finishWorkout(model, event.currentTarget)}
           >
             <Icon name="check" />
             {` ${t(draft.editing ? "wo.save" : "wo.done")}`}
@@ -215,7 +219,7 @@ export function ActiveWorkout({ model, draft, f }: { model: Model; draft: Draft;
             className="btn btn-primary btn-block btn-lg mb-12"
             id="woFinishEnd"
             data-act="woFinish"
-            onClick={() => void finishWorkout(model)}
+            onClick={(event) => void finishWorkout(model, event.currentTarget)}
           >
             <Icon name="check" />
             {` ${t(draft.editing ? "wo.saveChanges" : "wo.finish")}`}

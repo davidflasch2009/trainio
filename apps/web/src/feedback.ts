@@ -31,7 +31,7 @@ export function vibrate(settings: Settings, pattern: number | number[]) {
 }
 
 let audio: AudioContext | null = null;
-const unlockAudio = () => {
+export const unlockAudio = () => {
   audio ??= new AudioContext();
   if (audio.state === "suspended") void audio.resume();
   return audio;

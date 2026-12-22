@@ -13,6 +13,7 @@ import {
   featureList,
   hrMaxInput,
   repsInput,
+  type Settings,
 } from "@trainio/core/settings";
 import { plannedDays } from "@trainio/core/templates";
 import { fromUnit, parseNumber, toUnit } from "@trainio/core/units";
@@ -386,6 +387,13 @@ function openPlateTool(model: Model) {
 
 /* ---------- The groups ---------- */
 
+const watchFinale = async (from: Element, settings: Settings) => {
+  const show = await import("./finale/finale.ts")
+    .then((m) => m.play(from, settings))
+    .catch(() => null);
+  if (!show) toast(t("more.finaleNot"), "info", { cat: "always" });
+};
+
 const restOptions = [45, 60, 90, 120, 150, 180, 240, 300];
 const toastCats = ["confirm", "workout", "pr", "sync", "update"] as const;
 type ToggleKey =
@@ -397,6 +405,7 @@ type ToggleKey =
   | "simpleRPE"
   | "numpad"
   | "carryNext"
+  | "animeFinale"
   | "woCollapse"
   | "autoScroll"
   | "wakeLock"
@@ -435,6 +444,7 @@ function groupsOf(
     ...s.warmupSteps.map(([p, r]) => `${p} %×${r}`),
     ...(s.warmupBar ? [t("more.emptyBar")] : []),
   ].join(" · ");
+  const still = !motionFull(s);
   const toggle = (k: ToggleKey, kw: string) =>
     mi(t(`more.t.${k}`), t(`more.t.${k}.sub`), <Toggle model={model} k={k} />, kw);
   return [
@@ -888,6 +898,24 @@ function groupsOf(
                 ]}
               />,
               "bestätigen nachfragen beenden offen",
+            ),
+            mv(
+              t("more.t.animeFinale"),
+              t(still ? "more.finaleStill" : "more.t.animeFinale.sub"),
+              <>
+                {still ? null : (
+                  <button
+                    className="btn-icon"
+                    data-act="finaleWatch"
+                    aria-label={t("more.finaleWatch")}
+                    onClick={(e) => void watchFinale(e.currentTarget, s)}
+                  >
+                    <Icon name="play" />
+                  </button>
+                )}
+                <Toggle model={model} k="animeFinale" />
+              </>,
+              "anime finale animation effekt explosion kampf schlag blitz",
             ),
           ],
         },

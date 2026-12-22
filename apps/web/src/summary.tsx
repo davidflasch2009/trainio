@@ -20,6 +20,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { nf } from "./charts.tsx";
 import { confirmDialog, Modal, openDialog, type Dialog } from "./dialogs.tsx";
 import { confetti, vibrate } from "./feedback.ts";
+import type { play } from "./finale/finale.ts";
 import { Icon } from "./icons.tsx";
 import { saveSettings, store, workoutDraft } from "./store.ts";
 import { shareWorkout } from "./share.tsx";
@@ -393,12 +394,22 @@ function Summary({
 }
 
 /** Saves the running workout with its records and, for a new one, shows what it achieved. */
-export async function finishWorkout(model: Model) {
+export async function finishWorkout(model: Model, button: Element) {
   const draft = workoutDraft.get();
   if (!draft) return;
   const stats = liveStats(draft);
   const open = stats.total - stats.done;
   const ask = model.settings.finishConfirm;
+  const finale =
+    model.settings.animeFinale && motionFull(model.settings) && stats.done && !draft.editing
+      ? await import("./finale/finale.ts").catch(() => null)
+      : null;
+  void finale?.prepare();
+  let show = null as Awaited<ReturnType<typeof play>>;
+  const strike = async (at: Element) => {
+    show = (await finale?.play(at, model.settings)) ?? null;
+    await show?.covered;
+  };
   if (!stats.done) {
     const ok = await confirmDialog({
       title: t("fin.noneTitle"),
@@ -411,9 +422,10 @@ export async function finishWorkout(model: Model) {
       title: t(draft.editing ? "fin.saveTitle" : "fin.title"),
       text: open ? t("fin.open", { count: open }) : t("fin.allDone"),
       okLabel: t(draft.editing ? "wo.save" : "fin.ok"),
+      onOk: strike,
     });
     if (!ok) return;
-  }
+  } else await strike(button);
   const live = workoutDraft.get();
   if (!live) return;
   const result = saveWorkout(model, live, contextOf(model));
@@ -428,6 +440,7 @@ export async function finishWorkout(model: Model) {
     const ids = new Set(reached.map((r) => r.goal.id));
     await saveSettings({ goals: goalsWithReached(model.settingsFields.goals, ids, Date.now()) });
   }
+  await show?.reveal;
   const fresh = modelOf(store.docs());
   const f = formatter(language, fresh.settings.unit);
   void openDialog<null>((dialog) => (

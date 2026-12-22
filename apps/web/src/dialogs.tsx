@@ -296,6 +296,7 @@ function Confirm({
   cancelLabel,
   danger,
   requireText,
+  onOk,
 }: {
   dialog: Dialog<boolean>;
   title: string;
@@ -304,6 +305,7 @@ function Confirm({
   cancelLabel: string;
   danger: boolean;
   requireText: string;
+  onOk: ((button: Element) => Promise<void>) | undefined;
 }) {
   const [typed, setTyped] = useState("");
   const input = useRef<HTMLInputElement>(null);
@@ -322,7 +324,10 @@ function Confirm({
         className={`btn ${danger ? "btn-danger" : "btn-primary"}`}
         data-x="ok"
         disabled={Boolean(requireText) && typed.trim().toUpperCase() !== requireText}
-        onClick={() => dialog.close(true)}
+        onClick={async (event) => {
+          await onOk?.(event.currentTarget);
+          dialog.close(true);
+        }}
       >
         {okLabel}
       </button>
@@ -355,7 +360,8 @@ function Confirm({
   );
 }
 
-/** Asks before something happens; `requireText` must be typed before OK unlocks. */
+/** Asks before something happens; `requireText` must be typed before OK unlocks. After OK the
+ *  dialog stays until `onOk` is through. */
 export const confirmDialog = ({
   title,
   text = "",
@@ -363,6 +369,7 @@ export const confirmDialog = ({
   cancelLabel = t("dialog.cancel"),
   danger = false,
   requireText = "",
+  onOk,
 }: {
   title: string;
   text?: string;
@@ -370,6 +377,7 @@ export const confirmDialog = ({
   cancelLabel?: string;
   danger?: boolean;
   requireText?: string;
+  onOk?: (button: Element) => Promise<void>;
 }) =>
   openDialog<boolean>((dialog) => (
     <Confirm
@@ -380,6 +388,7 @@ export const confirmDialog = ({
       cancelLabel={cancelLabel}
       danger={danger}
       requireText={requireText}
+      onOk={onOk}
     />
   )).then((v) => v === true);
 
