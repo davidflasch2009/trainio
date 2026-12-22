@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState, type ComponentRef } from "react";
 import { FlatList, Modal, Pressable, ScrollView, Switch, Text, View } from "react-native";
 import { t } from "./i18n.ts";
 import { usePalette } from "./theme.ts";
@@ -9,7 +9,8 @@ type Selection<T extends string | number> = {
   onChange: (value: T) => void;
 };
 
-/** Fills its line, or with `fit` only as wide as its labels; what does not fit scrolls sideways. */
+/** Fills its line, or with `fit` only as wide as its labels; what does not fit scrolls sideways,
+ * and a tab cut off at the edge comes into view when picked. */
 export function Segments<T extends string | number>({
   value,
   options,
@@ -17,8 +18,11 @@ export function Segments<T extends string | number>({
   fit = false,
 }: Selection<T> & { fit?: boolean }) {
   const c = usePalette();
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  const lefts = useRef(new Map<T, number>());
   return (
     <ScrollView
+      ref={scroller}
       horizontal
       showsHorizontalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
@@ -32,7 +36,13 @@ export function Segments<T extends string | number>({
             key={String(v)}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
-            onPress={() => onChange(v)}
+            onLayout={(e) => {
+              lefts.current.set(v, e.nativeEvent.layout.x);
+            }}
+            onPress={() => {
+              scroller.current?.scrollTo({ x: Math.max(0, (lefts.current.get(v) ?? 0) - 48) });
+              onChange(v);
+            }}
             style={{
               flexGrow: fit ? 0 : 1,
               alignItems: "center",
