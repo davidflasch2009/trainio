@@ -622,7 +622,7 @@ export const blaze = ({ b, fx, low, look, seen }: Scene): Shot => {
         dim(glory, 0.7),
         dim(violet, 0.1 + 0.3 * pulse(t, beats.blaze, 0.5)),
       );
-      b.shadow("hero", hero.body(t), [-0.8, floor + 5, -5], floor, gloom);
+      b.shadow("hero", hero.body(t), [-0.5, floor + 8, -3], floor, gloom);
       b.rocks(80, {
         ...stone,
         uFrom: [0, floor, -2],

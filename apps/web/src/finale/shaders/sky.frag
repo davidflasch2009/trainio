@@ -44,9 +44,9 @@ void main() {
   p = p * mix(.17, .11, deck) + uDrift.xz;
   #define CLOUD(q) (texture(uNoise, q).r * .56 + texture(uNoise, (q) * 2.7 + uTime * .006).r * .27 + texture(uNoise, (q) * 6.3 - uTime * .01).g * .17)
   float n = CLOUD(p), m = CLOUD(p + to);
-  float at = .62 - uCover * .3 - deck * .07;
+  float at = .62 - uCover * .3 - deck * .16;
   float body = tone(n, at + .03, .035) * smoothstep(.0, .12, high);
-  float light = (n - m) * 8. + (n - at) * .9;
+  float light = (n - m) * 8. + (n - at - deck * .1) * .9;
   vec3 cloud = mix(uCloudDark, uCloudLit, tone(light, .1, .12) * .42 + tone(light, .56, .09) * .58);
   cloud += uSunTint * pow(sun, 5.) * tone(at + .1 - n, 0., .06) * .5;
   cloud += uFlare * (tone(n, at + .12, .1) * .6 + .25);

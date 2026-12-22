@@ -202,7 +202,7 @@ export const blitz = ({ b, fx, look, seen }: Scene): Shot => {
     },
     front: (t) => {
       if (stamped(t, launch)) return;
-      const trace = Array.from({ length: 60 }, (_, i) => way(Math.max(beats.blitz, t - i * 0.009)));
+      const trace = Array.from({ length: 48 }, (_, i) => way(Math.max(beats.blitz, t - i * 0.006)));
       b.line(trace, (k) => 0.19 * alight(k), dim(glory, 0.5), 0, 1.2);
       b.line(trace, (k) => 0.06 * alight(k), white, 1, 0.8);
       fx.crackle(
@@ -1047,7 +1047,7 @@ export const nova = ({ b, fx, low, look, seen }: Scene): Shot => {
         uSize: r * 0.26,
         uLift: 0,
         uLife: 6.5,
-        uFire: 1.12,
+        uFire: 1.12 + 1.8 * Math.exp(-x * 4),
         uFlames: fire.flat(),
         uLit: dim(fire[3], 0.4),
         uShade: dim(fire[3], 0.1),

@@ -47,11 +47,12 @@ async function build() {
   await step();
   const [w, h] = [450, 975];
   resize(w, h);
-  /** What a pixel costs. The card wakes up slowly: only its fastest picture tells what it can do. */
+  /** What a pixel costs where the most is going on. The card wakes up slowly: only its fastest
+   *  picture tells what it can do. */
   const measure = async (left: number): Promise<number> => {
     if (!left) return Infinity;
     const from = performance.now();
-    render(beats.slam + 0.3 + left / 60, [0, 0]);
+    render(beats.boom + 0.4 + left / 60, [0, 0]);
     await painted();
     return Math.min((performance.now() - from) / (w * h), await measure(left - 1));
   };
