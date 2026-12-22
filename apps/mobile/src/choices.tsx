@@ -76,9 +76,10 @@ export function Picker<T extends string | number>({
           borderRadius: c.radius,
           paddingHorizontal: 12,
           paddingVertical: 8,
+          minHeight: 44,
           ...(title
-            ? ({ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44 } as const)
-            : { maxWidth: 170 }),
+            ? ({ flexDirection: "row", alignItems: "center", gap: 8 } as const)
+            : ({ justifyContent: "center", maxWidth: 170 } as const)),
         }}
       >
         {title && <Text style={{ color: c.textDim, flex: 1 }}>{title}</Text>}

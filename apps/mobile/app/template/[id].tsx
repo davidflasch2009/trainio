@@ -218,11 +218,12 @@ export default function TemplateEditor() {
                   />
                 </View>
               ) : (
-                <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-end" }}>
+                <View style={{ flexDirection: "row", gap: 8 }}>
                   <View style={{ gap: 4 }}>
                     <Text style={label}>{t("tpl.sets")}</Text>
                     <View
                       style={{
+                        minHeight: 44,
                         flexDirection: "row",
                         alignItems: "center",
                         backgroundColor: c.surface2,
@@ -257,7 +258,7 @@ export default function TemplateEditor() {
                       placeholder="8-12"
                       placeholderTextColor={c.textFaint}
                       onChangeText={(reps) => update(xi, { reps })}
-                      style={input}
+                      style={{ ...input, minHeight: 44 }}
                     />
                   </View>
                   <View style={{ gap: 4 }}>

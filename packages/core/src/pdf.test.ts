@@ -12,6 +12,7 @@ import {
   reportExercises,
   reportSpec,
   trainingLog,
+  pdfName,
 } from "./pdf.ts";
 
 const doc = (collection: Parameters<typeof keyOf>[0], id: string, data: Fields) => ({
@@ -75,4 +76,11 @@ test("the exercise report keeps the period's sessions and offers exercises with 
   expect(spec.row(report.sessions[0] ?? report.sessions[1]!)[0]).toBe("90×5");
   const late = model.workouts.find((w) => w.id === "late");
   expect(late && entryLine(model, f, late, 0, t)).toEqual(["Bench Press", "100×5"]);
+});
+
+test("a report is named after its exercise and the day", () => {
+  expect(pdfName("2026-12-22")).toBe("trainio-protokoll-2026-12-22.pdf");
+  expect(pdfName("2026-12-22", "Bankdrücken (eng)")).toBe(
+    "trainio-bankdruecken-eng-2026-12-22.pdf",
+  );
 });
