@@ -236,6 +236,8 @@ const steps: Step[] = [
     settings: { f_exercises: false },
     go: async (page) => {
       await library(page);
+      // A click retried on a moving page scrolls the list to a random place.
+      await settle(page);
       await page.locator(".ex-item", { hasText: "Bankdrücken" }).first().click();
       await page.locator(".modal-wrap.open canvas").waitFor();
     },
