@@ -768,7 +768,7 @@ export const near = (
   return {
     camera: view,
     focus: head,
-    rise: () => [0, 2.6 * calm, 0],
+    rise: (t) => [1.6 * calm * Math.sin(t * 7), 2.6 * calm, 0],
     fade: 3,
     light: () => ({
       ...night,
