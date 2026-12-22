@@ -64,12 +64,14 @@ async function build() {
 /** Compiles the shaders and paints the figures ahead of time: a little per frame, so that the page
  *  stays smooth, or fast when somebody waits. */
 export function prepare(waiting = false) {
-  if (waiting) pace = 200;
-  if (!stage || lost())
+  if (!stage || lost()) {
+    pace = 5;
     stage = build().catch((error: unknown) => {
       if (!lost()) console.error("[Trainio]", error);
       return null;
     });
+  }
+  if (waiting) pace = 200;
   return stage;
 }
 

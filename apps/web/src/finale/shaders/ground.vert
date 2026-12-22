@@ -11,7 +11,8 @@ float height(vec2 p) {
   float h = n * uRough * smoothstep(1.5, 26., length(p));
   float r = length(p - uCrater.xy) / max(uCrater.z, .01), rough = textureLod(uNoise, p * .09, 0.).r - .5;
   h -= uCrater.w * max(0., 1. - r * r) * (1. + rough * .5 * min(1., r));
-  return h + uCrater.w * .42 * exp(-pow((r - 1.1) * 4.5, 2.)) * (1. + rough * 1.6);
+  float rim = (r - 1.1) * 4.5;
+  return h + uCrater.w * .42 * exp(-rim * rim) * (1. + rough * 1.6);
 }
 
 void main() {

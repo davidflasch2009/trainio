@@ -306,5 +306,5 @@ export function createEffects(b: Brushes) {
     });
   };
 
-  return { impact, exchange, streak, tail, beam, crackle, blast };
+  return { exchange, streak, tail, beam, crackle, blast };
 }

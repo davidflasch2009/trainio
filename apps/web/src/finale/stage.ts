@@ -298,12 +298,25 @@ export function createStage(gl: WebGL2RenderingContext) {
 
   /** All that can be done ahead, bit by bit. */
   function* work() {
+    // The driver gets one at a time: the page has pictures of its own to show in between.
+    const programs = [...brushes.programs, down, up, streak, flow, flame, film, even, shard];
+    for (const p of programs) {
+      p.make();
+      yield "wait" as const;
+    }
     yield* brushes.prepare();
+    for (const p of programs) {
+      while (!p.ready()) yield "wait" as const;
+      p.read();
+      yield;
+    }
+    brushes.grain();
+    yield "wait" as const;
     // The driver builds a pipeline at its first draw: do that now, not in the middle of the show.
     resize(48, 96);
     for (const at of [0, ...Object.values(beats).filter((beat) => typeof beat === "number")]) {
       render(at + 0.02, [0, 0]);
-      yield;
+      yield "wait" as const;
     }
     resize(2, 2);
   }

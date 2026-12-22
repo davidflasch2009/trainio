@@ -60,7 +60,7 @@ void main() {
     return;
   }
   vec3 n = normalize(normal), eye = normalize(uEye - at);
-  float edge = 1. - max(0., dot(n, eye));
+  float edge = 1. - clamp(dot(n, eye), 0., 1.);
   if (uGhost > 0.) {
     color = vec4(uGlow * uGhost * (.25 + 1.6 * edge * edge), 0.);
     return;
@@ -71,7 +71,7 @@ void main() {
   /* Cloth lies in folds where it bends: at the hips, the knees and above the boots. */
   float fold = 0.;
   if (paint == 5 || paint == 3) {
-    vec3 bends = exp(-pow((still.y + vec3(.04, .47, .82)) * vec3(7., 6., 9.), vec3(2.)));
+    vec3 joints = (still.y + vec3(.04, .47, .82)) * vec3(7., 6., 9.), bends = exp(-joints * joints);
     float bent = bends.x + bends.y + bends.z, wave = texture(uNoise, vec2(still.x + still.z * .7, still.y * .45) * 1.1).r;
     day += (wave - .47) * (.5 + bent);
     fold = cel(bent * .09 - abs(fract(still.y * 7. + wave * 7.) - .5), 0.);

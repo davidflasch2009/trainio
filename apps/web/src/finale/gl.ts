@@ -3,42 +3,43 @@ import common from "./shaders/common.glsl?raw";
 
 type Value = number | readonly number[] | Float32Array | WebGLTexture;
 
+/** Compiling takes the driver a while: `make` sets it going, and once that is `ready`, `read` asks
+ *  for the inputs. Asked any earlier, the whole page would stand still. */
 export function program(gl: WebGL2RenderingContext, vertex: string, fragment: string) {
   const parallel = gl.getExtension("KHR_parallel_shader_compile");
   const p = gl.createProgram();
-  const parts = [
-    [gl.VERTEX_SHADER, vertex],
-    [gl.FRAGMENT_SHADER, fragment],
-  ] as const;
-  const shaders = parts.map(([type, source]) => {
-    const s = gl.createShader(type);
-    if (!s) throw new Error("shader lost");
-    gl.shaderSource(
-      s,
-      `#version 300 es\nprecision highp float;\nprecision highp int;\n${common}${source}`,
-    );
-    gl.compileShader(s);
-    gl.attachShader(p, s);
-    return s;
-  });
-  gl.linkProgram(p);
-  let uniforms: Map<string, { at: WebGLUniformLocation; type: number }> | null = null;
-  const read = () => {
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS))
-      throw new Error(shaders.map((s) => gl.getShaderInfoLog(s)).join("\n"));
-    const found = new Map<string, { at: WebGLUniformLocation; type: number }>();
-    const count = Number(gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS));
-    for (let i = 0; i < count; i++) {
-      const info = gl.getActiveUniform(p, i);
-      const at = info && gl.getUniformLocation(p, info.name);
-      if (at) found.set(info.name.replace("[0]", ""), { at, type: info.type });
-    }
-    return found;
-  };
+  const shaders: WebGLShader[] = [];
+  const uniforms = new Map<string, { at: WebGLUniformLocation; type: number }>();
   return {
+    make: () => {
+      for (const [type, source] of [
+        [gl.VERTEX_SHADER, vertex],
+        [gl.FRAGMENT_SHADER, fragment],
+      ] as const) {
+        const s = gl.createShader(type);
+        if (!s) throw new Error("shader lost");
+        gl.shaderSource(
+          s,
+          `#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\n${common}${source}`,
+        );
+        gl.compileShader(s);
+        gl.attachShader(p, s);
+        shaders.push(s);
+      }
+      gl.linkProgram(p);
+    },
     ready: () => !parallel || Boolean(gl.getProgramParameter(p, parallel.COMPLETION_STATUS_KHR)),
+    read: () => {
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS))
+        throw new Error(shaders.map((s) => gl.getShaderInfoLog(s)).join("\n"));
+      const count = Number(gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS));
+      for (let i = 0; i < count; i++) {
+        const info = gl.getActiveUniform(p, i);
+        const at = info && gl.getUniformLocation(p, info.name);
+        if (at) uniforms.set(info.name.replace("[0]", ""), { at, type: info.type });
+      }
+    },
     use: (values: Record<string, Value>) => {
-      uniforms ??= read();
       gl.useProgram(p);
       let unit = 0;
       for (const [name, value] of Object.entries(values)) {
@@ -102,7 +103,6 @@ export function target(
   return {
     texture: content,
     depth: depth ?? content,
-    size: [w, h] as const,
     bind,
     free: () => {
       gl.deleteTexture(content);

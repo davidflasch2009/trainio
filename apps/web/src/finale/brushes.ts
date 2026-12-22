@@ -116,17 +116,18 @@ export function createBrushes(gl: WebGL2RenderingContext, format: number) {
 
   /** Paints and sculpts everything bit by bit, so that the page stays smooth meanwhile. */
   function* prepare() {
-    while (!Object.values(draw).every((p) => p.ready())) yield "wait" as const;
-    noise.bind();
-    draw.noise.use({});
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    yield;
     for (const [name, paint] of [...faces, ...letterings]) {
       pictures.set(name, picture(gl, paint()));
       yield;
     }
     yield* cast.prepare();
   }
+  /** Paints the grain that everything rough is made of. */
+  const grain = () => {
+    noise.bind();
+    draw.noise.use({});
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  };
 
   let cam: Camera | null = null;
   let time = 0;
@@ -515,10 +516,11 @@ export function createBrushes(gl: WebGL2RenderingContext, format: number) {
   };
 
   return {
+    programs: Object.values(draw),
     prepare,
+    grain,
     begin,
     noise: noise.texture,
-    size: () => screen,
     sky,
     ground,
     rocks,
