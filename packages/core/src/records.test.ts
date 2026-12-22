@@ -140,6 +140,22 @@ const session = (list: [reps: number, weight: number][]): StrengthSession => ({
   fix: null,
 });
 
+test("an exercise twice in a workout counts together, saved or worked out again", () => {
+  const twice = workout("w1", "2026-01-01", [
+    entry("bench", [set(5, 100)]),
+    entry("bench", [set(10, 80)]),
+    entry("run", [set(0, 0, { durationSec: 600, distKm: 5 })]),
+    entry("run", [set(0, 0, { durationSec: 900 })]),
+  ]);
+  const { puts } = recordsAfter(twice, () => null, kindOf, "epley");
+  expect(puts.map((p) => p.fields)).toMatchObject([
+    { bestVolume: 1300 },
+    { bestDurSec: 1500, bestKm: 5, bestKmh: 30 },
+  ]);
+  const index = buildIndex([twice], meta, "epley");
+  for (const { id, fields } of puts) expect(recordOf(index, id, id)).toEqual(fields);
+});
+
 test("double progression goes up once every top set reaches the top of the range", () => {
   const target = { sets: 3, reps: "8-12" };
   expect(
