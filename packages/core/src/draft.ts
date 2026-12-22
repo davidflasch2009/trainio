@@ -852,7 +852,7 @@ export const replaceExercise = (
   autoSelect(
     entryEdit(draft, entryIndex, (e, d) => {
       const fresh = entryFor(exercise, { ...e.target, sets: e.sets.length }, ctx);
-      d.entries[entryIndex] = { ...fresh, target: { ...e.target }, note: e.note };
+      d.entries[entryIndex] = { ...fresh, target: { ...e.target, weightKg: null }, note: e.note };
     }),
   );
 

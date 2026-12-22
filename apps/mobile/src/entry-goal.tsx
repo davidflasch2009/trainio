@@ -15,11 +15,13 @@ import type { Model } from "@trainio/core/model";
 import { contextOf } from "@trainio/core/save";
 import { newId } from "@trainio/core/store";
 import { useState } from "react";
-import { Modal, Pressable, ScrollView, Switch, Text, TextInput, View } from "react-native";
+import { Keyboard, Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { OnOff } from "./choices.tsx";
 import { workoutDraft } from "./draft.ts";
-import { t } from "./i18n.ts";
+import { language, t } from "./i18n.ts";
 import { Icon } from "./icon.tsx";
 import { usePalette } from "./theme.ts";
+import { signedPad, TypedInput } from "./ui.tsx";
 
 /** Ziel at an exercise: work sets, reps or seconds, weight, rest, filling the open sets, note. */
 export function EntryGoalSheet({
@@ -51,9 +53,10 @@ export function EntryGoalSheet({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={t(d < 0 ? "goal.less" : "goal.more", { label })}
-      onPress={() =>
-        setGoal(bumpEntryGoal(goal, field, d, { sec, done, weightSteps: settings.weightSteps }))
-      }
+      onPress={() => {
+        Keyboard.dismiss();
+        setGoal(bumpEntryGoal(goal, field, d, { sec, done, weightSteps: settings.weightSteps }));
+      }}
       style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}
     >
       <Icon name={d < 0 ? "minus" : "plus"} size={18} color={c.text} />
@@ -69,15 +72,13 @@ export function EntryGoalSheet({
       }}
     >
       {button(field, label, -1)}
-      <TextInput
-        key={entryGoalText(goal, field)}
-        defaultValue={entryGoalText(goal, field)}
+      <TypedInput
+        value={entryGoalText(goal, field, language)}
+        commit={(text) => setGoal(typeEntryGoal(goal, field, text, done))}
         placeholder="–"
         placeholderTextColor={c.textFaint}
         accessibilityLabel={label}
-        keyboardType={field === "rest" ? "numbers-and-punctuation" : "decimal-pad"}
-        selectTextOnFocus
-        onEndEditing={(e) => setGoal(typeEntryGoal(goal, field, e.nativeEvent.text, done))}
+        keyboardType={field === "rest" ? signedPad : "decimal-pad"}
         style={{ color: c.text, fontWeight: "600", minWidth: 52, textAlign: "center" }}
       />
       {button(field, label, 1)}
@@ -102,6 +103,7 @@ export function EntryGoalSheet({
       <ScrollView
         style={{
           backgroundColor: c.surface,
+          flexGrow: 0,
           maxHeight: "85%",
           borderTopLeftRadius: 16,
           borderTopRightRadius: 16,
@@ -111,7 +113,7 @@ export function EntryGoalSheet({
       >
         <Text style={{ color: c.text, fontSize: 20, fontWeight: "700" }}>{entryName(t, en)}</Text>
         <Text style={{ color: c.accentText, fontWeight: "600" }}>
-          {entryGoalSummary(goal, sec, settings.unit, t)}
+          {entryGoalSummary(goal, sec, settings.unit, t, language)}
         </Text>
         <View style={row}>
           <View>
@@ -160,12 +162,7 @@ export function EntryGoalSheet({
         </View>
         <View style={row}>
           <Text style={label}>{t("goal.apply")}</Text>
-          <Switch
-            value={goal.apply}
-            onValueChange={(apply) => setGoal({ ...goal, apply })}
-            trackColor={{ true: c.accent, false: c.surface3 }}
-            thumbColor={goal.apply ? c.accentInk : c.surface}
-          />
+          <OnOff value={goal.apply} onChange={(apply) => setGoal({ ...goal, apply })} />
         </View>
         <Text style={{ color: c.textDim, fontSize: 12, fontWeight: "600" }}>{t("goal.note")}</Text>
         <TextInput

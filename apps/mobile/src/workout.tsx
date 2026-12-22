@@ -37,9 +37,9 @@ import { cardioSum, cardioText, goalsWithReached } from "@trainio/core/summary";
 import { workoutOf } from "@trainio/core/workouts";
 import { router } from "expo-router";
 import { newId } from "@trainio/core/store";
-import { fromUnit, parseNumber, weightInput, type Unit } from "@trainio/core/units";
+import { decimalText, fromUnit, parseNumber, weightInput, type Unit } from "@trainio/core/units";
 import { useEffect, useRef, useState, useSyncExternalStore, type ComponentRef } from "react";
-import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Alert, Keyboard, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Segments } from "./choices.tsx";
 import { useMinute, useNow, workoutDraft } from "./draft.ts";
@@ -57,6 +57,7 @@ import { WorkoutDetailsSheet } from "./workout-details.tsx";
 import { Prompt } from "./prompt.tsx";
 import { useRestAlarm } from "./rest-alarm.ts";
 import { Swipe } from "./swipe.tsx";
+import { signedPad, TypedInput } from "./ui.tsx";
 import { Collapsed } from "./workout-view.tsx";
 import {
   addExercisesSheet,
@@ -79,6 +80,7 @@ const ctxOf = (model: Model) => contextOf(model, Date.now(), newId);
 function complete(model: Model, ei: number, si: number) {
   const draft = workoutDraft.get();
   if (!draft) return;
+  Keyboard.dismiss();
   const result = completeSet(draft, ctxOf(model), ei, si);
   workoutDraft.set(result.draft);
   if (result.problem) Alert.alert(t(problemText[result.problem]));
@@ -131,7 +133,6 @@ function askFinish(model: Model, draft: Draft) {
   );
 }
 
-/** A number field that commits when the keyboard leaves it. */
 function Field({
   label,
   value,
@@ -143,22 +144,18 @@ function Field({
   label: string;
   value: string;
   hint: string;
-  keyboard: "decimal-pad" | "number-pad" | "numbers-and-punctuation";
+  keyboard: "decimal-pad" | "number-pad" | typeof signedPad;
   commit: (text: string) => void;
   c: Palette;
 }) {
   return (
-    <TextInput
+    <TypedInput
       accessibilityLabel={label}
-      key={value}
-      defaultValue={value}
+      value={value}
+      commit={commit}
       placeholder={hint}
       placeholderTextColor={c.textFaint}
       keyboardType={keyboard}
-      selectTextOnFocus
-      onEndEditing={(e) => {
-        if (e.nativeEvent.text !== value) commit(e.nativeEvent.text);
-      }}
       style={{
         flex: 1,
         textAlign: "center",
@@ -269,8 +266,8 @@ function SetRow({
         <Field
           c={c}
           label={t("wo.weight")}
-          value={weightInput(s.weightKg, unit)}
-          hint={weightInput(hints.weightKg, unit)}
+          value={weightInput(s.weightKg, unit, language)}
+          hint={weightInput(hints.weightKg, unit, language)}
           keyboard="decimal-pad"
           commit={(text) => {
             const v = parseNumber(text);
@@ -295,7 +292,7 @@ function SetRow({
           <Field
             c={c}
             label="RPE"
-            value={s.rpe === null ? "" : String(s.rpe).replace(".", ",")}
+            value={decimalText(s.rpe, language)}
             hint="RPE"
             keyboard="decimal-pad"
             commit={(text) => {
@@ -462,7 +459,7 @@ function CardioSets({
                 label={t("cd.duration")}
                 value={minutesText(s.durationSec)}
                 hint={hints.durationSec ? minutesText(hints.durationSec) : "min"}
-                keyboard="numbers-and-punctuation"
+                keyboard={signedPad}
                 commit={(text) => put(si, "durationSec", text)}
               />
               {dist ? (
@@ -698,8 +695,13 @@ function Entry({
   );
 }
 
-function Rest({ draft, now, c }: { draft: Draft; now: number; c: Palette }) {
-  const left = restLeft(draft, now);
+/** The clocks tick on their own, so the workout and its sheets do not render every second. */
+function Elapsed({ draft }: { draft: Draft }) {
+  return formatClock(elapsedSeconds(draft, useNow()));
+}
+
+function Rest({ draft, c }: { draft: Draft; c: Palette }) {
+  const left = restLeft(draft, useNow());
   if (left === null || !draft.rest) return null;
   const next = draft.rest.next;
   return (
@@ -749,7 +751,6 @@ export function Workout({ draft }: { draft: Draft }) {
   const c = usePalette();
   const insets = useSafeAreaInsets();
   const model = useModel();
-  const now = useNow();
   useRestAlarm(draft, model);
   const f = formatter(language, model.settings.unit);
   const openAt = openIndex(draft);
@@ -804,7 +805,8 @@ export function Workout({ draft }: { draft: Draft }) {
             {draft.name}
           </Text>
           <Text style={{ color: c.textDim, fontSize: 13, marginTop: 2 }}>
-            {`${formatClock(elapsedSeconds(draft, now))}  ·  ${done}/${sets.length} ${t("wo.sets")}`}
+            <Elapsed draft={draft} />
+            {`  ·  ${done}/${sets.length} ${t("wo.sets")}`}
           </Text>
         </View>
         <Pressable
@@ -837,7 +839,7 @@ export function Workout({ draft }: { draft: Draft }) {
         contentContainerStyle={{ gap: 10, padding: 16 }}
         keyboardShouldPersistTaps="handled"
       >
-        <Rest draft={draft} now={now} c={c} />
+        <Rest draft={draft} c={c} />
         {draft.entries.map((en, ei) => (
           <View
             key={en.uid}
@@ -948,6 +950,7 @@ export function Workout({ draft }: { draft: Draft }) {
       {sheet?.kind === "picker" ? (
         <ExercisePicker
           title={sheet.title}
+          single={sheet.single ?? false}
           onClose={close}
           onDone={(ids) => {
             close();

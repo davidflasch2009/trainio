@@ -29,6 +29,7 @@ import { language, t } from "./i18n.ts";
 import { Icon } from "./icon.tsx";
 import { saveSettings } from "./store.ts";
 import { usePalette, type Palette } from "./theme.ts";
+import { signedPad } from "./ui.tsx";
 import { vibrate } from "./haptics.ts";
 
 const mmss = (seconds: number) => {
@@ -134,6 +135,7 @@ export function HiitSetup({
       <ScrollView
         style={{
           backgroundColor: c.surface,
+          flexGrow: 0,
           maxHeight: "85%",
           borderTopLeftRadius: 16,
           borderTopRightRadius: 16,
@@ -177,7 +179,7 @@ export function HiitSetup({
               <TextInput
                 value={form[key]}
                 onChangeText={(v) => setForm({ ...form, [key]: v })}
-                keyboardType={key === "rounds" ? "number-pad" : "numbers-and-punctuation"}
+                keyboardType={key === "rounds" ? "number-pad" : signedPad}
                 style={{
                   color: c.text,
                   backgroundColor: c.surface2,
@@ -368,7 +370,13 @@ export function HiitRunning({ model, onClose }: { model: Model; onClose: () => v
     );
   }
   return (
-    <Modal visible animationType="slide" onRequestClose={onClose}>
+    <Modal
+      visible
+      statusBarTranslucent
+      navigationBarTranslucent
+      animationType="slide"
+      onRequestClose={onClose}
+    >
       <View
         style={{
           flex: 1,

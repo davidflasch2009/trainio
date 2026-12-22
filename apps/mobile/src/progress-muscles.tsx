@@ -106,29 +106,27 @@ function BodySvg({
     )),
   );
   return (
-    <Svg
-      viewBox={box.join(" ")}
-      style={{ flex: 1, aspectRatio: box[2] / box[3], maxWidth: 260 }}
-      accessibilityLabel={t(front ? "mu.mapFront" : "mu.mapBack")}
-    >
-      <Defs>{cuts}</Defs>
-      <Path d={v.outline} fill={k.fig} stroke={k.line} strokeWidth={1.4} strokeLinejoin="round" />
-      {v.common.map((d) => (
-        <Path key={d} d={d} fill={k.fig} />
-      ))}
-      {half("l")}
-      <G transform={`translate(${2 * axis} 0) scale(-1 1)`}>{half("r")}</G>
-      <Label
-        x={axis}
-        y={box[1] + box[3] - 15}
-        fill={c.textFaint}
-        fontSize={36}
-        fontWeight="700"
-        textAnchor="middle"
-      >
-        {t(front ? "mu.front" : "mu.back")}
-      </Label>
-    </Svg>
+    <View style={{ flex: 1, aspectRatio: box[2] / box[3], maxWidth: 260 }}>
+      <Svg viewBox={box.join(" ")} accessibilityLabel={t(front ? "mu.mapFront" : "mu.mapBack")}>
+        <Defs>{cuts}</Defs>
+        <Path d={v.outline} fill={k.fig} stroke={k.line} strokeWidth={1.4} strokeLinejoin="round" />
+        {v.common.map((d) => (
+          <Path key={d} d={d} fill={k.fig} />
+        ))}
+        {half("l")}
+        <G transform={`translate(${2 * axis} 0) scale(-1 1)`}>{half("r")}</G>
+        <Label
+          x={axis}
+          y={box[1] + box[3] - 15}
+          fill={c.textFaint}
+          fontSize={36}
+          fontWeight="700"
+          textAnchor="middle"
+        >
+          {t(front ? "mu.front" : "mu.back")}
+        </Label>
+      </Svg>
+    </View>
   );
 }
 
@@ -161,6 +159,7 @@ function RegionSheet({
       <ScrollView
         style={{
           backgroundColor: c.surface,
+          flexGrow: 0,
           maxHeight: "70%",
           borderTopLeftRadius: 16,
           borderTopRightRadius: 16,

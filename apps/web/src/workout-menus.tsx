@@ -51,7 +51,7 @@ import { pickExercises } from "./picker.tsx";
 import { openPlates } from "./plates.tsx";
 import { rawDoc, store, workoutDraft } from "./store.ts";
 import { toast } from "./toast.tsx";
-import { replay, t, useClock } from "./ui.tsx";
+import { language, replay, t, useClock } from "./ui.tsx";
 import {
   addExercisesTo,
   cancel,
@@ -305,8 +305,8 @@ function GoalEditor({ dialog, model, ei }: { dialog: Dialog<boolean>; model: Mod
   );
   const [typing, setTyping] = useState<{ field: EntryGoalField; text: string } | null>(null);
   if (!en || !goal) return null;
-  const shownValue = (field: EntryGoalField) => entryGoalText(goal, field);
-  const summary = entryGoalSummary(goal, sec, settings.unit, t);
+  const shownValue = (field: EntryGoalField) => entryGoalText(goal, field, language);
+  const summary = entryGoalSummary(goal, sec, settings.unit, t, language);
   const bump = (field: EntryGoalField, d: 1 | -1) => {
     vibrate(settings, 6);
     setGoal(bumpEntryGoal(goal, field, d, { sec, done: doneN, weightSteps: settings.weightSteps }));

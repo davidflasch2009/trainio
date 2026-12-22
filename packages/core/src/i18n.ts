@@ -337,7 +337,7 @@ const en = {
   "tpl.newTitle": "New workout",
   "tpl.name": "Workout name",
   "tpl.namePlaceholder": "e.g. Push, Legs, Upper body A",
-  "tpl.summary": "{exercises} exercises · {sets} sets · approx. {minutes} min",
+  "tpl.summary": "{exercises} · {sets} · approx. {minutes} min",
   "tpl.empty": "No exercises yet – add some from the library.",
   "tpl.uniTitle": "Unilateral: log left and right separately",
   "tpl.up": "Move up",
@@ -682,7 +682,7 @@ const en = {
   "cd.intervals": "Intervals",
   "hiit.title": "Interval timer",
   "hiit.info":
-    "Times in minutes, e.g. 4 or 0:30. Hard: so much resistance that only single words still work. Easy: keep pedalling calmly. Each change comes with sound and vibration, the screen stays on.",
+    "Times in minutes, e.g. 4 or 0.5. Hard: so much resistance that only single words still work. Easy: keep pedalling calmly. Each change comes with sound and vibration, the screen stays on.",
   "hiit.warm": "Warm-up",
   "hiit.work": "Hard",
   "hiit.rest": "Easy",
@@ -2481,7 +2481,7 @@ const de: Record<Key, Message> = {
   "tpl.newTitle": "Neues Workout",
   "tpl.name": "Name des Workouts",
   "tpl.namePlaceholder": "z. B. Push, Beine, Oberkörper A",
-  "tpl.summary": "{exercises} Übungen · {sets} Sätze · ca. {minutes} min",
+  "tpl.summary": "{exercises} · {sets} · ca. {minutes} min",
   "tpl.empty": "Noch keine Übungen – füge welche aus der Bibliothek hinzu.",
   "tpl.uniTitle": "Einseitig: links und rechts getrennt erfassen",
   "tpl.up": "Nach oben",
@@ -2831,7 +2831,7 @@ const de: Record<Key, Message> = {
   "cd.intervals": "Intervalle",
   "hiit.title": "Intervall-Timer",
   "hiit.info":
-    "Zeiten in Minuten, z. B. 4 oder 0:30. Hart: so viel Widerstand, dass nur noch einzelne Wörter gehen. Locker: ruhig weitertreten. Beim Wechsel kommen Ton und Vibration, der Bildschirm bleibt an.",
+    "Zeiten in Minuten, z. B. 4 oder 0,5. Hart: so viel Widerstand, dass nur noch einzelne Wörter gehen. Locker: ruhig weitertreten. Beim Wechsel kommen Ton und Vibration, der Bildschirm bleibt an.",
   "hiit.warm": "Aufwärmen",
   "hiit.work": "Hart",
   "hiit.rest": "Locker",
@@ -4372,6 +4372,15 @@ const seedText = (t: Translate, id: string, stored: string, column: 1 | 6, index
 };
 export const exerciseName = (t: Translate, e: { id: string; name: string } | undefined) =>
   e ? seedText(t, e.id, e.name, 1, 0) : "";
+/** Orders exercises by name; one collator for all, since on Hermes each `localeCompare` with a
+ *  language builds its own (2.5 s for the library). */
+export const byExerciseName = (t: Translate, language: Language) => {
+  const { compare } = new Intl.Collator(language);
+  return (
+    a: { id: string; name: string } | undefined,
+    b: { id: string; name: string } | undefined,
+  ) => compare(exerciseName(t, a), exerciseName(t, b));
+};
 export const entryName = (t: Translate, entry: { exerciseId: string; exerciseName: string }) =>
   exerciseName(t, { id: entry.exerciseId, name: entry.exerciseName });
 export const exerciseTip = (t: Translate, e: { id: string; notes: string }) =>

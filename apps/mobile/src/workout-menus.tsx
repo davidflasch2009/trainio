@@ -45,7 +45,7 @@ import { rawDoc, store } from "./store.ts";
 export type Sheet =
   | { kind: "menu"; title: string; items: (MenuItem | false)[]; pick: (key: string) => void }
   | { kind: "prompt"; spec: PromptSpec }
-  | { kind: "picker"; title: string; done: (ids: string[]) => void }
+  | { kind: "picker"; title: string; single?: boolean; done: (ids: string[]) => void }
   | { kind: "plates"; kg: number | null; at: PlateAt | null }
   | { kind: "goal"; ei: number }
   | { kind: "details" }
@@ -152,6 +152,7 @@ export function exerciseMenu(model: Model, draft: Draft, ei: number, open: Open)
       open({
         kind: "picker",
         title: t("wx.replace"),
+        single: true,
         done: ([id]) => {
           const exercise = id ? model.exerciseById.get(id) : undefined;
           if (exercise) commit((d) => replaceExercise(d, ctxOf(model), ei, exercise));

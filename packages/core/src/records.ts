@@ -20,16 +20,25 @@ const round = (value: number, digits: number) => {
 
 type Bests = { bestWeightKg: number; best1RM: number; bestVolume: number; bestReps: number };
 
+/** A workout counts once, however many times it lists the exercise. */
+const byWorkout = <T extends { workoutId: string }>(sessions: readonly T[]) => {
+  const groups = new Map<string, T[]>();
+  for (const s of sessions) groups.set(s.workoutId, [...(groups.get(s.workoutId) ?? []), s]);
+  return [...groups.values()];
+};
+
 const bestsOf = (sessions: readonly StrengthSession[]): Bests => {
   let weight = 0;
   let best1 = 0;
-  let volume = 0;
   let reps = 0;
   for (const s of sessions) {
     best1 = Math.max(best1, s.best);
-    volume = Math.max(volume, s.volume);
     weight = Math.max(weight, s.maxWeight);
   }
+  const volume = Math.max(
+    0,
+    ...byWorkout(sessions).map((same) => same.reduce((sum, s) => sum + s.volume, 0)),
+  );
   for (const s of sessions)
     for (const x of s.list)
       if (!x.fix && x.reps >= 1 && x.weight === weight && x.reps > reps) reps = x.reps;
@@ -60,11 +69,15 @@ export function recordOf(index: Index, exerciseId: string, name: string): JsonOb
     let seconds = 0;
     let km = 0;
     let kmh = 0;
-    for (const s of sessions) {
-      if (s.kind !== "cardio") continue;
-      seconds = Math.max(seconds, s.seconds);
-      km = Math.max(km, s.km);
-      if (kmhValid(s.km, s.seconds)) kmh = Math.max(kmh, s.kmh);
+    for (const same of byWorkout(sessions.filter((s) => s.kind === "cardio"))) {
+      const totals = cardioTotals(
+        same
+          .flatMap((s) => s.list)
+          .map((s) => ({ done: true, warmup: false, durationSec: s.seconds, distKm: s.km })),
+      );
+      seconds = Math.max(seconds, totals.seconds);
+      km = Math.max(km, totals.km);
+      kmh = Math.max(kmh, totals.kmh);
     }
     return {
       exerciseId,
@@ -129,7 +142,9 @@ export function entryBests(sets: readonly WorkoutSet[], formula: E1rmFormula): E
   return out;
 }
 
-export const cardioTotals = (sets: readonly WorkoutSet[]) => {
+export const cardioTotals = (
+  sets: readonly Pick<WorkoutSet, "done" | "warmup" | "durationSec" | "distKm" | "level">[],
+) => {
   let seconds = 0;
   let km = 0;
   let timedSeconds = 0;

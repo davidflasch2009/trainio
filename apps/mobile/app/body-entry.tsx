@@ -25,7 +25,7 @@ export default function BodyEntry() {
   const today = isoDate();
   const entry = model.bodyEntries.find((e) => e.id === id) ?? null;
   const [d, setD] = useState(() =>
-    bodyForm(entry, model.bodyWeights.at(-1)?.kg ?? null, unit, today),
+    bodyForm(entry, model.bodyWeights.at(-1)?.kg ?? null, unit, today, language),
   );
   const set = (patch: Partial<BodyForm>) => setD({ ...d, ...patch });
   const save = () => {

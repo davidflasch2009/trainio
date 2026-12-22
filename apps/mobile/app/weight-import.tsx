@@ -6,8 +6,9 @@ import { toUnit } from "@trainio/core/units";
 import { File } from "expo-file-system";
 import { router } from "expo-router";
 import { useDeferredValue, useState } from "react";
-import { Alert, Pressable, ScrollView, Switch, Text, TextInput, View } from "react-native";
+import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { OnOff } from "../src/choices.tsx";
 import { LineChart } from "../src/charts.tsx";
 import { EditorHead } from "../src/editor-head.tsx";
 import { language, t } from "../src/i18n.ts";
@@ -164,13 +165,7 @@ export default function WeightImport() {
                   </Text>
                   <Text style={{ color: c.textDim, fontSize: 12 }}>{t("imp.weightDupSub")}</Text>
                 </View>
-                <Switch
-                  accessibilityLabel={t("imp.weightOver")}
-                  value={over}
-                  onValueChange={setOver}
-                  trackColor={{ true: c.accent, false: c.surface3 }}
-                  thumbColor={over ? c.accentInk : c.surface}
-                />
+                <OnOff value={over} onChange={setOver} label={t("imp.weightOver")} />
               </View>
             ) : null}
           </>

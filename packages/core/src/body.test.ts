@@ -119,7 +119,7 @@ test("the phase form checks dates and rate and fills the default name", () => {
       rateMax: -0.25,
     },
   });
-  expect([rateIn(-0.25, "kg"), rateOut("−250", "kg"), rateIn(null, "lb")]).toEqual([
+  expect([rateIn(-0.25, "kg", "de"), rateOut("−250", "kg"), rateIn(null, "lb", "de")]).toEqual([
     "-250",
     -0.25,
     "",
@@ -128,7 +128,7 @@ test("the phase form checks dates and rate and fills the default name", () => {
 });
 
 test("the body editor saves what is valid, in kg, keeps what it does not show, and names the first problem", () => {
-  const empty = bodyForm(null, 80, "kg", "2026-12-20");
+  const empty = bodyForm(null, 80, "kg", "2026-12-20", "de");
   expect(empty).toEqual({ date: "2026-12-20", weight: "80", notes: "" });
   const save = (patch: Partial<BodyForm>, raw?: JsonObject) =>
     savedBodyEntry({ ...empty, ...patch }, "kg", "2026-12-20", raw, 5);
@@ -169,7 +169,9 @@ test("the body editor saves what is valid, in kg, keeps what it does not show, a
   expect(save({ weight: "" }, { bodyFatPct: 14.2 }).fields).toMatchObject({ bodyWeightKg: null });
   const lb = savedBodyEntry({ ...empty, weight: "200" }, "lb", "2026-12-20", undefined, 5);
   expect(lb.fields?.bodyWeightKg).toBe(90.72);
-  expect(bodyForm({ date: "2026-12-01", bodyWeightKg: 79.5, notes: "n" }, 80, "kg", "")).toEqual({
+  expect(
+    bodyForm({ date: "2026-12-01", bodyWeightKg: 79.5, notes: "n" }, 80, "kg", "", "de"),
+  ).toEqual({
     date: "2026-12-01",
     weight: "79,5",
     notes: "n",
@@ -182,14 +184,14 @@ test("the body editor saves what is valid, in kg, keeps what it does not show, a
 });
 
 test("the rate goal editor suggests, keeps typed ranges and saves in order", () => {
-  expect(rateForm({}, "kg")).toEqual({ type: "", min: "", max: "" });
-  const stored = rateForm({ bwRate: { type: "cut", min: -0.5, max: -0.25 } }, "kg");
+  expect(rateForm({}, "kg", "de")).toEqual({ type: "", min: "", max: "" });
+  const stored = rateForm({ bwRate: { type: "cut", min: -0.5, max: -0.25 } }, "kg", "de");
   expect(stored).toEqual({ type: "cut", min: "-500", max: "-250" });
   // the suggested cut range follows to bulk; a typed range stays
-  expect(pickRateGoal(stored, "bulk", "kg")).toEqual({ type: "bulk", min: "0", max: "200" });
+  expect(pickRateGoal(stored, "bulk", "kg", "de")).toEqual({ type: "bulk", min: "0", max: "200" });
   const typed = { type: "cut", min: "-300", max: "-100" } as const;
-  expect(pickRateGoal(typed, "bulk", "kg")).toEqual({ ...typed, type: "bulk" });
-  expect(pickRateGoal({ type: "", min: "", max: "" }, "maintain", "kg").min).toBe("-200");
+  expect(pickRateGoal(typed, "bulk", "kg", "de")).toEqual({ ...typed, type: "bulk" });
+  expect(pickRateGoal({ type: "", min: "", max: "" }, "maintain", "kg", "de").min).toBe("-200");
   expect(savedRate({ type: "", min: "1", max: "" }, "kg")).toEqual({ bwRate: null });
   expect(savedRate({ type: "cut", min: " ", max: "" }, "kg")).toEqual({ problem: "body.rateNeed" });
   expect(savedRate({ type: "cut", min: "-100", max: "" }, "kg")).toEqual({
