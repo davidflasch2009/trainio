@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Modal, Pressable, FlatList, Text, View } from "react-native";
+import { FlatList, Modal, Pressable, ScrollView, Switch, Text, View } from "react-native";
 import { t } from "./i18n.ts";
 import { usePalette } from "./theme.ts";
 
@@ -8,16 +8,22 @@ type Selection<T extends string | number> = {
   options: readonly (readonly [T, string])[];
   onChange: (value: T) => void;
 };
-export function Segments<T extends string | number>({ value, options, onChange }: Selection<T>) {
+
+/** Fills its line, or with `fit` only as wide as its labels; what does not fit scrolls sideways. */
+export function Segments<T extends string | number>({
+  value,
+  options,
+  onChange,
+  fit = false,
+}: Selection<T> & { fit?: boolean }) {
   const c = usePalette();
   return (
-    <View
-      style={{
-        flexDirection: "row",
-        backgroundColor: c.surface2,
-        borderRadius: c.radius,
-        padding: 3,
-      }}
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      style={{ flexGrow: 0, backgroundColor: c.surface2, borderRadius: c.radius }}
+      contentContainerStyle={{ flexGrow: fit ? 0 : 1, padding: 3 }}
     >
       {options.map(([v, label]) => {
         const on = String(value) === String(v);
@@ -28,12 +34,12 @@ export function Segments<T extends string | number>({ value, options, onChange }
             accessibilityState={{ selected: on }}
             onPress={() => onChange(v)}
             style={{
-              flex: 1,
+              flexGrow: fit ? 0 : 1,
               alignItems: "center",
               minHeight: 36,
               justifyContent: "center",
               paddingVertical: 7,
-              paddingHorizontal: 8,
+              paddingHorizontal: 12,
               borderRadius: c.radius - 2,
               backgroundColor: on ? c.surface : "transparent",
             }}
@@ -51,7 +57,29 @@ export function Segments<T extends string | number>({ value, options, onChange }
           </Pressable>
         );
       })}
-    </View>
+    </ScrollView>
+  );
+}
+
+/** A switch. Android's thumb is larger than its track, so it must stand out from the card too. */
+export function OnOff({
+  value,
+  onChange,
+  label,
+}: {
+  value: boolean;
+  onChange: (on: boolean) => void;
+  label?: string;
+}) {
+  const c = usePalette();
+  return (
+    <Switch
+      accessibilityLabel={label}
+      value={value}
+      onValueChange={onChange}
+      trackColor={{ true: `${c.accent}66`, false: c.surface3 }}
+      thumbColor={value ? c.accent : c.textFaint}
+    />
   );
 }
 
