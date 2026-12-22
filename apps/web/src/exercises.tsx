@@ -8,6 +8,7 @@ import {
 } from "@trainio/core/exercises";
 import type { Format } from "@trainio/core/format";
 import {
+  byExerciseName,
   exerciseName,
   categoryLabel,
   equipmentLabel,
@@ -24,8 +25,7 @@ import { Dropdown, EmptyState, language, relDays, t } from "./ui.tsx";
 const regionKeys = regions.map(([region]) => region);
 let query = "";
 export const exerciseQuery = () => query;
-const byName = (a: Exercise, b: Exercise) =>
-  exerciseName(t, a).localeCompare(exerciseName(t, b), language);
+const byName = byExerciseName(t, language);
 const sortLabels = {
   az: "sort.az",
   recent: "sort.recent",

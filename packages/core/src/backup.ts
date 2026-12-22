@@ -1,3 +1,4 @@
+import { compareDays } from "./dates.ts";
 import { collections, entriesOf, keyOf, type Collection, type Fields } from "./docs.ts";
 import { isObject, type Json } from "./json.ts";
 import type { Doc } from "./store.ts";
@@ -112,7 +113,7 @@ export function workoutsCsv(
     .filter((f) => /^\d{4}-\d{2}-\d{2}$/.test(date(f)))
     .toSorted(
       (a, b) =>
-        date(a).localeCompare(date(b)) || Number(a.startedAt ?? 0) - Number(b.startedAt ?? 0),
+        compareDays(date(a), date(b)) || Number(a.startedAt ?? 0) - Number(b.startedAt ?? 0),
     );
   const rows = workouts.flatMap((w) =>
     objects(w.entries).flatMap((en) =>

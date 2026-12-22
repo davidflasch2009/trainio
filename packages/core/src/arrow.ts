@@ -1,4 +1,4 @@
-import { isDay } from "./dates.ts";
+import { compareDays, isDay } from "./dates.ts";
 import { entriesOf, keyOf, type Fields, type Put } from "./docs.ts";
 import {
   categories,
@@ -391,7 +391,7 @@ export function analyzeArrow(
       },
     ];
   });
-  items.sort((a, b) => a.date.localeCompare(b.date));
+  items.sort((a, b) => compareDays(a.date, b.date));
 
   const block = new Map(
     objects(json.exercises).flatMap((e) =>

@@ -4372,6 +4372,15 @@ const seedText = (t: Translate, id: string, stored: string, column: 1 | 6, index
 };
 export const exerciseName = (t: Translate, e: { id: string; name: string } | undefined) =>
   e ? seedText(t, e.id, e.name, 1, 0) : "";
+/** Orders exercises by name; one collator for all, since on Hermes each `localeCompare` with a
+ *  language builds its own (2.5 s for the library). */
+export const byExerciseName = (t: Translate, language: Language) => {
+  const { compare } = new Intl.Collator(language);
+  return (
+    a: { id: string; name: string } | undefined,
+    b: { id: string; name: string } | undefined,
+  ) => compare(exerciseName(t, a), exerciseName(t, b));
+};
 export const entryName = (t: Translate, entry: { exerciseId: string; exerciseName: string }) =>
   exerciseName(t, { id: entry.exerciseId, name: entry.exerciseName });
 export const exerciseTip = (t: Translate, e: { id: string; notes: string }) =>

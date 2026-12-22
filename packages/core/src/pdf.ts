@@ -1,8 +1,8 @@
 import type { CardioSession, Session, SetItem, StrengthSession } from "./analytics.ts";
-import { dayNumber, formatClock } from "./dates.ts";
+import { compareDays, dayNumber, formatClock } from "./dates.ts";
 import { cardioOf, kindOf, type Cardio } from "./exercises.ts";
 import type { Format } from "./format.ts";
-import { entryName, exerciseName, type Translate } from "./i18n.ts";
+import { byExerciseName, entryName, exerciseName, type Translate } from "./i18n.ts";
 import type { Model } from "./model.ts";
 import { cardioTotals } from "./records.ts";
 import { cardioText } from "./summary.ts";
@@ -19,7 +19,7 @@ export const rangeStart = (range: PdfRange, today: number) =>
 export function trainingLog(model: Model, from: number) {
   const workouts = model.workouts
     .filter((w) => dayNumber(w.date) >= from)
-    .toSorted((a, b) => a.date.localeCompare(b.date) || a.startedAt - b.startedAt);
+    .toSorted((a, b) => compareDays(a.date, b.date) || a.startedAt - b.startedAt);
   const rows = model.index.rows.filter((r) => r.day >= from);
   const sum = (pick: (r: (typeof rows)[number]) => number) =>
     rows.reduce((total, r) => total + pick(r), 0);
@@ -47,15 +47,12 @@ export function exerciseReport(model: Model, exerciseId: string, from: number) {
 }
 
 /** The exercises with sessions, by name: the report's choice. */
-export const reportExercises = (model: Model, t: Translate) =>
-  [...model.index.sessions.keys()]
+export const reportExercises = (model: Model, t: Translate) => {
+  const byName = byExerciseName(t, "de");
+  return [...model.index.sessions.keys()]
     .filter((id) => model.exerciseById.has(id))
-    .toSorted((a, b) =>
-      exerciseName(t, model.exerciseById.get(a)).localeCompare(
-        exerciseName(t, model.exerciseById.get(b)),
-        "de",
-      ),
-    );
+    .toSorted((a, b) => byName(model.exerciseById.get(a), model.exerciseById.get(b)));
+};
 
 const km = (f: Format, v: number) => `${f.number(v, v < 100 ? 2 : 1)} km`;
 const sum = (list: readonly number[]) => list.reduce((a, b) => a + b, 0);

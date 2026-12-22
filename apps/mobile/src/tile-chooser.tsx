@@ -119,6 +119,7 @@ export function TileChooser() {
       {picking ? (
         <ExercisePicker
           title={t("look.tileLiftTitle")}
+          single
           onClose={() => setPicking(null)}
           onDone={(ids) => {
             const id = ids[0];

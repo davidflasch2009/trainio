@@ -1,5 +1,5 @@
 import { workoutScore, type Index, type Row, type StrengthSession } from "./analytics.ts";
-import { dayNumber, isoDate } from "./dates.ts";
+import { compareDays, dayNumber, isoDate } from "./dates.ts";
 import type { Json, JsonObject } from "./json.ts";
 
 /* ---------- Period: the range every progress view looks at ---------- */
@@ -52,7 +52,7 @@ export function phasesOf(settings: JsonObject) {
         },
       ];
     })
-    .sort((a, b) => b.from.localeCompare(a.from));
+    .sort((a, b) => compareDays(b.from, a.from));
 }
 
 /** The period shown until one is chosen: the setting `progPeriod` (a deleted phase: everything), else 3 months. */
