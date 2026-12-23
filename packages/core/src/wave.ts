@@ -39,8 +39,8 @@ export const swing = {
 /** Degrees and points a part is turned and moved by. */
 export const still = { x: 0, y: 0, turnX: 0, turnY: 0, turn: 0, scale: 1 };
 
-/** Where a part is drawn to until the blow, when the wave gets there, and how far it pushes. What
- *  sits `inside` another part moves with it and needs less of its own. */
+/** When the wave gets to a part and how far it pushes it; until the blow the part is drawn the other
+ *  way by `pull` of that. What sits `inside` another part moves with it and needs less of its own. */
 export function motionOf(part: Box, button: Box, screen: Size, inside = false) {
   const reach = reachOf(button, screen);
   const [x, y] = middle(part);
@@ -53,7 +53,7 @@ export function motionOf(part: Box, button: Box, screen: Size, inside = false) {
   const dy = struck ? 0 : ((y - by) / far) * force;
   return {
     at: beats.gone - (beats.gone - beats.hit) * Math.max(0, 1 - far / reach) ** (1 / slowing),
-    pull: { ...still, x: dx * -7, y: dy * -7, scale: struck ? 0.88 : 1 },
+    pull: struck ? -0.67 : -0.09,
     push: {
       x: dx * 78,
       y: dy * 78,

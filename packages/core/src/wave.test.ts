@@ -23,9 +23,9 @@ test("the wave throws every part away from the button when its front gets there"
 });
 
 test("the struck button stays where it is, and everything rests in the end", () => {
-  const { at, pull, push } = motionOf(button, button, screen);
+  const { at, push } = motionOf(button, button, screen);
   expect(at).toBeCloseTo(beats.hit);
-  expect(Math.hypot(pull.x, pull.y, push.x, push.y, push.turn)).toBe(0);
+  expect(Math.hypot(push.x, push.y, push.turn)).toBe(0);
   expect(swing.steps.at(-1)).toBeCloseTo(0);
   const last = Math.max(...parts.map((p) => motionOf(p, button, screen).at));
   expect(last + swing.lasts).toBeLessThanOrEqual(beats.end);

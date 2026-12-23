@@ -86,15 +86,16 @@ export async function play(from: Element, settings: Settings) {
     return [{ el, own, ...motionOf(box, button, screen, inside) }];
   });
   for (const { el, own, at, pull, push } of parts) {
-    const rest = own + transformOf(still);
-    el.animate(
-      { transform: [rest, own + transformOf(pull)] },
-      { duration: beats.hit * 1000, easing: "ease-in" },
-    );
-    el.animate(
-      { transform: [rest, own + transformOf(push)] },
-      { delay: at * 1000, duration: swing.lasts * 1000, easing: `linear(${swing.steps.join()})` },
-    );
+    const pushed = { transform: [own + transformOf(still), own + transformOf(push)] };
+    el.animate(pushed, {
+      duration: beats.hit * 1000,
+      easing: `linear(0, ${pull / 4}, ${pull})`,
+    });
+    el.animate(pushed, {
+      delay: at * 1000,
+      duration: swing.lasts * 1000,
+      easing: `linear(${swing.steps.join()})`,
+    });
   }
   // What the dialog darkened gets its light back from the wave.
   from
