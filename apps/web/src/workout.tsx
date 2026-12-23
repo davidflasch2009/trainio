@@ -31,6 +31,7 @@ import { nf } from "./charts.tsx";
 import { openExerciseDetail } from "./exercise-detail.tsx";
 import { Modal, openDialog, type Dialog } from "./dialogs.tsx";
 import { playSound, vibrate } from "./feedback.ts";
+import { finaleOf } from "./finales.ts";
 import { Icon } from "./icons.tsx";
 import { workoutDraft } from "./store.ts";
 import { toast } from "./toast.tsx";
@@ -122,10 +123,9 @@ export function ActiveWorkout({ model, draft, f }: { model: Model; draft: Draft;
 
   useEffect(swipeSets, []);
   useEffect(keypad, []);
-  const finale = settings.animeFinale && motionFull(settings);
   useEffect(() => {
-    if (finale) void import("./finale/finale.ts").then((m) => m.prepare());
-  }, [finale]);
+    void finaleOf(settings).then((finale) => void finale?.prepare());
+  }, [settings]);
   useLayoutEffect(syncKeypad);
 
   useLayoutEffect(() => {

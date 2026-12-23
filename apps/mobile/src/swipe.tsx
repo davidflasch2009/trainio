@@ -3,6 +3,7 @@ import { Animated, PanResponder, Text, View } from "react-native";
 import { t } from "./i18n.ts";
 import { Icon } from "./icon.tsx";
 import type { Palette } from "./theme.ts";
+import { Loose } from "./wave.tsx";
 
 /** A set row that swipes: right ticks it off (or back), left deletes it; it takes effect from
  * a quarter of the width, shorter lets go without doing anything. */
@@ -43,7 +44,7 @@ export function Swipe({
     });
   }, [x, width, onRight, onLeft]);
   return (
-    <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+    <Loose inside onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       {side ? (
         <View
           style={{
@@ -82,6 +83,6 @@ export function Swipe({
       >
         {children}
       </Animated.View>
-    </View>
+    </Loose>
   );
 }

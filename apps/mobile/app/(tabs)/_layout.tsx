@@ -1,6 +1,7 @@
 import type { IconName } from "@trainio/core/icons";
 import { feature } from "@trainio/core/settings";
 import { router, Tabs } from "expo-router";
+import { BottomTabBar, type BottomTabBarProps } from "expo-router/js-tabs";
 import { Storage } from "expo-sqlite/kv-store";
 import { useEffect } from "react";
 import type { ColorValue } from "react-native";
@@ -8,11 +9,18 @@ import { t } from "../../src/i18n.ts";
 import { Icon } from "../../src/icon.tsx";
 import { useModel } from "../../src/store.ts";
 import { usePalette } from "../../src/theme.ts";
+import { Loose } from "../../src/wave.tsx";
 
 const tabIcon = (name: IconName) =>
   function TabIcon({ color }: { color: ColorValue }) {
     return <Icon name={name} color={typeof color === "string" ? color : "#9b9a97"} />;
   };
+
+const tabBar = (props: BottomTabBarProps) => (
+  <Loose>
+    <BottomTabBar {...props} />
+  </Loose>
+);
 
 const tabs = [
   ["index", "tab.start", tabIcon("home")],
@@ -53,6 +61,7 @@ export default function TabsLayout() {
   return (
     <Tabs
       backBehavior="history"
+      tabBar={tabBar}
       screenListeners={({ route }) => ({
         // A full disk only costs the tab to open with next time.
         focus: () => void Storage.setItem(lastTabKey, route.name).catch(() => {}),

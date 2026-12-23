@@ -20,7 +20,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { nf } from "./charts.tsx";
 import { confirmDialog, Modal, openDialog, type Dialog } from "./dialogs.tsx";
 import { confetti, vibrate } from "./feedback.ts";
-import type { play } from "./finale/finale.ts";
+import { finaleOf } from "./finales.ts";
 import { Icon } from "./icons.tsx";
 import { saveSettings, store, workoutDraft } from "./store.ts";
 import { shareWorkout } from "./share.tsx";
@@ -400,14 +400,11 @@ export async function finishWorkout(model: Model, button: Element) {
   const stats = liveStats(draft);
   const open = stats.total - stats.done;
   const ask = model.settings.finishConfirm;
-  const finale =
-    model.settings.animeFinale && motionFull(model.settings) && stats.done && !draft.editing
-      ? await import("./finale/finale.ts").catch(() => null)
-      : null;
+  const finale = stats.done && !draft.editing ? await finaleOf(model.settings) : null;
   void finale?.prepare();
-  let show = null as Awaited<ReturnType<typeof play>>;
+  let show = null as Awaited<ReturnType<NonNullable<typeof finale>["play"]>>;
   const strike = async (at: Element) => {
-    show = (await finale?.play(at, model.settings)) ?? null;
+    show = (await finale?.play(at, model.settings).catch(() => null)) ?? null;
     await show?.covered;
   };
   if (!stats.done) {

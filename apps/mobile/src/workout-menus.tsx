@@ -32,6 +32,7 @@ import { feature } from "@trainio/core/settings";
 import { newId } from "@trainio/core/store";
 import { draftTemplate } from "@trainio/core/summary";
 import { parseNumber } from "@trainio/core/units";
+import type { Box } from "@trainio/core/wave";
 import { router } from "expo-router";
 import { Alert } from "react-native";
 import { workoutDraft } from "./draft.ts";
@@ -50,7 +51,9 @@ export type Sheet =
   | { kind: "goal"; ei: number }
   | { kind: "details" }
   | { kind: "hiitSetup"; uid: string }
-  | { kind: "hiit" };
+  | { kind: "hiit" }
+  /** Without a button to strike it asks first. */
+  | { kind: "finish"; from: Box | null };
 type Open = (sheet: Sheet) => void;
 
 const ctxOf = (model: Model) => contextOf(model, Date.now(), newId);

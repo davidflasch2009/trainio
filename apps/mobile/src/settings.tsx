@@ -5,6 +5,7 @@ import { Text, TextInput, View } from "react-native";
 import { OnOff, Picker, Segments } from "./choices.tsx";
 import { saveSettings, useModel } from "./store.ts";
 import { usePalette } from "./theme.ts";
+import { Loose } from "./wave.tsx";
 
 export type Options = readonly (readonly [string | number, string])[];
 
@@ -17,7 +18,7 @@ const useSetting = (k: string) => {
 export function Section({ head, children }: { head: string; children: ReactNode }) {
   const c = usePalette();
   return (
-    <View style={{ gap: 6 }}>
+    <Loose style={{ gap: 6 }}>
       {head ? (
         <Text
           style={{
@@ -39,7 +40,7 @@ export function Section({ head, children }: { head: string; children: ReactNode 
       >
         {children}
       </View>
-    </View>
+    </Loose>
   );
 }
 
@@ -57,7 +58,8 @@ export function Row({
 }) {
   const c = usePalette();
   return (
-    <View
+    <Loose
+      inside
       style={{
         flexDirection: stack ? "column" : "row",
         alignItems: stack ? "stretch" : "center",
@@ -73,7 +75,7 @@ export function Row({
         {sub ? <Text style={{ color: c.textDim, fontSize: 12.5, marginTop: 2 }}>{sub}</Text> : null}
       </View>
       {children}
-    </View>
+    </Loose>
   );
 }
 
