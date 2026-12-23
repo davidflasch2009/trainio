@@ -30,6 +30,10 @@ const clientIds =
 const github: unknown = Constants.expoConfig?.extra?.githubClientId;
 /** The client ID of the GitHub OAuth app Firebase uses, with the device flow turned on (`app.json`). */
 const githubClientId = typeof github === "string" && github ? github : null;
+const offered: Record<ProviderKey, boolean> = {
+  google: Boolean(clientIds),
+  github: Boolean(githubClientId),
+};
 
 function Button({
   label,
@@ -115,7 +119,7 @@ function ProviderRow({ k, user }: { k: ProviderKey; user: Account }) {
 export function AccountSection() {
   const c = usePalette();
   const { user, pending } = useAccount();
-  const canSignIn = Boolean(clientIds || githubClientId);
+  const canSignIn = providers.some((k) => offered[k]);
   return (
     <>
       <Section head={t("auth.account")}>
@@ -147,9 +151,11 @@ export function AccountSection() {
       </Section>
       {user ? (
         <Section head={t("auth.methods")}>
-          {providers.map((k) => (
-            <ProviderRow key={k} k={k} user={user} />
-          ))}
+          {providers
+            .filter((k) => offered[k] || user.providers.includes(k))
+            .map((k) => (
+              <ProviderRow key={k} k={k} user={user} />
+            ))}
         </Section>
       ) : null}
     </>
