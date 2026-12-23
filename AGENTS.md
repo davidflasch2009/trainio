@@ -5,20 +5,20 @@ If a rule here fights the task, say so and get sign-off before breaking it.
 
 ## Layout
 
-One pnpm workspace, 2 surfaces and shared logic. GitHub Pages serves `apps/web`.
+One pnpm workspace: the web app, the phone app that shows it, and shared logic. GitHub Pages serves `apps/web`.
 
-- `apps/web`: React + Vite + Tailwind. The browser app.
-- `apps/mobile`: Expo / React Native for iOS and Android. Its own UI; it does not reuse web components.
-- `packages/core`: pure logic both UIs import as `@trainio/core/<file>`. Anything that decides lives here, with its test.
+- `apps/web`: React + Vite + Tailwind. The app, in the browser and on the phone.
+- `apps/mobile`: Expo / React Native for iOS and Android. It has no screens: it shows `apps/web`, built into one file (`pnpm page`), in a web view and does what a page cannot: storage, notifications, vibration, sharing, sign-in. `apps/web/src/device.ts` and `apps/mobile/src/shell.tsx` are the 2 ends, `@trainio/core/bridge` the messages between them.
+- `packages/core`: pure logic both apps import as `@trainio/core/<file>`. Anything that decides lives here, with its test.
 - `archive/`: frozen, nothing changes there. `archive/legacy/` is the former build-less PWA the apps were ported from (#44), `archive/designs/` the dropped designs.
 
 There is no desktop app; the web app covers the desktop.
 
 Accounts and sync run on Firebase (Auth + Firestore, project `trainio-32d4b`): every doc lives at `users/{uid}/{collection}/{id}` in the shape `@trainio/core/firestore` writes, which the former PWA wrote too, so existing accounts keep working. Stored values (muscle and equipment names, categories, ids) are that wire format; never rename them, map them to labels in the UI.
 
-Every UI follows `docs/styleguide.md`. Every UI string is a key in `@trainio/core/i18n`, in English and German. Everything a user records is a doc in `@trainio/core/store`: saved on the device first, never hard-deleted on the device (a tombstone without its content, for sync; Firestore gets a delete), newest `updatedAt` wins; an edit always stamps later than the doc it replaces.
+The UI follows `docs/styleguide.md`. Every UI string is a key in `@trainio/core/i18n`, in English and German. Everything a user records is a doc in `@trainio/core/store`: saved on the device first, never hard-deleted on the device (a tombstone without its content, for sync; Firestore gets a delete), newest `updatedAt` wins; an edit always stamps later than the doc it replaces.
 
-A feature is done when it works on web and mobile, or the issue says why one is left out.
+A feature built in `apps/web` is in the phone app too. A browser feature that a web view lacks (check it there) goes through the bridge; the feature is done when it works in both.
 The code is the spec of what the apps do. CI runs `pnpm --filter @trainio/web parity` on every PR that touches `apps/web` or `packages/core`: it compares every web page with `main` at 390 px with touch and at 1280 px (see `docs/styleguide.md`) and uploads the views that differ as the artifact `parity-diff-<design>`. A full run stalls the dev server, so a session runs it locally only for the steps it changes (`ONLY`, `DESIGNS`). A PR shows each view it changes on purpose as before/after screenshots. A PR does not wait for a native check: from time to time one session walks through `main` on the emulator and files what it finds as issues. Only one session uses the emulator at a time.
 Add mobile dependencies with `pnpm exec expo install <pkg>` in `apps/mobile`, so they match the Expo SDK.
 
@@ -28,7 +28,7 @@ Add mobile dependencies with `pnpm exec expo install <pkg>` in `apps/mobile`, so
 Vite+ (`vp`) runs everything: `vp check` formats, lints and type-checks, `vp test run` runs the tests, `vp run -r build` builds.
 `firestore.rules` is tested against the Firestore emulator with `pnpm --filter @trainio/firebase rules` (Java from the flake); CI runs it as `rules`. Deploying them is `firebase deploy --only firestore:rules`, by hand.
 CI runs these 3 on every PR. The pre-commit hook runs `vp staged`.
-Start with `pnpm dev` (web) and `pnpm dev:mobile` (Expo Go).
+Start with `pnpm dev` (web) and `pnpm dev:mobile` (Expo Go). The phone app shows the page as last built: after a change in `apps/web`, run `pnpm page` in `apps/mobile`.
 `nix develop .#android` adds the Android SDK and creates the emulator `trainio`: run `emulator -avd trainio`, then `pnpm dev:mobile` and press `a`. `CI=1` turns off Metro's file watching, so edits stop reaching the app.
 
 ## Taste

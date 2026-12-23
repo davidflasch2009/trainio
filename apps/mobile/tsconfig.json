@@ -6,5 +6,5 @@
     "jsx": "react-jsx",
     "lib": ["ESNext"]
   },
-  "include": ["app", "src"]
+  "include": ["src"]
 }

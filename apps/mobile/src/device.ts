@@ -16,7 +16,6 @@ export const readDoc = (id: string): unknown => {
   return row ? JSON.parse(row.doc) : null;
 };
 
-export const readValue = (key: string) => Storage.getItemSync(key);
 export const saveValue = (key: string, value: string | null) => {
   if (value === null) Storage.removeItemSync(key);
   else Storage.setItemSync(key, value);
