@@ -9,7 +9,7 @@ export type SharedFile = { name: string; type: string; base64: string };
 
 /** What the page asks the phone for and gets an answer to. */
 export type Request =
-  | { type: "save"; doc: Stored<Fields> }
+  | { type: "save"; docs: Stored<Fields>[] }
   | { type: "clear" }
   | { type: "share"; title: string; text: string; file: SharedFile | null }
   | { type: "copy"; text: string }

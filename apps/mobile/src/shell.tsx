@@ -11,7 +11,7 @@ import { useEffect, useRef, useState } from "react";
 import { BackHandler, Linking, Platform, Share, Vibration, View } from "react-native";
 import { initialWindowMetrics } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
-import { clearDocs, pageWithData, saveDoc, saveValue } from "./device.ts";
+import { clearDocs, pageWithData, saveDocs, saveValue } from "./device.ts";
 import { useGoogle } from "./google.ts";
 import { askToNotify, followRest, mayNotify } from "./rest-notification.ts";
 
@@ -94,7 +94,7 @@ export function Shell() {
   const answer = async (m: Request): Promise<unknown> => {
     switch (m.type) {
       case "save":
-        return saveDoc(m.doc);
+        return saveDocs(m.docs);
       case "clear":
         return clearDocs();
       case "share":

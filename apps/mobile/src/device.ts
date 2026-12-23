@@ -8,8 +8,11 @@ import { Storage } from "expo-sqlite/kv-store";
 const db = openDatabaseSync("trainio.db");
 db.execSync("CREATE TABLE IF NOT EXISTS docs (id TEXT PRIMARY KEY NOT NULL, doc TEXT NOT NULL)");
 
-export const saveDoc = (doc: Stored<Fields>) =>
-  db.runAsync("INSERT OR REPLACE INTO docs (id, doc) VALUES (?, ?)", doc.id, JSON.stringify(doc));
+export const saveDocs = (docs: Stored<Fields>[]) =>
+  db.runAsync(
+    "INSERT OR REPLACE INTO docs (id, doc) SELECT value ->> '$.id', value FROM json_each(?)",
+    JSON.stringify(docs),
+  );
 export const clearDocs = () => db.runAsync("DELETE FROM docs");
 export const readDoc = (id: string): unknown => {
   const row = db.getFirstSync<{ doc: string }>("SELECT doc FROM docs WHERE id = ?", id);

@@ -27,13 +27,34 @@ const ask = (request: Request) =>
     post({ ...request, id });
   });
 
+type Docs = Extract<Request, { type: "save" }>["docs"];
+let batch: { docs: Docs; saved: Promise<unknown> } | null = null;
+/** Docs saved together go to the phone together: a trip each would take seconds for hundreds. */
+const save = async (doc: Docs[number]) => {
+  if (!batch) {
+    const docs: Docs = [];
+    const saved = Promise.resolve().then(() => {
+      if (batch?.docs === docs) batch = null;
+      return ask({ type: "save", docs });
+    });
+    batch = { docs, saved };
+  }
+  batch.docs.push(doc);
+  await batch.saved;
+};
+/** Goes out after the docs saved before it and ahead of those saved after it. */
+const clear = async () => {
+  batch = null;
+  await Promise.resolve();
+  await ask({ type: "clear" });
+};
+
 /** The phone the page runs in, or null in a browser. */
 export const device = boot
   ? {
       load: async () => boot.docs,
-      save: async (doc: Extract<Request, { type: "save" }>["doc"]) =>
-        void (await ask({ type: "save", doc })),
-      clear: async () => void (await ask({ type: "clear" })),
+      save,
+      clear,
       /** Google's ID token, or null when the user cancelled. */
       signIn: async () => {
         const token = await ask({ type: "signIn" });
