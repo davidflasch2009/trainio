@@ -17,14 +17,15 @@ const subscribe = (listener: () => void) => {
   listeners.add(listener);
   return () => void listeners.delete(listener);
 };
+// The entry leaves the list even when its content is gone before the closing animation ends.
 const requestClose = (id: number) => {
-  if (entries.some((e) => e.id === id && !e.closing))
-    publish(entries.map((e) => (e.id === id ? { ...e, closing: true } : e)));
-};
-const remove = (id: number) => {
   const entry = entries.find((e) => e.id === id);
-  publish(entries.filter((e) => e.id !== id));
-  entry?.done();
+  if (!entry || entry.closing) return;
+  publish(entries.map((e) => (e.id === id ? { ...e, closing: true } : e)));
+  setTimeout(() => {
+    publish(entries.filter((e) => e.id !== id));
+    entry.done();
+  }, 340);
 };
 
 export const openDialog = <T,>(render: (dialog: Dialog<T>) => ReactNode) =>
@@ -136,7 +137,7 @@ export function Modal({
   }, []);
 
   useEffect(() => {
-    if (!closing) return undefined;
+    if (!closing) return;
     const top = entries.findLast((e) => e.id !== dialog && !e.closing);
     const active = document.activeElement;
     const back =
@@ -154,8 +155,6 @@ export function Modal({
           .querySelector<HTMLElement>(`[data-dialog="${top.id}"] .modal`)
           ?.focus({ preventScroll: true });
     }
-    const timer = setTimeout(() => remove(dialog), 340);
-    return () => clearTimeout(timer);
   }, [closing, dialog, previous]);
 
   useEffect(() => {

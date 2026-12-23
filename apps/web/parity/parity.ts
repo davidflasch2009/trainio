@@ -195,6 +195,14 @@ const openWeight = async (page: Page) => {
 const weightCsv =
   '"Datum";"Gewicht (kg)"\n"2026-03-02";"81,4"\n"2026-03-02";"81,0"\n"2026-03-09";"80,6"\n"kaputt";"x"';
 
+/** The page behind a dialog takes clicks again once the content of the dialog is deleted. */
+const usable = async (page: Page) => {
+  await page.locator(".modal-wrap").first().waitFor({ state: "detached" });
+  await tab("progress")(page);
+  await page.locator(".tab.active .prog-tabs").waitFor();
+  await page.waitForFunction(() => !document.querySelector("#toastRoot")?.children.length);
+};
+
 /** Scrolls the card holding `selector` near the top, once the page no longer moves. */
 const scrollTo = async (page: Page, selector: string) => {
   await settle(page);
@@ -249,6 +257,21 @@ const steps: Step[] = [
       await library(page);
       await page.locator("#fabRoot .fab").click();
       await page.locator(".modal-wrap.open").waitFor();
+    },
+  },
+  {
+    name: "exercise-deleted",
+    settings: { f_exercises: false },
+    go: async (page) => {
+      await library(page);
+      await page.locator("#fabRoot .fab").click();
+      await page.locator('.modal-wrap.open [data-f="name"]').fill("Eigene Übung");
+      await pick(page, '.modal-wrap.open [data-x="save"]');
+      await page.locator(".modal-wrap").waitFor({ state: "detached" });
+      await settle(page);
+      await page.locator(".ex-item", { hasText: "Eigene Übung" }).click();
+      await pick(page, '.modal-wrap.open [data-x="del"]');
+      await usable(page);
     },
   },
   { name: "progress", go: tab("progress") },
@@ -957,6 +980,15 @@ const steps: Step[] = [
       await pick(page, '.modal-wrap.open [data-x="edit"]');
       await pick(page, '.modal-wrap.open [data-k="meta"]');
       await page.locator(".modal-wrap.open #wmName").waitFor();
+    },
+  },
+  {
+    name: "workout-deleted",
+    go: async (page) => {
+      await page.locator('[data-act="openWorkout"]').first().click();
+      await pick(page, '.modal-wrap.open [data-x="edit"]');
+      await pick(page, '.modal-wrap.open [data-k="del"]');
+      await usable(page);
     },
   },
 ];
