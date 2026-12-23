@@ -3,15 +3,18 @@ import { createSync } from "@trainio/core/sync-engine";
 import { firestoreRemote } from "@trainio/firebase/remote";
 import { FirebaseError, initializeApp } from "firebase/app";
 import {
+  browserLocalPersistence,
   getAuth,
   getRedirectResult,
   GithubAuthProvider,
   GoogleAuthProvider,
+  initializeAuth,
   linkWithCredential,
   linkWithPopup,
   linkWithRedirect,
   OAuthProvider,
   onAuthStateChanged,
+  signInWithCredential,
   signInWithPopup,
   signInWithRedirect,
   signOut as fbSignOut,
@@ -27,6 +30,7 @@ import {
 } from "firebase/firestore";
 import { actionMenu, confirmDialog } from "./dialogs.tsx";
 import { apply } from "./imports.tsx";
+import { device } from "./device.ts";
 import { store, syncState, workoutDraft } from "./store.ts";
 import { toast } from "./toast.tsx";
 import { t } from "./ui.tsx";
@@ -64,7 +68,10 @@ const publish = (patch: Partial<Shown>) => account.set(Object.assign({}, account
 const shownNow = () => account.get();
 
 const firebase = initializeApp(app.firebase);
-const auth = getAuth(firebase);
+/** The phone app keeps `localStorage` for good, so the sign-in lives there. */
+const auth = device
+  ? initializeAuth(firebase, { persistence: browserLocalPersistence })
+  : getAuth(firebase);
 const db = initializeFirestore(firebase, {
   localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
 });
@@ -289,6 +296,11 @@ export async function signIn(key: ProviderKey) {
   }
   const provider = makeProvider(key);
   try {
+    if (device) {
+      const token = await device.signIn();
+      if (token) await signInWithCredential(auth, GoogleAuthProvider.credential(token));
+      return;
+    }
     await viaPopup(
       () => signInWithPopup(auth, provider),
       () => signInWithRedirect(auth, provider),
@@ -375,12 +387,13 @@ export async function signOut() {
 /** Starts sign-in and sync; the device's data is loaded by now. */
 export function startSync() {
   publish({ ready: true });
-  getRedirectResult(auth)
-    .then(async (r) => {
-      if (r?.operationType === "link")
-        await linked(r.user, keyOfProvider(OAuthProvider.credentialFromResult(r)?.providerId));
-    })
-    .catch((e: unknown) => authError(e, true));
+  if (!device)
+    getRedirectResult(auth)
+      .then(async (r) => {
+        if (r?.operationType === "link")
+          await linked(r.user, keyOfProvider(OAuthProvider.credentialFromResult(r)?.providerId));
+      })
+      .catch((e: unknown) => authError(e, true));
   onAuthStateChanged(auth, (u) => {
     if (u) {
       publish({ user: accountOf(u) });

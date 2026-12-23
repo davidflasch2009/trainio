@@ -30,6 +30,7 @@ import { openExerciseForm } from "./exercise-detail.tsx";
 import { exerciseQuery } from "./exercises.tsx";
 import { ToastHost } from "./toast.tsx";
 import { registerWorker } from "./worker.ts";
+import { device } from "./device.ts";
 import {
   Clock,
   countUp,
@@ -301,7 +302,10 @@ const showNoStorage = (error: unknown) => {
     createRoot(container).render(
       <div style={{ position: "fixed", inset: 0, display: "grid", placeItems: "center" }}>
         <EmptyState icon="database" title={t("err.storage")} text={t("err.storageText")}>
-          <button className="btn btn-primary" onClick={() => location.reload()}>
+          <button
+            className="btn btn-primary"
+            onClick={() => (device ? device.reload() : location.reload())}
+          >
             {t("err.reload")}
           </button>
         </EmptyState>
@@ -318,5 +322,5 @@ void ready.then(() => {
       </StrictMode>,
     );
   void sync().then((m) => m.startSync());
-  registerWorker();
+  if (!device) registerWorker();
 }, showNoStorage);

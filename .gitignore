@@ -5,5 +5,6 @@ dist/
 .direnv/
 result
 firestore-debug.log
+apps/mobile/assets/web/
 apps/mobile/android/
 apps/mobile/ios/

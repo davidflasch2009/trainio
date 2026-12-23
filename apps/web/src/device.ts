@@ -1,0 +1,136 @@
+import type { Boot, Message, Notice, Reply, Request, SharedFile } from "@trainio/core/bridge";
+
+declare global {
+  interface Window {
+    /** Set by the phone app (`apps/mobile/src/shell.tsx`) before the page starts. */
+    trainioBoot?: Boot;
+    trainioReply?: (reply: Reply) => void;
+    ReactNativeWebView?: { postMessage: (message: string) => void };
+    saveAs?: (blob: Blob, name: string) => void;
+  }
+}
+
+const boot = window.trainioBoot;
+const waiting = new Map<
+  number,
+  { resolve: (value: unknown) => void; reject: (e: Error) => void }
+>();
+let calls = 0;
+const post = (message: Message) => window.ReactNativeWebView?.postMessage(JSON.stringify(message));
+const tell = (notice: Notice) => post(notice);
+const ask = (request: Request) =>
+  new Promise<unknown>((resolve, reject) => {
+    const id = ++calls;
+    waiting.set(id, { resolve, reject });
+    post({ ...request, id });
+  });
+
+/** The phone the page runs in, or null in a browser. */
+export const device = boot
+  ? {
+      load: async () => boot.docs,
+      save: async (doc: Extract<Request, { type: "save" }>["doc"]) =>
+        void (await ask({ type: "save", doc })),
+      clear: async () => void (await ask({ type: "clear" })),
+      /** Google's ID token, or null when the user cancelled. */
+      signIn: async () => {
+        const token = await ask({ type: "signIn" });
+        return typeof token === "string" ? token : null;
+      },
+      saveFile: (blob: Blob, name: string) => shareBlob(blob, name),
+      reload: () => tell({ type: "reload" }),
+    }
+  : null;
+
+const base64 = (blob: Blob) =>
+  new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.addEventListener("load", () =>
+      resolve(
+        typeof reader.result === "string"
+          ? reader.result.slice(reader.result.indexOf(",") + 1)
+          : "",
+      ),
+    );
+    reader.addEventListener("error", () => reject(new Error(reader.error?.message)));
+    reader.readAsDataURL(blob);
+  });
+const shareBlob = async (blob: Blob, name: string, title = name) => {
+  const file: SharedFile = { name, type: blob.type, base64: await base64(blob) };
+  await ask({ type: "share", title, text: "", file });
+};
+
+const define = (target: object, name: string, value: unknown) =>
+  Object.defineProperty(target, name, { value, configurable: true });
+
+/** The browser features a page inside an app lacks, answered by the phone, so the web app uses
+ *  them the way it does in a browser. */
+function standIn({ values, notify }: Boot) {
+  window.trainioReply = ({ id, value, error }) => {
+    const call = waiting.get(id);
+    waiting.delete(id);
+    if (error === undefined) call?.resolve(value);
+    else call?.reject(new Error(error));
+  };
+
+  const kept = new Map(Object.entries(values));
+  define(window, "localStorage", {
+    get length() {
+      return kept.size;
+    },
+    key: (i: number) => [...kept.keys()][i] ?? null,
+    getItem: (key: string) => kept.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      kept.set(key, value);
+      tell({ type: "value", key, value });
+    },
+    removeItem: (key: string) => {
+      kept.delete(key);
+      tell({ type: "value", key, value: null });
+    },
+  });
+  define(navigator, "standalone", true);
+  define(navigator, "vibrate", (pattern: number | number[]) => {
+    tell({ type: "vibrate", pattern: [pattern].flat() });
+    return true;
+  });
+  define(navigator, "canShare", () => true);
+  define(navigator, "share", async ({ title = "", text = "", files }: ShareData) => {
+    const [file] = files ?? [];
+    if (file) await shareBlob(file, file.name, title);
+    else await ask({ type: "share", title, text, file: null });
+  });
+  define(navigator, "clipboard", { writeText: (text: string) => ask({ type: "copy", text }) });
+  define(navigator, "wakeLock", {
+    request: async () => {
+      tell({ type: "awake", on: true });
+      return Object.assign(new EventTarget(), {
+        release: async () => tell({ type: "awake", on: false }),
+      });
+    },
+  });
+  let permission: NotificationPermission = notify ? "granted" : "default";
+  define(window, "Notification", {
+    get permission() {
+      return permission;
+    },
+    requestPermission: async () => {
+      permission = (await ask({ type: "permit" })) === true ? "granted" : "denied";
+      return permission;
+    },
+  });
+
+  window.saveAs = (blob, name) => void shareBlob(blob, name);
+
+  const color = document.querySelector('meta[name="theme-color"]');
+  if (color)
+    new MutationObserver(() =>
+      tell({
+        type: "look",
+        background: color.getAttribute("content") ?? "",
+        dark: document.documentElement.dataset.theme === "dark",
+      }),
+    ).observe(color, { attributes: true });
+}
+
+if (boot) standIn(boot);
