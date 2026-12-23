@@ -1,11 +1,9 @@
 import type { SyncState } from "@trainio/core/sync";
 import { useSyncExternalStore } from "react";
-import { device } from "./device.ts";
 import { syncState } from "./store.ts";
 
 export type ProviderKey = "google" | "github";
-/** The phone app signs in with GitHub only once that has been tried with a real account (#249). */
-export const providers: readonly ProviderKey[] = device ? ["google"] : ["google", "github"];
+export const providers: readonly ProviderKey[] = ["google", "github"];
 export const providerLabels: Record<ProviderKey, string> = { google: "Google", github: "GitHub" };
 
 export type Account = {

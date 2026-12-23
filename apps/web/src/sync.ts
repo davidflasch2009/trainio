@@ -31,6 +31,7 @@ import {
 import { actionMenu, confirmDialog } from "./dialogs.tsx";
 import { apply } from "./imports.tsx";
 import { device } from "./device.ts";
+import { githubToken } from "./github.tsx";
 import { store, syncState, workoutDraft } from "./store.ts";
 import { toast } from "./toast.tsx";
 import { t } from "./ui.tsx";
@@ -52,6 +53,15 @@ const makeProvider = (key: ProviderKey): AuthProvider => {
   google.setCustomParameters({ prompt: "select_account" });
   return google;
 };
+
+/** The phone app has no popups: it brings the provider's token, or null when the user cancelled. */
+async function credentialFrom(phone: NonNullable<typeof device>, key: ProviderKey) {
+  const token = await (key === "github" ? githubToken(phone) : phone.signIn());
+  if (!token) return null;
+  return key === "github"
+    ? GithubAuthProvider.credential(token)
+    : GoogleAuthProvider.credential(token);
+}
 
 const accountOf = (u: User): Account => ({
   uid: u.uid,
@@ -297,8 +307,8 @@ export async function signIn(key: ProviderKey) {
   const provider = makeProvider(key);
   try {
     if (device) {
-      const token = await device.signIn();
-      if (token) await signInWithCredential(auth, GoogleAuthProvider.credential(token));
+      const credential = await credentialFrom(device, key);
+      if (credential) await signInWithCredential(auth, credential);
       return;
     }
     await viaPopup(
@@ -328,6 +338,13 @@ export async function link(key: ProviderKey) {
   if (!current) return;
   const provider = makeProvider(key);
   try {
+    if (device) {
+      const credential = await credentialFrom(device, key);
+      if (!credential) return;
+      await linkWithCredential(current, credential);
+      await linked(current, key);
+      return;
+    }
     if (
       await viaPopup(
         () => linkWithPopup(current, provider),
