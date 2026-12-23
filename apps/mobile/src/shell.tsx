@@ -8,8 +8,8 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { shareAsync } from "expo-sharing";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState } from "react";
-import { BackHandler, Linking, Platform, Share, Vibration } from "react-native";
-import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { BackHandler, Linking, Platform, Share, Vibration, View } from "react-native";
+import { initialWindowMetrics } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 import { clearDocs, pageWithData, saveDoc, saveValue } from "./device.ts";
 import { useGoogle } from "./google.ts";
@@ -22,7 +22,17 @@ const baseUrl = `${origin}/trainio/`;
 const loadPage = async () => {
   const asset = await Asset.fromModule(require("../assets/web/web.html")).downloadAsync();
   const html = await new File(asset.localUri ?? asset.uri).text();
-  return pageWithData(html, await mayNotify());
+  const insets: Partial<Record<string, number>> = { ...initialWindowMetrics?.insets };
+  return pageWithData(
+    // Whether Android's web view knows the system bars depends on its version, so it is told.
+    Platform.OS === "android"
+      ? html.replaceAll(
+          /env\(safe-area-inset-(\w+)\)/g,
+          (_, side: string) => `${insets[side] ?? 0}px`,
+        )
+      : html,
+    await mayNotify(),
+  );
 };
 
 async function share({ title, text, file }: Extract<Request, { type: "share" }>) {
@@ -47,7 +57,6 @@ const vibrate = (pattern: number[]) => {
 /** The web app, full screen, with the phone behind it (`apps/web/src/device.ts` is its other end). */
 export function Shell() {
   const view = useRef<WebView<object>>(null);
-  const canGoBack = useRef(false);
   const [page, setPage] = useState<{ html: string; at: number } | null>(null);
   const [look, setLook] = useState({ background: "#0c111c", dark: true });
   const signIn = useGoogle();
@@ -60,9 +69,8 @@ export function Shell() {
   useEffect(load, []);
   useEffect(() => {
     const back = BackHandler.addEventListener("hardwareBackPress", () => {
-      if (!canGoBack.current) return false;
-      view.current?.goBack();
-      return true;
+      view.current?.injectJavaScript("trainioBack();true");
+      return view.current !== null;
     });
     return () => back.remove();
   }, []);
@@ -74,6 +82,7 @@ export function Shell() {
     } else if (m.type === "vibrate") vibrate(m.pattern);
     else if (m.type === "look") setLook({ background: m.background, dark: m.dark });
     else if (m.type === "reload") load();
+    else if (m.type === "leave") BackHandler.exitApp();
     else if (m.on) void activateKeepAwakeAsync("workout");
     else void deactivateKeepAwake("workout");
   };
@@ -112,44 +121,37 @@ export function Shell() {
   };
 
   return (
-    <SafeAreaProvider style={{ backgroundColor: look.background }}>
+    <View style={{ flex: 1, backgroundColor: look.background }}>
       <StatusBar style={look.dark ? "light" : "dark"} />
-      {/* The page draws under the iPhone's bars itself; Android's web view does not know them. */}
-      <SafeAreaView
-        edges={Platform.OS === "android" ? ["top", "bottom", "left", "right"] : []}
-        style={{ flex: 1 }}
-      >
-        {page ? (
-          <WebView<object>
-            key={page.at}
-            ref={view}
-            source={{ html: page.html, baseUrl }}
-            originWhitelist={["*"]}
-            style={{ flex: 1, backgroundColor: look.background }}
-            onMessage={(e) => void receive(e.nativeEvent.data)}
-            onNavigationStateChange={(e) => (canGoBack.current = e.canGoBack)}
-            onShouldStartLoadWithRequest={({ url, isTopFrame }) => {
-              if (!isTopFrame || url.startsWith(baseUrl) || !/^(https?|mailto):/.test(url))
-                return true;
-              void Linking.openURL(url);
-              return false;
-            }}
-            onContentProcessDidTerminate={load}
-            onRenderProcessGone={load}
-            contentInsetAdjustmentBehavior="never"
-            automaticallyAdjustContentInsets={false}
-            hideKeyboardAccessoryView
-            keyboardDisplayRequiresUserAction={false}
-            allowsInlineMediaPlayback
-            mediaPlaybackRequiresUserAction={false}
-            bounces={false}
-            overScrollMode="never"
-            textZoom={100}
-            setSupportMultipleWindows={false}
-            webviewDebuggingEnabled={__DEV__}
-          />
-        ) : null}
-      </SafeAreaView>
-    </SafeAreaProvider>
+      {page ? (
+        <WebView<object>
+          key={page.at}
+          ref={view}
+          source={{ html: page.html, baseUrl }}
+          originWhitelist={["*"]}
+          style={{ flex: 1, backgroundColor: look.background }}
+          onMessage={(e) => void receive(e.nativeEvent.data)}
+          onShouldStartLoadWithRequest={({ url, isTopFrame }) => {
+            if (!isTopFrame || url.startsWith(baseUrl) || !/^(https?|mailto):/.test(url))
+              return true;
+            void Linking.openURL(url);
+            return false;
+          }}
+          onContentProcessDidTerminate={load}
+          onRenderProcessGone={load}
+          contentInsetAdjustmentBehavior="never"
+          automaticallyAdjustContentInsets={false}
+          hideKeyboardAccessoryView
+          keyboardDisplayRequiresUserAction={false}
+          allowsInlineMediaPlayback
+          mediaPlaybackRequiresUserAction={false}
+          bounces={false}
+          overScrollMode="never"
+          textZoom={100}
+          setSupportMultipleWindows={false}
+          webviewDebuggingEnabled={__DEV__}
+        />
+      ) : null}
+    </View>
   );
 }

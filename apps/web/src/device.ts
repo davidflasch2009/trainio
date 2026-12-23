@@ -5,6 +5,8 @@ declare global {
     /** Set by the phone app (`apps/mobile/src/shell.tsx`) before the page starts. */
     trainioBoot?: Boot;
     trainioReply?: (reply: Reply) => void;
+    /** Android's back button. */
+    trainioBack?: () => void;
     ReactNativeWebView?: { postMessage: (message: string) => void };
     saveAs?: (blob: Blob, name: string) => void;
   }
@@ -120,6 +122,17 @@ function standIn({ values, notify }: Boot) {
     },
   });
 
+  // What is on top closes first, then the page, then the tab; from the start tab it leaves the app.
+  window.trainioBack = () => {
+    const start = document.querySelector<HTMLElement>('#bottomNav [data-tab="start"]:not(.active)');
+    const up = document.querySelector<HTMLElement>(".topbar-back");
+    if (document.querySelector(".finale, .dd-menu, [data-dialog], .kp-open"))
+      (document.activeElement ?? document.body).dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
+      );
+    else if (up ?? start) (up ?? start)?.click();
+    else tell({ type: "leave" });
+  };
   window.saveAs = (blob, name) => void shareBlob(blob, name);
 
   const color = document.querySelector('meta[name="theme-color"]');

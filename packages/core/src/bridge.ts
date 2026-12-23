@@ -22,7 +22,8 @@ export type Notice =
   | { type: "vibrate"; pattern: number[] }
   | { type: "awake"; on: boolean }
   | { type: "look"; background: string; dark: boolean }
-  | { type: "reload" };
+  | { type: "reload" }
+  | { type: "leave" };
 
 export type Message = Notice | (Request & { id: number });
 export type Reply = { id: number; value?: unknown; error?: string };
