@@ -35,6 +35,10 @@
       "expo-sharing",
       "expo-audio",
       [
+        "expo-build-properties",
+        { "android": { "extraProguardRules": "-keep class expo.modules.gl.** { *; }" } }
+      ],
+      [
         "expo-notifications",
         {
           "icon": "./assets/notification-icon.png",
