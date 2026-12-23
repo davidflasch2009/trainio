@@ -11,6 +11,7 @@ import {
   birthYearInput,
   feature,
   featureList,
+  finales,
   hrMaxInput,
   repsInput,
   type Settings,
@@ -32,6 +33,7 @@ import { nf } from "./charts.tsx";
 import { Modal, openDialog } from "./dialogs.tsx";
 import { openErrLog, useErrors } from "./errlog.tsx";
 import { playSound } from "./feedback.ts";
+import { finaleOf } from "./finales.ts";
 import { measureRhr, planEdit } from "./heart.tsx";
 import { Icon, type IconName } from "./icons.tsx";
 import { openPlates, openPlatesConfig } from "./plates.tsx";
@@ -388,8 +390,8 @@ function openPlateTool(model: Model) {
 /* ---------- The groups ---------- */
 
 const watchFinale = async (from: Element, settings: Settings) => {
-  const show = await import("./finale/finale.ts")
-    .then((m) => m.play(from, settings))
+  const show = await finaleOf(settings)
+    .then((finale) => finale?.play(from, settings))
     .catch(() => null);
   if (!show) toast(t("more.finaleNot"), "info", { cat: "always" });
 };
@@ -405,7 +407,6 @@ type ToggleKey =
   | "simpleRPE"
   | "numpad"
   | "carryNext"
-  | "animeFinale"
   | "woCollapse"
   | "autoScroll"
   | "wakeLock"
@@ -440,6 +441,9 @@ function groupsOf(
     ...(s.warmupBar ? [t("more.emptyBar")] : []),
   ].join(" · ");
   const still = !motionFull(s);
+  const finaleSub = t(
+    still && s.finale !== "off" ? "more.finaleStill" : `more.finaleSub.${s.finale}`,
+  );
   const toggle = (k: ToggleKey, kw: string) =>
     mi(t(`more.t.${k}`), t(`more.t.${k}.sub`), <Toggle model={model} k={k} />, kw);
   return [
@@ -894,11 +898,14 @@ function groupsOf(
               />,
               "bestätigen nachfragen beenden offen",
             ),
-            mv(
-              t("more.t.animeFinale"),
-              t(still ? "more.finaleStill" : "more.t.animeFinale.sub"),
-              <>
-                {still ? null : (
+            mRow(
+              <SetLine key="finale" stack title={t("more.finale")} sub={finaleSub}>
+                <Seg
+                  model={model}
+                  k="finale"
+                  opts={finales.map((v) => [v, t(`more.finale.${v}`)] as const)}
+                />
+                {still || s.finale === "off" ? null : (
                   <button
                     className="btn-icon"
                     data-act="finaleWatch"
@@ -908,9 +915,10 @@ function groupsOf(
                     <Icon name="play" />
                   </button>
                 )}
-                <Toggle model={model} k="animeFinale" />
-              </>,
-              "anime finale animation effekt explosion kampf schlag blitz",
+              </SetLine>,
+              t("more.finale"),
+              finaleSub,
+              "anime finale animation effekt explosion kampf schlag blitz welle druckwelle einschlag",
             ),
           ],
         },

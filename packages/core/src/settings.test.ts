@@ -69,10 +69,16 @@ test("the colour scheme follows the setting, the system or the time of day", () 
 test("flags are on unless switched off, except those legacy starts with off", () => {
   expect(feature({}, "f_score")).toBe(true);
   expect(feature({ f_score: false }, "f_score")).toBe(false);
-  const off = ["toast_confirm", "prefillText", "simpleRPE", "contrast", "animeFinale"];
+  const off = ["toast_confirm", "prefillText", "simpleRPE", "contrast"];
   expect(off.map((k) => feature({}, k))).toEqual(off.map(() => false));
   expect(feature({}, "woPrev")).toBe(true);
   expect(feature({ contrast: true }, "contrast")).toBe(true);
+});
+
+test("whoever had the fight switched on keeps it until they pick something else", () => {
+  expect(settingsOf({}).finale).toBe("off");
+  expect(settingsOf({ animeFinale: true }).finale).toBe("fight");
+  expect(settingsOf({ animeFinale: true, finale: "off" }).finale).toBe("off");
 });
 
 test("look attributes leave defaults out", () => {
