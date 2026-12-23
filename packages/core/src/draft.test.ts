@@ -27,7 +27,6 @@ import {
   completeSet,
   draftFromWorkout,
   finishDraft,
-  elapsedSeconds,
   hintsFor,
   liveStats,
   setKind,
@@ -267,9 +266,6 @@ test("editing keeps what the new app does not know and the original times", () =
     ],
   };
   const d = draftFromWorkout("w1", stored, "edit", ctx);
-  expect(elapsedSeconds(d, ctx.now)).toBe(1);
-  expect(elapsedSeconds({ ...d, editing: { ...stored, durationSec: 120 } }, ctx.now)).toBe(120);
-  expect(elapsedSeconds({ ...d, editing: {} }, ctx.now)).toBe(0);
   expect(d.id).toBe("w1");
   expect(d.entries[0]?.sets.map((s) => [s.done, s.rpe])).toEqual([
     [true, 7],
@@ -297,7 +293,6 @@ test("editing keeps what the new app does not know and the original times", () =
     },
   ]);
   const repeat = draftFromWorkout("w1", stored, "repeat", ctx);
-  expect(elapsedSeconds(repeat, ctx.now + 2500)).toBe(2);
   expect(repeat.id).not.toBe("w1");
   expect(repeat.entries[0]?.sets.every((s) => !s.done && s.rpe === null)).toBe(true);
 });

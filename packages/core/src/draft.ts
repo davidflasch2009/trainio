@@ -341,15 +341,6 @@ export function startDraft(
 const numberOr = (value: unknown) =>
   typeof value === "number" && Number.isFinite(value) ? value : null;
 
-export function elapsedSeconds(draft: Draft, now: number) {
-  const { editing, startedAt } = draft;
-  if (!editing) return Math.max(0, Math.floor((now - startedAt) / 1000));
-  const saved = numberOr(editing.durationSec);
-  if (saved !== null && saved > 0) return saved;
-  const end = numberOr(editing.endedAt) ?? startedAt;
-  return Math.max(0, Math.round((end - startedAt) / 1000));
-}
-
 export function draftFromWorkout(
   id: string,
   fields: JsonObject,

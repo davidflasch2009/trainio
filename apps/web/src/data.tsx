@@ -11,6 +11,7 @@ import { isoDate } from "@trainio/core/dates";
 import { seedDocs } from "@trainio/core/legacy";
 import { modelOf } from "@trainio/core/model";
 import { lastImport } from "@trainio/core/imports";
+import { device } from "./device.ts";
 import { actionMenu, confirmDialog } from "./dialogs.tsx";
 import { Icon } from "./icons.tsx";
 import { apply, openArrowImport, openWeightImport, undoImport } from "./imports.tsx";
@@ -21,7 +22,12 @@ import { mRow, NavRow, type Section } from "./settings-rows.tsx";
 import { language, t } from "./ui.tsx";
 
 function download(name: string, text: string, type: string) {
-  const url = URL.createObjectURL(new Blob([text], { type }));
+  const blob = new Blob([text], { type });
+  if (device) {
+    void device.saveFile(blob, name);
+    return;
+  }
+  const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
   a.download = name;

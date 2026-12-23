@@ -45,6 +45,7 @@ import { column } from "./workout-actions.tsx";
 import { contextOf } from "./workout-context.ts";
 import { lookPages } from "./look.tsx";
 import { dataPage } from "./data.tsx";
+import { device } from "./device.ts";
 import {
   LinkRow,
   mi,
@@ -372,6 +373,7 @@ async function install() {
 }
 
 async function checkUpdate() {
+  if (device) return device.open(`${app.repo}/releases/latest`);
   try {
     const reg = await navigator.serviceWorker?.getRegistration();
     if (!reg) return toast(t("more.noWorker"), "info", { cat: "always" });

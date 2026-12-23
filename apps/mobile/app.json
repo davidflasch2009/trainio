@@ -29,15 +29,9 @@
       }
     },
     "plugins": [
-      "expo-router",
       "expo-sqlite",
       "expo-web-browser",
       "expo-sharing",
-      "expo-audio",
-      [
-        "expo-build-properties",
-        { "android": { "extraProguardRules": "-keep class expo.modules.gl.** { *; }" } }
-      ],
       [
         "expo-notifications",
         {
@@ -51,16 +45,12 @@
         }
       ]
     ],
-    "experiments": {
-      "typedRoutes": false
-    },
     "extra": {
       "googleClientIds": {
         "android": "455774047701-djn878o5t7g3na8ca2gig5g5egh3k58m.apps.googleusercontent.com",
         "ios": "455774047701-pvd2jasofctommotsjo9inma3bb0soad.apps.googleusercontent.com",
         "web": ""
-      },
-      "githubClientId": ""
+      }
     }
   }
 }
