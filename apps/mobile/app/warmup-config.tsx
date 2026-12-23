@@ -2,8 +2,9 @@ import { formatter } from "@trainio/core/format";
 import { warmupPresets } from "@trainio/core/settings";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, Switch, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { OnOff } from "../src/choices.tsx";
 import { EditorHead } from "../src/editor-head.tsx";
 import { language, t } from "../src/i18n.ts";
 import { Icon } from "../src/icon.tsx";
@@ -182,12 +183,7 @@ export default function WarmupConfig() {
               {t("wu.barFirstSub", { w: f.weight(settings.barKg) })}
             </Text>
           </View>
-          <Switch
-            value={bar}
-            onValueChange={setBar}
-            trackColor={{ true: c.accent, false: c.surface3 }}
-            thumbColor={bar ? c.accentInk : c.surface}
-          />
+          <OnOff value={bar} onChange={setBar} />
         </View>
       </ScrollView>
     </View>

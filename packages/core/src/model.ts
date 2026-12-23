@@ -1,5 +1,5 @@
 import { buildIndex, type ExerciseMeta } from "./analytics.ts";
-import { dayNumber, isDay } from "./dates.ts";
+import { compareDays, dayNumber, isDay } from "./dates.ts";
 import { entriesOf, keyOf, type Fields } from "./docs.ts";
 import { exerciseOf, kindOf } from "./exercises.ts";
 import { settingsId, settingsOf } from "./settings.ts";
@@ -47,33 +47,18 @@ function build(docs: readonly Doc<Fields>[]) {
   const bodyEntries = entriesOf(docs, "progress")
     .flatMap(({ id, fields }) => {
       if (!isDay(fields.date)) return [];
-      const m = fields.measurements;
-      const measurements = new Map<string, number>();
-      if (typeof m === "object" && m !== null && !Array.isArray(m))
-        for (const [k, v] of Object.entries(m))
-          if (typeof v === "number" && v > 0) measurements.set(k, v);
       return [
         {
           id,
           date: fields.date,
           bodyWeightKg: num(fields.bodyWeightKg),
-          bodyFatPct: num(fields.bodyFatPct),
-          measurements,
           photoId: typeof fields.photoId === "string" ? fields.photoId : null,
           notes: typeof fields.notes === "string" ? fields.notes : "",
           createdAt: num(fields.createdAt) ?? 0,
         },
       ];
     })
-    .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt);
-  /** Progress photos as data URLs, oldest first. */
-  const photos = entriesOf(docs, "photos")
-    .flatMap(({ id, fields }) =>
-      typeof fields.data === "string" && fields.data
-        ? [{ id, date: typeof fields.date === "string" ? fields.date : "", data: fields.data }]
-        : [],
-    )
-    .sort((a, b) => a.date.localeCompare(b.date));
+    .sort((a, b) => compareDays(a.date, b.date) || a.createdAt - b.createdAt);
   const plansById: ReadonlyMap<string, Plan> = byId(plans);
   /** Resting pulse and measured VO2max per day, as legacy stores them under `heart/d<date>`. */
   const heartEntries = entriesOf(docs, "heart")
@@ -90,7 +75,7 @@ function build(docs: readonly Doc<Fields>[]) {
           ]
         : [],
     )
-    .sort((a, b) => a.date.localeCompare(b.date));
+    .sort((a, b) => compareDays(a.date, b.date));
   const restingRates = entriesOf(docs, "heart")
     .flatMap(({ fields }) =>
       isDay(fields.date) && typeof fields.rhr === "number" && fields.rhr > 0
@@ -116,7 +101,6 @@ function build(docs: readonly Doc<Fields>[]) {
     restingRates,
     heartEntries,
     bodyEntries,
-    photos,
     bodyWeights: [...weights].map(([day, kg]) => ({ day, kg })).sort((a, b) => a.day - b.day),
   };
 }

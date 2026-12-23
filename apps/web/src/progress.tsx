@@ -23,12 +23,9 @@ import {
   rowsIn,
   startPeriod,
   statsBetween,
-  tierColors,
-  tierOf,
   trafficLights,
   type Range,
 } from "@trainio/core/progress";
-import { milestones, milestoneText, tierName } from "@trainio/core/milestones";
 import { feature } from "@trainio/core/settings";
 import { fromUnit, toUnit } from "@trainio/core/units";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
@@ -57,7 +54,6 @@ import { Volume } from "./progress-volume.tsx";
 import { uiState, type UiState } from "./store.ts";
 import { Tabs } from "./training.tsx";
 import { Delta, EmptyState, InfoBtn, motionFull, t } from "./ui.tsx";
-import { openArrowImport } from "./imports.tsx";
 
 const subs = ["overview", "strength", "volume", "muscles", "cardio", "body"] as const;
 type Sub = (typeof subs)[number];
@@ -161,18 +157,7 @@ export function Progress({
       <div id="progBody" role="tabpanel" aria-labelledby={`tab-progBody-${sub}`}>
         {empty ? (
           <div className="card mt-16">
-            <EmptyState icon="chart" title={t("pg.emptyTitle")} text={t("pg.emptyText")}>
-              {feature(model.settingsFields, "f_arrow") ? (
-                <button
-                  className="btn btn-secondary"
-                  data-act="openArrow"
-                  onClick={openArrowImport}
-                >
-                  <Icon name="upload" />
-                  {` ${t("pg.arrow")}`}
-                </button>
-              ) : null}
-            </EmptyState>
+            <EmptyState icon="chart" title={t("pg.emptyTitle")} text={t("pg.emptyText")} />
           </div>
         ) : sub === "overview" ? (
           <Overview {...ctx} />
@@ -464,7 +449,7 @@ function Overview({ model, f, today, range, full }: Ctx) {
               ? donut(
                   [t("category.Push"), t("category.Pull"), t("category.Legs"), t("pg.other")],
                   ppl,
-                  [c.series[0] ?? "", c.series[1] ?? "", c.series[2] ?? "", c.faint],
+                  [c.series[0] ?? "", c.series[1] ?? "", c.series[2] ?? "", c.rest],
                   (v) => t("sets.count", { count: nf(v, 0) }),
                 )
               : null
@@ -515,7 +500,9 @@ function Overview({ model, f, today, range, full }: Ctx) {
                   key={d.day}
                   style={{
                     background: heatColor(d.level),
-                    ...(d.level >= 3 ? { color: "var(--accent-ink)" } : {}),
+                    ...(d.level
+                      ? { color: `var(${d.level >= 3 ? "--accent-ink" : "--text"})` }
+                      : {}),
                   }}
                   className={d.day === today ? "today" : ""}
                   {...(lastRow ? { "data-act": "openWorkout", "data-id": lastRow.id } : {})}
@@ -543,14 +530,6 @@ function Overview({ model, f, today, range, full }: Ctx) {
           <div id="moreStats">
             <MoreStats model={model} f={f} today={today} range={range} full={full} />
           </div>
-        </>
-      ) : null}
-      {on("f_badges") ? (
-        <>
-          <div className="section-head">
-            <h2>{t("pg.milestones")}</h2>
-          </div>
-          <Milestones model={model} f={f} today={today} />
         </>
       ) : null}
     </>
@@ -831,71 +810,5 @@ function MoreStats({ model, f, today, range, full }: Ctx) {
         )}
       </div>
     </div>
-  );
-}
-
-function Milestones({ model, f, today }: { model: Model; f: Format; today: number }) {
-  const { groups, special, got, total } = milestones(model, today);
-  return (
-    <>
-      <p className="small dim mb-8">{t("ms.reached", { got, total })}</p>
-      {groups.map(([g, ms]) => (
-        <div className="card mb-12" key={g}>
-          <h4 className="mb-8">{t(g)}</h4>
-          {ms.map(({ icon, label: key, value: v, tiers: th, unit }) => {
-            const { n: tier, next, share } = tierOf(v, th);
-            const label = t(key);
-            const fmt = (x: number) => milestoneText(f, t, unit, x);
-            return (
-              <div
-                className="ms-row"
-                key={label}
-                style={{ "--tc": tier ? tierColors[tier - 1] : "var(--surface-3)" }}
-              >
-                <span className="ms-ic">
-                  <Icon name={icon} />
-                </span>
-                <div className="ms-main">
-                  <div className="ms-top">
-                    <b>{label}</b>
-                    {tier ? <span className="ms-tier">{tierName(t, tier - 1)}</span> : null}
-                  </div>
-                  <div className="ms-pips">
-                    {tierColors.map((color, i) => (
-                      <i
-                        key={color}
-                        className={i < tier ? "on" : ""}
-                        style={{ "--c": color }}
-                        title={`${tierName(t, i)}: ${fmt(th[i] ?? 0)}`}
-                      />
-                    ))}
-                  </div>
-                  <div className="goal-bar ms-bar" style={{ "--p": `${Math.round(share * 100)}%` }}>
-                    <i />
-                  </div>
-                  <div className="ms-sub">
-                    {`${fmt(v)} · ${next === null ? t("ms.top") : t("ms.toNext", { left: fmt(next - v), tier: tierName(t, tier), at: fmt(next) })}`}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      ))}
-      <div className="card">
-        <h4 className="mb-8">{t("ms.special")}</h4>
-        <div className="badges-grid">
-          {special.map(([icon, label, sub, ok]) => (
-            <div className={`badge-tile ${ok ? "got" : ""}`} key={label}>
-              <span className="bt-ic">
-                <Icon name={icon} />
-              </span>
-              {t(label)}
-              {sub ? <em>{t(sub)}</em> : null}
-            </div>
-          ))}
-        </div>
-      </div>
-    </>
   );
 }

@@ -3,11 +3,12 @@ import { formatter } from "@trainio/core/format";
 import { parseNumber } from "@trainio/core/units";
 import { Stack } from "expo-router";
 import { useState } from "react";
-import { ScrollView, Text, TextInput, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { language, t } from "../src/i18n.ts";
 import { useModel } from "../src/store.ts";
 import { usePalette } from "../src/theme.ts";
+import { TypedInput } from "../src/ui.tsx";
 
 const percents = [100, 95, 90, 85, 80, 75, 70, 65, 60, 50] as const;
 
@@ -24,12 +25,10 @@ export default function OneRm() {
   const field = (label: string, value: number, decimal: boolean, commit: (v: number) => void) => (
     <View style={{ flex: 1, gap: 6 }}>
       <Text style={{ color: c.textDim, fontSize: 13, fontWeight: "600" }}>{label}</Text>
-      <TextInput
-        key={value}
-        defaultValue={f.number(value, decimal ? 2 : 0)}
+      <TypedInput
+        value={f.number(value, decimal ? 2 : 0)}
         keyboardType={decimal ? "decimal-pad" : "number-pad"}
-        selectTextOnFocus
-        onEndEditing={(e) => commit(parseNumber(e.nativeEvent.text) ?? 0)}
+        commit={(text) => commit(parseNumber(text) ?? 0)}
         style={{
           color: c.text,
           fontSize: 17,

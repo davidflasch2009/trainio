@@ -1,4 +1,4 @@
-import { exerciseName } from "@trainio/core/i18n";
+import { byExerciseName, exerciseName } from "@trainio/core/i18n";
 import { dayNumber, isoDate } from "@trainio/core/dates";
 import { addExercises, autoSelect, startDraft } from "@trainio/core/draft";
 import { kindOf, type Exercise } from "@trainio/core/exercises";
@@ -38,6 +38,8 @@ function start(model: Model, exercise: Exercise, intervals: boolean) {
   router.navigate("/training");
 }
 
+const byName = byExerciseName(t, language);
+
 /** Cardio starten: the cardio exercises, the ones used lately first. */
 export default function CardioStart() {
   const c = usePalette();
@@ -52,10 +54,7 @@ export default function CardioStart() {
   const list = model.exercises
     .filter((e) => kindOf(e) === "cardio")
     .toSorted(
-      (a, b) =>
-        use(b.id).day - use(a.id).day ||
-        use(b.id).count - use(a.id).count ||
-        exerciseName(t, a).localeCompare(exerciseName(t, b), language),
+      (a, b) => use(b.id).day - use(a.id).day || use(b.id).count - use(a.id).count || byName(a, b),
     );
   return (
     <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top + 8 }}>

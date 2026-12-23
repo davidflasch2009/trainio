@@ -1,9 +1,6 @@
 import {
   bodyEntryLabel,
-  bodyRatios,
-  fatSeries,
   goalWeightOut,
-  measureSeries,
   rateRuleAt,
   rateState,
   rateText,
@@ -17,14 +14,13 @@ import { keyOf } from "@trainio/core/docs";
 import type { IconName } from "@trainio/core/icons";
 import type { Model } from "@trainio/core/model";
 import { phasesOf } from "@trainio/core/progress";
-import { feature } from "@trainio/core/settings";
 import { newId } from "@trainio/core/store";
 import { fromUnit, parseNumber, toUnit, weightInput } from "@trainio/core/units";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Alert, Image, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Alert, Pressable, Text, TextInput, View } from "react-native";
 import { BarChart, dateLabel, LineChart } from "./charts.tsx";
-import { t } from "./i18n.ts";
+import { language, t } from "./i18n.ts";
 import { Icon } from "./icon.tsx";
 import { Prompt, type PromptSpec } from "./prompt.tsx";
 import { Big, Card, type ProgressProps } from "./progress-ui.tsx";
@@ -64,12 +60,11 @@ function saveWeight(model: Model, text: string) {
   return undefined;
 }
 
-/** Körper: today's weight, its trend and goal, the change per week against its goal, body fat,
- *  measurements and the history. */
+/** Körper: today's weight, its trend and goal, the change per week against its goal and the
+ *  history. */
 export function Body({ model, f, today, range, c }: ProgressProps) {
   const { settings, settingsFields } = model;
   const unit = settings.unit;
-  const on = (k: string) => feature(settingsFields, k);
   const u = (kg: number) => toUnit(kg, unit);
   const [text, setText] = useState("");
   const [prompt, setPrompt] = useState<PromptSpec | null>(null);
@@ -109,14 +104,11 @@ export function Body({ model, f, today, range, c }: ProgressProps) {
     : t("body.setRate");
   const pick = (...keys: string[]) =>
     changes.map((x, i) => (keys.includes(state[i] ?? "") ? u(x.d) : 0));
-  const { fat, lean } = fatSeries(model.bodyEntries, range.from, range.to);
-  const sizes = measureSeries(model.bodyEntries, range.from, range.to);
-  const ratios = bodyRatios(model.bodyEntries, settingsFields.sex);
   const goalWeight = () =>
     setPrompt({
       title: t("body.goalTitle"),
       label: t("body.goalLabel", { unit }),
-      value: goal ? weightInput(goal, unit) : "",
+      value: goal ? weightInput(goal, unit, language) : "",
       numeric: true,
       okLabel: t("phase.save"),
       ok: (v) => void saveSettings({ bwGoal: goalWeightOut(v, unit) }),
@@ -140,13 +132,6 @@ export function Body({ model, f, today, range, c }: ProgressProps) {
       <Text style={{ color: c.text, fontSize: 13 }}>{label}</Text>
     </Pressable>
   );
-  const ratioRow = (label: string, value: number | null, note = "") => (
-    <View style={{ flexDirection: "row", alignItems: "baseline", gap: 8, paddingVertical: 4 }}>
-      <Text style={{ color: c.text, flex: 1 }}>{label}</Text>
-      <Text style={{ color: c.text, fontWeight: "700" }}>{value ? f.number(value, 2) : "–"}</Text>
-      {note ? <Text style={{ color: c.textDim, fontSize: 12 }}>{note}</Text> : null}
-    </View>
-  );
   const entries = model.bodyEntries.toReversed().slice(0, 20);
   return (
     <>
@@ -156,7 +141,7 @@ export function Body({ model, f, today, range, c }: ProgressProps) {
             value={text}
             onChangeText={setText}
             keyboardType="decimal-pad"
-            placeholder={latest ? weightInput(latest.kg, unit) : t("body.weightPh")}
+            placeholder={latest ? weightInput(latest.kg, unit, language) : t("body.weightPh")}
             placeholderTextColor={c.textFaint}
             onSubmitEditing={() => {
               saveWeight(model, text);
@@ -271,82 +256,6 @@ export function Body({ model, f, today, range, c }: ProgressProps) {
           <Text style={{ color: c.textFaint }}>{t("body.needWeeks")}</Text>
         )}
       </Card>
-      {on("f_bodyFat") && fat.length ? (
-        <>
-          <Card title={t("body.fat")} info={t("body.fatInfo")} c={c}>
-            <Big value={`${f.number(fat.at(-1)?.y ?? 0, 1)} %`} small="" c={c} />
-            <LineChart unit="%" series={[{ label: t("body.fatLegend"), points: fat }]} />
-          </Card>
-          {lean.length ? (
-            <Card title={t("body.lean")} info={t("body.leanInfo")} c={c}>
-              <Big value={f.weight(lean.at(-1)?.y ?? 0)} small="" c={c} />
-              <LineChart
-                unit={unit}
-                series={[
-                  { label: t("body.lean"), points: lean.map((p) => ({ x: p.x, y: u(p.y) })) },
-                ]}
-              />
-            </Card>
-          ) : null}
-        </>
-      ) : null}
-      {on("f_measures") ? (
-        <>
-          {sizes.length ? (
-            <Card title={t("body.sizesTitle")} info={t("body.sizesInfo")} c={c}>
-              <Text style={{ color: c.textDim, fontSize: 13 }}>{t("body.sizesSub")}</Text>
-              <LineChart
-                unit="cm"
-                guides={[{ value: 0 }]}
-                series={sizes.map((s) => ({
-                  label: t(`measure.${s.k}`),
-                  points: s.data.map((p) => ({ x: p.x, y: p.y - (s.data[0]?.y ?? 0) })),
-                  dots: s.data.length <= 30,
-                }))}
-              />
-            </Card>
-          ) : null}
-          <Card title={t("body.ratios")} info={t("body.ratiosInfo")} c={c}>
-            {ratioRow(t("body.shoulderWaist"), ratios.shoulderWaist)}
-            {ratioRow(
-              t("body.waistHip"),
-              ratios.waistHip,
-              ratios.waistHipHealthy === null
-                ? ""
-                : t(ratios.waistHipHealthy ? "body.healthy" : "body.raised"),
-            )}
-            {ratioRow(t("body.armThigh"), ratios.armThigh)}
-          </Card>
-        </>
-      ) : null}
-      {on("f_photos") ? (
-        <Card title={t("body.photos")} info={t("body.photosInfo")} c={c}>
-          {model.photos.length ? (
-            <ScrollView horizontal contentContainerStyle={{ gap: 8 }}>
-              {model.photos.map((p) => (
-                <Pressable
-                  key={p.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={t("body.photoOf", { date: dateLabel(dayNumber(p.date)) })}
-                  onPress={() => router.push({ pathname: "/photo-compare", params: { id: p.id } })}
-                  style={{ gap: 4, alignItems: "center" }}
-                >
-                  <Image
-                    source={{ uri: p.data }}
-                    style={{ width: 84, aspectRatio: 3 / 4, borderRadius: c.radius }}
-                    resizeMode="cover"
-                  />
-                  <Text style={{ color: c.textDim, fontSize: 12 }}>
-                    {dateLabel(dayNumber(p.date))}
-                  </Text>
-                </Pressable>
-              ))}
-            </ScrollView>
-          ) : (
-            <Text style={{ color: c.textFaint }}>{t("body.noPhotos")}</Text>
-          )}
-        </Card>
-      ) : null}
       <Card title={t("body.history")} c={c}>
         <Pressable
           accessibilityRole="button"
@@ -375,7 +284,7 @@ export function Body({ model, f, today, range, c }: ProgressProps) {
                 {dateLabel(dayNumber(p.date))}
               </Text>
               <Text numberOfLines={1} style={{ color: c.textDim, fontSize: 12.5 }}>
-                {bodyEntryLabel(t, f, p, { fat: on("f_bodyFat"), measures: on("f_measures") })}
+                {bodyEntryLabel(f, p)}
               </Text>
             </View>
             <Icon name="chevR" size={16} color={c.textFaint} />

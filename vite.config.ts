@@ -28,5 +28,12 @@ export default defineConfig({
     },
     options: { typeAware: true, typeCheck: true },
   },
-  test: { exclude: ["archive/**", "**/node_modules/**"] },
+  test: {
+    exclude: [
+      "archive/**",
+      "**/node_modules/**",
+      // Needs the Firestore emulator: `pnpm --filter @trainio/firebase rules`.
+      ...(process.env.FIRESTORE_EMULATOR_HOST ? [] : ["packages/firebase/src/rules.test.ts"]),
+    ],
+  },
 });

@@ -6,7 +6,6 @@ import {
   addExercises,
   addSet,
   autoSelect,
-  cardioTotals,
   completeSet,
   entryFor,
   draftFromWorkout,
@@ -33,12 +32,11 @@ import {
 import { formatter } from "@trainio/core/format";
 import type { Format } from "@trainio/core/format";
 import { recentBodyWeight, type Model } from "@trainio/core/model";
-import { feature, type Settings } from "@trainio/core/settings";
+import type { Settings } from "@trainio/core/settings";
 import { newId } from "@trainio/core/store";
 import type { Template } from "@trainio/core/templates";
 import { fromUnit, parseNumber, weightInput } from "@trainio/core/units";
 import { flushSync } from "react-dom";
-import { nf } from "./charts.tsx";
 import { actionMenu, Modal, promptDialog, type Dialog } from "./dialogs.tsx";
 import { vibrate } from "./feedback.ts";
 import { pickExercises } from "./picker.tsx";
@@ -51,9 +49,6 @@ export { goalReps, minutesText, workSets };
 
 export const save = (next: Draft | null) => flushSync(() => workoutDraft.set(next));
 
-/** Whether the running workout shows one exercise at a time. */
-export const focusShown = (model: Model, draft: Draft) =>
-  model.settings.focusView && feature(model.settingsFields, "f_focus") && draft.entries.length > 0;
 export const kindIn = (model: Model, id: string) => kindOf(model.exerciseById.get(id));
 export const column = () => document.querySelector<HTMLElement>(".main-col");
 export const cardOf = (en: DraftEntry) => document.getElementById(`ex-${en.uid}`);
@@ -61,7 +56,7 @@ export const rowSelector = (ei: number, si: number) => `.set-row[data-ei="${ei}"
 
 /** A weight for an input field: in the user's unit, with a decimal comma. */
 export const inputWeight = (settings: Settings, kg: number | null) =>
-  weightInput(kg, settings.unit);
+  weightInput(kg, settings.unit, language);
 export { draftRepsText as repsText, draftSecText as secText } from "@trainio/core/draft";
 
 /** "2 × 4–8 per side · 82.5 kg ↑" – the arrow marks a suggested increase. */
@@ -71,24 +66,6 @@ export const cardioText = (
   x: { seconds: number; km: number; level: number | null },
   info: Cardio,
 ) => cardioLine(f, x, info, t);
-
-export const cardioGoal = (en: DraftEntry) => {
-  const minutes = parseNumber(en.target.reps);
-  return minutes ? t("cd.goal", { n: nf(minutes, 0) }) : "";
-};
-
-/** The running total under a cardio card; one section only when it yields a speed. */
-export function cardioSum(f: Format, en: DraftEntry, info: Cardio) {
-  const total = cardioTotals(en.sets.map((s) => ({ ...s, done: true })));
-  if (!total.seconds && !total.km) return "";
-  if (en.sets.length < 2 && !(info.mode === "dist" && total.kmh)) return "";
-  const text = cardioText(
-    f,
-    { seconds: total.seconds, km: info.mode === "dist" ? total.km : 0, level: null },
-    info,
-  );
-  return en.sets.length > 1 ? t("cd.sum", { text }) : text;
-}
 
 /** A duration for the minutes field: whole minutes as "30", else "30:15". */
 
@@ -300,12 +277,6 @@ export function completeAt(model: Model, ei: number, si: number) {
   const after = liveStats(result.draft);
   if (after.total && after.done === after.total && pctBefore.done < pctBefore.total)
     replay(document.querySelector(".wo-progress i"), "fx-glow");
-  if (focusShown(model, result.draft)) {
-    if (result.draft.focus !== ei) column()?.scrollTo({ top: 0, behavior: "smooth" });
-    else if (!result.exerciseDone && settings.autoScroll)
-      requestAnimationFrame(() => revealAboveDock(settings, result.draft));
-    return;
-  }
   if (!settings.autoScroll) return;
   const next = result.draft.entries[openIndex(result.draft)];
   requestAnimationFrame(() => {
@@ -326,7 +297,7 @@ export function fillAt(model: Model, ei: number) {
   if (!filled) return;
   vibrate(model.settings, 8);
   save(next);
-  replay(document.querySelectorAll(`.set-in[data-ei="${ei}"], .fc-in[data-ei="${ei}"]`), "fx-fill");
+  replay(document.querySelectorAll(`.set-in[data-ei="${ei}"]`), "fx-fill");
   toast(t("wo.filled", { count: filled }), "success", { cat: "workout" });
 }
 
@@ -336,10 +307,7 @@ export function addSetAt(model: Model, ei: number) {
   const next = addSet(draft, contextOf(model), ei);
   withCards(model.settings, () => save(next));
   const si = (next.entries[ei]?.sets.length ?? 1) - 1;
-  replay(
-    document.querySelector(`${rowSelector(ei, si)}, .fc-pill[data-ei="${ei}"][data-si="${si}"]`),
-    "fx-up",
-  );
+  replay(document.querySelector(rowSelector(ei, si)), "fx-up");
 }
 
 export function openCard(model: Model, ei: number) {

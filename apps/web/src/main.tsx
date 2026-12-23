@@ -20,7 +20,7 @@ import { Training } from "./training.tsx";
 import { RestDock } from "./workout.tsx";
 import { useWakeLock } from "./feedback.ts";
 import { hiitTicker } from "./hiit.tsx";
-import { closeLibrary, closeMoreSub, More, reselectMore, useMore } from "./more.tsx";
+import { closeLibrary, closeMoreSub, More, parentOf, reselectMore, useMore } from "./more.tsx";
 import { Progress } from "./progress.tsx";
 import { sync, useAccount } from "./account.ts";
 import "./edge.ts";
@@ -37,6 +37,7 @@ import {
   language,
   motionFull,
   Popover,
+  EmptyState,
   replay,
   t,
   useMinute,
@@ -115,15 +116,14 @@ function App() {
   const today = dayNumber(isoDate(new Date(now)));
   const hour = new Date(now).getHours();
   const visible = tabs.filter(
-    (k) =>
-      (k !== "exercises" || feature(model.settingsFields, "f_exercises")) &&
-      (k !== "progress" || feature(model.settingsFields, "f_progress")),
+    (k) => k !== "exercises" && (k !== "progress" || feature(model.settingsFields, "f_progress")),
   );
   const peek = more.peek && ui.tab === "exercises";
   const tab = visible.includes(ui.tab) || peek ? ui.tab : "start";
   const navTab = peek ? "more" : tab;
   const back = tab === "more" && more.sub ? closeMoreSub : peek ? closeLibrary : null;
   const mini = tab === "more" && more.sub ? t(`more.g.${more.sub}`) : "";
+  const backTo = tab === "more" && more.sub ? parentOf(more.sub) : null;
   const full = motionFull(model.settings);
   useWakeLock(Boolean(draft && !draft.editing && model.settings.wakeLock));
   useEffect(hiitTicker, []);
@@ -202,7 +202,7 @@ function App() {
                   onClick={back}
                 >
                   <Icon name="chevL" />
-                  {` ${t("tab.more")}`}
+                  {` ${t(backTo ? `more.g.${backTo}` : "tab.more")}`}
                 </button>
                 <span className="grow" />
               </>
@@ -294,6 +294,20 @@ function App() {
 }
 
 const container = document.getElementById("root");
+/** Without the device's storage there is nothing to show or save. */
+const showNoStorage = (error: unknown) => {
+  console.error("[Trainio]", error);
+  if (container)
+    createRoot(container).render(
+      <div style={{ position: "fixed", inset: 0, display: "grid", placeItems: "center" }}>
+        <EmptyState icon="database" title={t("err.storage")} text={t("err.storageText")}>
+          <button className="btn btn-primary" onClick={() => location.reload()}>
+            {t("err.reload")}
+          </button>
+        </EmptyState>
+      </div>,
+    );
+};
 void ready.then(() => {
   const start = modelOf(store.docs()).settingsFields.startTab;
   if (start === "start" || start === "training") uiState.set({ ...uiState.get(), tab: start });
@@ -305,4 +319,4 @@ void ready.then(() => {
     );
   void sync().then((m) => m.startSync());
   registerWorker();
-});
+}, showNoStorage);

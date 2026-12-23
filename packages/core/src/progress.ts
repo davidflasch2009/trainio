@@ -1,5 +1,5 @@
 import { workoutScore, type Index, type Row, type StrengthSession } from "./analytics.ts";
-import { dayNumber, isoDate } from "./dates.ts";
+import { compareDays, dayNumber, isoDate } from "./dates.ts";
 import type { Json, JsonObject } from "./json.ts";
 
 /* ---------- Period: the range every progress view looks at ---------- */
@@ -52,7 +52,7 @@ export function phasesOf(settings: JsonObject) {
         },
       ];
     })
-    .sort((a, b) => b.from.localeCompare(a.from));
+    .sort((a, b) => compareDays(b.from, a.from));
 }
 
 /** The period shown until one is chosen: the setting `progPeriod` (a deleted phase: everything), else 3 months. */
@@ -274,24 +274,12 @@ export const scoredRows = (index: Index, rows: readonly Row[]) =>
     return s ? [{ x, s }] : [];
   });
 
-/* ---------- Milestones ---------- */
-
-export const tierColors = ["#cd7f32", "#b8c0cc", "#f5c542", "#6ee7d8", "#a78bfa"] as const;
 /** Big 3 lifts by their exercise ids, as legacy matches them. */
 export const big3 = [
   ["ex_bankdruecken"],
   ["ex_kniebeuge", "ex_kniebeuge_lowbar"],
   ["ex_kreuzheben", "ex_sumo_kreuzheben"],
 ] as const;
-
-/** Tiers reached of a value against its thresholds, and the progress to the next one. */
-export function tierOf(value: number, thresholds: readonly number[]) {
-  const n = thresholds.filter((x) => value >= x).length;
-  const next = thresholds[n];
-  const prev = n ? (thresholds[n - 1] ?? 0) : 0;
-  const share = next === undefined ? 1 : Math.min(1, Math.max(0, (value - prev) / (next - prev)));
-  return { n, next: next ?? null, share };
-}
 
 /** Mean over a time window (days): smooths alternating training days. */
 export const timeAvg = (points: readonly { x: number; y: number }[], days = 21) =>

@@ -120,7 +120,6 @@ export function draftFromLegacy(raw: string | null, newId: () => string): Draft 
     entries,
     selected: sel && num(sel.e) !== null ? { entry: num(sel.e) ?? 0, set: num(sel.s) ?? 0 } : null,
     open: null,
-    focus: null,
     rest: rest && endsAt ? { endsAt, total: num(rest.total) ?? 0, next: null } : null,
     hiit:
       hiit && cfg && text(hiit.uid)

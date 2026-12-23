@@ -16,8 +16,9 @@ import { setStringAsync } from "expo-clipboard";
 import { File } from "expo-file-system";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Alert, Pressable, ScrollView, Switch, Text, TextInput, View } from "react-native";
+import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { OnOff } from "../src/choices.tsx";
 import { EditorHead } from "../src/editor-head.tsx";
 import { language, t } from "../src/i18n.ts";
 import { Icon } from "../src/icon.tsx";
@@ -358,12 +359,7 @@ export default function ArrowImport() {
                 })}
               </Text>
             </View>
-            <Switch
-              value={replace}
-              onValueChange={setReplace}
-              trackColor={{ true: c.accent, false: c.surface3 }}
-              thumbColor={replace ? c.accentInk : c.surface}
-            />
+            <OnOff value={replace} onChange={setReplace} />
           </View>
         ) : null}
         {analysis?.error ? (

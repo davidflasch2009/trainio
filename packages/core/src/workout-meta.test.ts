@@ -12,7 +12,7 @@ const fields = {
 };
 
 test("the form shows the saved workout in the user's unit", () => {
-  expect(workoutMetaForm(fields, "kg")).toEqual({
+  expect(workoutMetaForm(fields, "kg", "de")).toEqual({
     name: "Push",
     date: "2026-12-01",
     time: "18:30",
@@ -24,7 +24,7 @@ test("the form shows the saved workout in the user's unit", () => {
 });
 
 test("saving checks date, duration and weight and keeps the time of day", () => {
-  const form = workoutMetaForm(fields, "kg");
+  const form = workoutMetaForm(fields, "kg", "de");
   const save = (patch: Partial<typeof form>) =>
     workoutMetaFields(fields, { ...form, ...patch }, "kg", "2026-12-10", 9, "Workout");
   expect(save({ date: "2026-12-11" })).toEqual({ error: "wd.badDate" });

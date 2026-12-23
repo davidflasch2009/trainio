@@ -27,8 +27,8 @@ export default function Start() {
   const recent = count ? model.index.rows.slice(-count).toReversed() : [];
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: c.bg }}
-      contentContainerStyle={{ gap: 14, padding: 16, paddingTop: insets.top + 16 }}
+      style={{ flex: 1, marginTop: insets.top, backgroundColor: c.bg }}
+      contentContainerStyle={{ gap: 14, padding: 16 }}
     >
       <Text style={{ color: c.text, fontSize: 26, fontWeight: "700" }}>
         {new Date(now).toLocaleDateString(language, {
@@ -53,11 +53,13 @@ export default function Start() {
           <Text style={{ color: c.text, fontWeight: "700", fontSize: 18 }}>{draft.name}</Text>
         </Pressable>
       ) : null}
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
-        {tilesOf(model.settings.homeTiles, model.settingsFields).on.map((k) => (
-          <StartTile key={k} kind={k} model={model} today={today} now={now} f={f} c={c} />
-        ))}
-      </View>
+      {model.settings.homeStats ? (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+          {tilesOf(model.settings.homeTiles, model.settingsFields).on.map((k) => (
+            <StartTile key={k} kind={k} model={model} today={today} now={now} f={f} c={c} />
+          ))}
+        </View>
+      ) : null}
       <Pressable
         onPress={() => startNext(model, today)}
         style={{

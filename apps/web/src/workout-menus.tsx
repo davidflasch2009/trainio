@@ -1,4 +1,5 @@
 import { entryName } from "@trainio/core/i18n";
+import { cardioGoal } from "@trainio/core/summary";
 import { formatClock } from "@trainio/core/dates";
 import {
   bumpEntryGoal,
@@ -17,7 +18,6 @@ import {
   addWarmups,
   applyGoal,
   autoSelect,
-  focusOn,
   cardioTotals,
   deleteSet,
   duplicateSet,
@@ -49,19 +49,16 @@ import { vibrate } from "./feedback.ts";
 import { Icon } from "./icons.tsx";
 import { pickExercises } from "./picker.tsx";
 import { openPlates } from "./plates.tsx";
-import { rawDoc, store, saveSettings, workoutDraft } from "./store.ts";
+import { rawDoc, store, workoutDraft } from "./store.ts";
 import { toast } from "./toast.tsx";
-import { replay, t, useClock } from "./ui.tsx";
+import { language, replay, t, useClock } from "./ui.tsx";
 import {
   addExercisesTo,
   cancel,
-  cardioGoal,
   cardioText,
   cardOf,
-  column,
   Details,
   editPinNote,
-  focusShown,
   fillAt,
   goalReps,
   kindIn,
@@ -308,8 +305,8 @@ function GoalEditor({ dialog, model, ei }: { dialog: Dialog<boolean>; model: Mod
   );
   const [typing, setTyping] = useState<{ field: EntryGoalField; text: string } | null>(null);
   if (!en || !goal) return null;
-  const shownValue = (field: EntryGoalField) => entryGoalText(goal, field);
-  const summary = entryGoalSummary(goal, sec, settings.unit, t);
+  const shownValue = (field: EntryGoalField) => entryGoalText(goal, field, language);
+  const summary = entryGoalSummary(goal, sec, settings.unit, t, language);
   const bump = (field: EntryGoalField, d: 1 | -1) => {
     vibrate(settings, 6);
     setGoal(bumpEntryGoal(goal, field, d, { sec, done: doneN, weightSteps: settings.weightSteps }));
@@ -457,7 +454,6 @@ function jump(model: Model, ei: number) {
   const draft = workoutDraft.get();
   const en = draft?.entries[ei];
   if (!draft || !en) return;
-  if (focusShown(model, draft)) return save(focusOn(draft, ei));
   if (model.settings.collapse) return openCard(model, ei);
   const set = en.sets.findIndex((s) => !s.done);
   if (set >= 0) save({ ...draft, selected: { entry: ei, set } });
@@ -509,7 +505,7 @@ function Overview({ dialog, model, f }: { dialog: Dialog<null>; model: Model; f:
             const weight = goalWeight(en);
             const cardio = kind === "cardio";
             const goal = cardio
-              ? cardioGoal(en)
+              ? cardioGoal(f, en, t)
               : `${ws.length} × ${goalReps(en, kind)}${kind === "sec" ? " s" : ""}${en.uni ? t("wo.perSide") : ""}${weight ? ` · ${f.weight(weight)}` : ""} · ${t("ov.restIn", { clock: formatClock(en.target.restSec || settings.defaultRestSec) })}`;
             const doneText = cardio
               ? done.length && exercise
@@ -625,15 +621,8 @@ function Overview({ dialog, model, f }: { dialog: Dialog<null>; model: Model; f:
 export async function moreMenu(model: Model, f: Format) {
   const draft = workoutDraft.get();
   if (!draft) return;
-  const focus = focusShown(model, draft);
   const key = await actionMenu(draft.name, [
     draft.entries.length > 0 && { key: "ov", label: t("ov.menu"), icon: "layers" },
-    feature(model.settingsFields, "f_focus") &&
-      draft.entries.length > 0 && {
-        key: "view",
-        label: t(focus ? "wo.listView" : "wo.focusView"),
-        icon: focus ? "list" : "target",
-      },
     { key: "rename", label: t("wo.rename"), icon: "edit" },
     feature(model.settingsFields, "f_woExtras") && {
       key: "notes",
@@ -650,11 +639,7 @@ export async function moreMenu(model: Model, f: Format) {
   ]);
   if (key === "ov")
     void openDialog<null>((dialog) => <Overview dialog={dialog} model={model} f={f} />);
-  else if (key === "view") {
-    if (!focus) save({ ...draft, focus: draft.selected?.entry ?? 0 });
-    void saveSettings({ woView: focus ? "list" : "focus" });
-    column()?.scrollTo({ top: 0 });
-  } else if (key === "rename") void rename();
+  else if (key === "rename") void rename();
   else if (key === "notes")
     void openDialog<null>((dialog) => <Details dialog={dialog} settings={model.settings} />);
   else if (key === "tpl") void saveAsTemplate(model, draft);

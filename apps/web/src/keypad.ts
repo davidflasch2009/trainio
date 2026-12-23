@@ -126,9 +126,9 @@ const eligible = (el: unknown): el is HTMLInputElement =>
   el.closest("#tab-training") !== null;
 const shown = (el: HTMLElement) => el.offsetParent !== null;
 
-/** The pad fields of the same set (list row or the focus view's set), in screen order. */
+/** The pad fields of the same set row, in screen order. */
 const group = (el: HTMLInputElement) => {
-  const box = el.closest(".set-row, .fc-cur");
+  const box = el.closest(".set-row");
   return box ? [...box.querySelectorAll(selector)].filter(eligible) : [el];
 };
 
@@ -169,7 +169,7 @@ function glide(to: number, ms: number) {
 function reveal(el: HTMLElement, smooth: boolean) {
   const sc = column();
   if (!root || !sc) return;
-  const r = (el.closest(".set-row, .fc-steppers") ?? el).getBoundingClientRect();
+  const r = (el.closest(".set-row") ?? el).getBoundingClientRect();
   const head = document.querySelector("#tab-training .wo-head");
   const top = (head ? head.getBoundingClientRect().bottom : 0) + 8;
   // Pad and rest bar may still be sliding in, so their final place counts.

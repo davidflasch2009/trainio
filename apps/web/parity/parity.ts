@@ -85,6 +85,11 @@ const tab = (name: string) => async (page: Page) => {
   await page.locator(`[data-tab="${name}"]:visible`).first().click();
 };
 
+const library = async (page: Page) => {
+  await tab("more")(page);
+  await page.locator('#moreHome [data-act="openLibrary"]').click();
+};
+
 /** Starts the first workout at a frozen time, so the timer and the rest countdown stand still. */
 async function startTemplate(page: Page) {
   await page.clock.setFixedTime(new Date(now.getTime() + 60_000));
@@ -114,20 +119,6 @@ async function startHiit(page: Page) {
   await page.locator(".modal-wrap.open #hiRun").waitFor();
   await page.waitForFunction(() => document.querySelectorAll(".modal-wrap").length === 1);
 }
-
-/** Starts the first workout and switches it to the focus view. */
-async function startFocus(page: Page) {
-  await startTemplate(page);
-  await page.locator('[data-act="woMore"]').click();
-  await pick(page, '.modal-wrap.open [data-k="view"]');
-  await page.locator(".focus .fc-cur").waitFor();
-  await page.waitForFunction(() => !document.querySelector(".modal-wrap"));
-}
-
-const doneInFocus = async (page: Page) => {
-  await page.locator('.fc-cur [data-act="setDone"]').click();
-  await page.waitForFunction(() => !document.querySelector("#toastRoot")?.children.length);
-};
 
 /** Holds a finger on the first open set row, moved sideways by `dx` but not yet lifted. */
 const swipeRow = (dx: number) => async (page: Page) => {
@@ -182,9 +173,15 @@ const openMore = (id: string) => async (page: Page) => {
   await page.locator(".tab.active .more-title").waitFor();
 };
 
+const openLookMore = async (page: Page) => {
+  await openMore("look")(page);
+  await page.locator('[data-act="moreSub"][data-v="lookMore"]').click();
+  await page.locator('.tab.active [data-act="lookReset"]').waitFor();
+};
+
 const openArrow = async (page: Page) => {
   await openMore("data")(page);
-  await page.locator('.btn-arrow[data-act="openArrow"]').click();
+  await page.locator('[data-act="openArrow"]').click();
   await page.locator(".modal-wrap.open #impText").waitFor();
 };
 
@@ -197,6 +194,14 @@ const openWeight = async (page: Page) => {
 /** A scale app's export: 2 days, one of them twice, and a row the import skips. */
 const weightCsv =
   '"Datum";"Gewicht (kg)"\n"2026-03-02";"81,4"\n"2026-03-02";"81,0"\n"2026-03-09";"80,6"\n"kaputt";"x"';
+
+/** The page behind a dialog takes clicks again once the content of the dialog is deleted. */
+const usable = async (page: Page) => {
+  await page.locator(".modal-wrap").first().waitFor({ state: "detached" });
+  await tab("progress")(page);
+  await page.locator(".tab.active .prog-tabs").waitFor();
+  await page.waitForFunction(() => !document.querySelector("#toastRoot")?.children.length);
+};
 
 /** Scrolls the card holding `selector` near the top, once the page no longer moves. */
 const scrollTo = async (page: Page, selector: string) => {
@@ -233,33 +238,49 @@ const steps: Step[] = [
       }
     },
   })),
-  { name: "exercises", go: tab("exercises") },
+  { name: "exercises", go: library, settings: { f_exercises: false } },
   {
     name: "exercise",
+    settings: { f_exercises: false },
     go: async (page) => {
-      await tab("exercises")(page);
+      await library(page);
+      // A click retried on a moving page scrolls the list to a random place.
+      await settle(page);
       await page.locator(".ex-item", { hasText: "Bankdrücken" }).first().click();
       await page.locator(".modal-wrap.open canvas").waitFor();
     },
   },
   {
     name: "exercise-new",
+    settings: { f_exercises: false },
     go: async (page) => {
-      await tab("exercises")(page);
+      await library(page);
       await page.locator("#fabRoot .fab").click();
       await page.locator(".modal-wrap.open").waitFor();
     },
   },
+  {
+    name: "exercise-deleted",
+    settings: { f_exercises: false },
+    go: async (page) => {
+      await library(page);
+      await page.locator("#fabRoot .fab").click();
+      await page.locator('.modal-wrap.open [data-f="name"]').fill("Eigene Übung");
+      await pick(page, '.modal-wrap.open [data-x="save"]');
+      await page.locator(".modal-wrap").waitFor({ state: "detached" });
+      await settle(page);
+      await page.locator(".ex-item", { hasText: "Eigene Übung" }).click();
+      await pick(page, '.modal-wrap.open [data-x="del"]');
+      await usable(page);
+    },
+  },
   { name: "progress", go: tab("progress") },
-  ...["ppl", "ghHeat", "moreStats", "durh", "prm", "ms"].map((part) => ({
+  ...["ppl", "ghHeat", "moreStats", "durh", "prm"].map((part) => ({
     name: `progress-${part}`,
     go: async (page: Page) => {
       await tab("progress")(page);
       await page.evaluate((id) => {
-        const el =
-          id === "ms"
-            ? document.querySelector("#tab-progress .badges-grid")
-            : document.querySelector(`#${id}, #cv-${id}`)?.closest(".chart-card, #moreStats");
+        const el = document.querySelector(`#${id}, #cv-${id}`)?.closest(".chart-card, #moreStats");
         const col = document.querySelector(".main-col");
         if (el && col)
           col.scrollTop += el.getBoundingClientRect().top - col.getBoundingClientRect().top - 120;
@@ -395,8 +416,6 @@ const steps: Step[] = [
     [
       ["body", ""],
       ["body-b5", "#cv-b5"],
-      ["body-b3", "#cv-b3"],
-      ["body-b4", "#cv-b4"],
       ["body-history", "#bodyHistory"],
     ] as const
   ).map(([name, target]) => ({
@@ -406,25 +425,6 @@ const steps: Step[] = [
       if (target) await scrollTo(page, target);
     },
   })),
-  ...(["", "#cv-b2", "#cv-b4"] as const).map((target) => ({
-    name: `body-all${target ? `-${target.slice(4)}` : ""}`,
-    settings: { f_bodyFat: true, f_measures: true, f_photos: true },
-    go: async (page: Page) => {
-      await openBody(page);
-      if (target) await scrollTo(page, target);
-    },
-  })),
-  {
-    name: "body-all-new",
-    settings: { f_bodyFat: true, f_measures: true, f_photos: true },
-    fresh: true,
-    go: async (page) => {
-      await openBody(page);
-      await scrollTo(page, '[data-act="bodyNew"]');
-      await page.locator('[data-act="bodyNew"]').click();
-      await page.locator(".modal-wrap.open .measure-grid").waitFor();
-    },
-  },
   ...(
     [
       ["body-new", '[data-act="bodyNew"]', "#bfDate"],
@@ -459,9 +459,8 @@ const steps: Step[] = [
   ...(
     [
       ["more-look-colors", ".swatches"],
-      ["more-look-fine", '[data-k="radius"]'],
       ["more-look-tiles", ".tile-list"],
-      ["more-look-end", '[data-act="lookReset"]'],
+      ["more-look-end", '[data-v="lookMore"]'],
     ] as const
   ).map(([name, target]) => ({
     name,
@@ -470,6 +469,14 @@ const steps: Step[] = [
       await scrollTo(page, target);
     },
   })),
+  { name: "more-look-more", go: openLookMore },
+  {
+    name: "more-look-more-end",
+    go: async (page) => {
+      await openLookMore(page);
+      await scrollTo(page, '[data-act="lookReset"]');
+    },
+  },
   {
     name: "more-look-accent",
     go: async (page) => {
@@ -844,6 +851,7 @@ const steps: Step[] = [
   },
   {
     name: "start-sheet",
+    fresh: true,
     go: async (page) => {
       await page.locator('[data-act="startSheet"]').click();
       await page.locator('.modal-wrap.open [data-k="cardio"]').waitFor();
@@ -898,28 +906,6 @@ const steps: Step[] = [
           document.querySelector<HTMLElement>('.modal-wrap.open [data-x="skip"]')?.click();
       });
       await page.locator('.modal-wrap.open [data-x="ok"]').waitFor();
-    },
-  },
-  { name: "workout-focus", fresh: true, go: startFocus },
-  {
-    name: "workout-focus-set",
-    fresh: true,
-    go: async (page) => {
-      await startFocus(page);
-      await doneInFocus(page);
-      await page.locator(".fc-pill.done").first().waitFor();
-    },
-  },
-  {
-    name: "workout-focus-back",
-    fresh: true,
-    go: async (page) => {
-      await startFocus(page);
-      await doneInFocus(page);
-      await doneInFocus(page);
-      await doneInFocus(page);
-      await page.locator('.fc-head [data-act="focusNav"]').first().click();
-      await page.locator(".fc-pill.done.cur").waitFor();
     },
   },
   {
@@ -994,6 +980,15 @@ const steps: Step[] = [
       await pick(page, '.modal-wrap.open [data-x="edit"]');
       await pick(page, '.modal-wrap.open [data-k="meta"]');
       await page.locator(".modal-wrap.open #wmName").waitFor();
+    },
+  },
+  {
+    name: "workout-deleted",
+    go: async (page) => {
+      await page.locator('[data-act="openWorkout"]').first().click();
+      await pick(page, '.modal-wrap.open [data-x="edit"]');
+      await pick(page, '.modal-wrap.open [data-k="del"]');
+      await usable(page);
     },
   },
 ];

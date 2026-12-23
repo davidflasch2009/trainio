@@ -46,6 +46,27 @@ test("a weight CSV without a head takes the first date and the first plausible n
   expect(parseWeightCsv(" \n", "2026-12-01").error).toBe("empty");
 });
 
+const read = (csv: string) => {
+  const parsed = parseWeightCsv(csv, "2026-12-01");
+  return parsed.error === null ? parsed.rows : parsed.error;
+};
+
+test("a weight CSV keeps a quoted first row, a date beside a time, and reads US dates", () => {
+  expect(read('"2026-10-15";"81,5"\n"2026-10-16";"81"')).toEqual([
+    { date: "2026-10-15", kg: 81.5 },
+    { date: "2026-10-16", kg: 81 },
+  ]);
+  expect(read("Time,Date,Weight\n08:00,2026-10-15,81")).toEqual([{ date: "2026-10-15", kg: 81 }]);
+  expect(read("Date,Weight\n10/05/2026,80\n10/15/2026,81")).toEqual([
+    { date: "2026-10-05", kg: 80 },
+    { date: "2026-10-15", kg: 81 },
+  ]);
+  expect(read("Date,Weight\n05/10/2026,80\n15/10/2026,81")).toEqual([
+    { date: "2026-10-05", kg: 80 },
+    { date: "2026-10-15", kg: 81 },
+  ]);
+});
+
 const docs = [
   doc(keyOf("progress", "p1"), { date: "2026-10-15", bodyWeightKg: 80, notes: "x" }),
   doc(keyOf("exercises", "mine"), { name: "Mine" }),

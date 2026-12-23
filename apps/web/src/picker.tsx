@@ -1,5 +1,11 @@
 import { exerciseMatches, regionOf, regions, type Exercise } from "@trainio/core/exercises";
-import { exerciseName, equipmentLabel, muscleLabel, regionLabel } from "@trainio/core/i18n";
+import {
+  byExerciseName,
+  exerciseName,
+  equipmentLabel,
+  muscleLabel,
+  regionLabel,
+} from "@trainio/core/i18n";
 import { useDeferredValue, useState } from "react";
 import { Modal, openDialog, type Dialog } from "./dialogs.tsx";
 import { openExerciseForm } from "./exercise-detail.tsx";
@@ -9,8 +15,7 @@ import { useModel } from "./store.ts";
 import { EmptyState, language, t } from "./ui.tsx";
 
 const regionKeys = regions.map(([region]) => region);
-const byName = (a: Exercise, b: Exercise) =>
-  exerciseName(t, a).localeCompare(exerciseName(t, b), language);
+const byName = byExerciseName(t, language);
 type Category = "all" | (typeof regionKeys)[number];
 
 function Picker({

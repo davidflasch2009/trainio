@@ -32,13 +32,11 @@ const paths = {
 } as const;
 let opened = false;
 
-/** The PWA's 5 tabs as the native tab bar. */
+/** The tab bar; the library is a screen in it, opened from More only. */
 export default function TabsLayout() {
   const c = usePalette();
   const { settings, settingsFields } = useModel();
-  const hidden = (name: string) =>
-    (name === "exercises" && !feature(settingsFields, "f_exercises")) ||
-    (name === "progress" && !feature(settingsFields, "f_progress"));
+  const hidden = (name: string) => name === "progress" && !feature(settingsFields, "f_progress");
   const start = settingsFields.startTab;
   useEffect(() => {
     if (opened) return;
@@ -49,17 +47,20 @@ export default function TabsLayout() {
         : start === "training"
           ? "training"
           : Storage.getItemSync(lastTabKey);
-    const tab = tabs.find(([name]) => name === first && !hidden(name))?.[0];
+    const tab = tabs.find(([name]) => name === first && name !== "exercises" && !hidden(name))?.[0];
     if (tab && tab !== "index") router.navigate(paths[tab]);
   });
   return (
     <Tabs
+      backBehavior="history"
       screenListeners={({ route }) => ({
-        focus: () => Storage.setItemSync(lastTabKey, route.name),
+        // A full disk only costs the tab to open with next time.
+        focus: () => void Storage.setItem(lastTabKey, route.name).catch(() => {}),
       })}
       screenOptions={{
         tabBarShowLabel: settings.navLabels,
         headerShown: false,
+        tabBarHideOnKeyboard: true,
         sceneStyle: { backgroundColor: c.bg },
         tabBarStyle: { backgroundColor: c.surface, borderTopColor: c.border },
         tabBarActiveTintColor: c.accentText,
@@ -71,7 +72,13 @@ export default function TabsLayout() {
         <Tabs.Screen
           key={name}
           name={name}
-          options={{ title: t(label), tabBarIcon: icon, ...(hidden(name) ? { href: null } : {}) }}
+          options={{
+            title: t(label),
+            tabBarIcon: icon,
+            // `href: null` also closes the way in, so the library only loses its button.
+            ...(name === "exercises" ? { tabBarItemStyle: { display: "none" } } : {}),
+            ...(hidden(name) ? { href: null } : {}),
+          }}
         />
       ))}
     </Tabs>

@@ -1,4 +1,5 @@
 import { entryName, exerciseName } from "@trainio/core/i18n";
+import { cardioGoal, cardioSum } from "@trainio/core/summary";
 import { formatClock } from "@trainio/core/dates";
 import {
   cardioValue,
@@ -45,15 +46,12 @@ import {
 } from "./ui.tsx";
 import {
   addExercisesTo,
-  cardioGoal,
-  cardioSum,
   cardioText,
   minutesText,
   startCardio,
   addSetAt,
   completeAt,
   editPinNote,
-  focusShown,
   fillAt,
   goalReps,
   goalText,
@@ -67,7 +65,6 @@ import {
 import { contextOf } from "./workout-context.ts";
 import { keypad, padMode, syncKeypad } from "./keypad.ts";
 import { swipeSets } from "./set-swipe.ts";
-import { FocusView } from "./focus.tsx";
 import { HiitPill, setupHiit } from "./hiit.tsx";
 import { finishWorkout } from "./summary.tsx";
 import { exerciseMenu, moreMenu, openGoalEditor, setMenu } from "./workout-menus.tsx";
@@ -119,20 +116,23 @@ export function ActiveWorkout({ model, draft, f }: { model: Model; draft: Draft;
   const { settings } = model;
   const stats = liveStats(draft);
   const open = openIndex(draft);
-  const focus = focusShown(model, draft);
   const [lit, setLit] = useState<string | null>(null);
   const opened = useRef<string | null>(null);
   const openUid = draft.entries[open]?.uid ?? null;
 
   useEffect(swipeSets, []);
   useEffect(keypad, []);
+  const finale = settings.animeFinale && motionFull(settings);
+  useEffect(() => {
+    if (finale) void import("./finale/finale.ts").then((m) => m.prepare());
+  }, [finale]);
   useLayoutEffect(syncKeypad);
 
   useLayoutEffect(() => {
-    if (!focus && openUid && opened.current && openUid !== opened.current && motionFull(settings))
+    if (openUid && opened.current && openUid !== opened.current && motionFull(settings))
       replay(document.getElementById(`ex-${openUid}`), "fx-open");
     opened.current = openUid;
-  }, [focus, openUid, settings]);
+  }, [openUid, settings]);
 
   return (
     <>
@@ -169,7 +169,7 @@ export function ActiveWorkout({ model, draft, f }: { model: Model; draft: Draft;
           <button
             className="btn btn-primary"
             data-act="woFinish"
-            onClick={() => void finishWorkout(model)}
+            onClick={(event) => void finishWorkout(model, event.currentTarget)}
           >
             <Icon name="check" />
             {` ${t(draft.editing ? "wo.save" : "wo.done")}`}
@@ -180,9 +180,7 @@ export function ActiveWorkout({ model, draft, f }: { model: Model; draft: Draft;
         </div>
       </div>
       <div className="wo-body">
-        {focus ? (
-          <FocusView model={model} draft={draft} f={f} />
-        ) : draft.entries.length ? (
+        {draft.entries.length ? (
           draft.entries.map((en, ei) =>
             settings.collapse && ei !== open ? (
               <CollapsedCard key={en.uid} model={model} entry={en} index={ei} f={f} />
@@ -193,7 +191,6 @@ export function ActiveWorkout({ model, draft, f }: { model: Model; draft: Draft;
                 draft={draft}
                 index={ei}
                 current={ei === open}
-                focus={false}
                 f={f}
                 lit={lit}
                 onLight={setLit}
@@ -216,12 +213,12 @@ export function ActiveWorkout({ model, draft, f }: { model: Model; draft: Draft;
             <EmptyState icon="dumbbell" title={t("wo.emptyTitle")} text={t("wo.emptyText")} />
           </div>
         )}
-        {!focus && stats.total && stats.done === stats.total ? (
+        {stats.total && stats.done === stats.total ? (
           <button
             className="btn btn-primary btn-block btn-lg mb-12"
             id="woFinishEnd"
             data-act="woFinish"
-            onClick={() => void finishWorkout(model)}
+            onClick={(event) => void finishWorkout(model, event.currentTarget)}
           >
             <Icon name="check" />
             {` ${t(draft.editing ? "wo.saveChanges" : "wo.finish")}`}
@@ -276,7 +273,7 @@ function CollapsedCard({
   const sub = cardio
     ? done.length && exercise
       ? cardioText(f, cardioTotals(done), cardioOf(exercise))
-      : cardioGoal(en)
+      : cardioGoal(f, en, t)
     : done.length
       ? done
           .map((s) =>
@@ -614,7 +611,6 @@ export function CardioCard({
   draft,
   index: ei,
   current,
-  focus,
   f,
   lit,
   onLight,
@@ -623,7 +619,6 @@ export function CardioCard({
   draft: Draft;
   index: number;
   current: boolean;
-  focus: boolean;
   f: Format;
   lit: string | null;
   onLight: (key: string | null) => void;
@@ -643,8 +638,8 @@ export function CardioCard({
   const level = info.level;
   const columns = `30px repeat(${1 + (dist ? 1 : 0) + (level ? 1 : 0)}, minmax(0, 1fr)) 48px`;
   const nextSet = current ? en.sets.findIndex((s) => !s.done) : -1;
-  const sum = cardioSum(f, en, info);
-  const goal = cardioGoal(en);
+  const sum = cardioSum(f, en, info, t);
+  const goal = cardioGoal(f, en, t);
   const heart = feature(model.settingsFields, "f_heart");
   const max = maxHeartRate(model.settingsFields, new Date(now).getFullYear());
   const resting = model.restingRates.at(-1);
@@ -661,7 +656,7 @@ export function CardioCard({
   };
   return (
     <div
-      className={`ex-card ${focus ? "exs fc-cardio" : `ex-open${current ? " ex-cur" : ""} exs`} cd-card ${complete ? "complete" : ""}`}
+      className={`ex-card ex-open${current ? " ex-cur" : ""} exs cd-card ${complete ? "complete" : ""}`}
       id={`ex-${en.uid}`}
     >
       <div className="exs-head">

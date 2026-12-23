@@ -142,11 +142,11 @@ export default function PlanAnalysisScreen() {
   );
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: c.bg }}
+      style={{ flex: 1, marginTop: insets.top, backgroundColor: c.bg }}
       contentContainerStyle={{
         gap: 12,
         padding: 16,
-        paddingTop: insets.top + 8,
+        paddingTop: 8,
         paddingBottom: insets.bottom + 32,
       }}
     >

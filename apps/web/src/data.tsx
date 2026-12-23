@@ -17,8 +17,6 @@ import { apply, openArrowImport, openWeightImport, undoImport } from "./imports.
 import { exportPdf } from "./pdf.tsx";
 import { saveSettings, store, uiState, workoutDraft } from "./store.ts";
 import { toast } from "./toast.tsx";
-import { feature } from "@trainio/core/settings";
-import type { Model } from "@trainio/core/model";
 import { mRow, NavRow, type Section } from "./settings-rows.tsx";
 import { language, t } from "./ui.tsx";
 
@@ -122,8 +120,7 @@ async function deleteAll() {
 }
 
 /** The page "Daten" of the More tab: imports, exports, backup and restore, delete all. */
-export function dataPage(model: Model) {
-  const arrow = feature(model.settingsFields, "f_arrow");
+export function dataPage() {
   const last = lastImport(store.docs());
   const when = last
     ? new Date(last.importedAt).toLocaleDateString(language, {
@@ -136,23 +133,18 @@ export function dataPage(model: Model) {
     {
       head: t("data.import"),
       items: [
-        ...(arrow
-          ? [
-              mRow(
-                <NavRow
-                  key="arrow"
-                  act="openArrow"
-                  ic="upload"
-                  title={t("data.arrow")}
-                  onClick={openArrowImport}
-                />,
-                t("data.arrow"),
-                t("data.arrowSub"),
-                "import",
-                "search",
-              ),
-            ]
-          : []),
+        mRow(
+          <NavRow
+            key="arrow"
+            act="openArrow"
+            ic="upload"
+            title={t("data.arrow")}
+            onClick={openArrowImport}
+          />,
+          t("data.arrow"),
+          t("data.arrowSub"),
+          "arrow import",
+        ),
         ...(last
           ? [
               mRow(
@@ -184,19 +176,13 @@ export function dataPage(model: Model) {
           "körpergewicht waage import",
         ),
       ],
-      ...(arrow || last
+      ...(last
         ? {
             pre: (
               <>
-                {arrow ? (
-                  <button className="btn btn-arrow" data-act="openArrow" onClick={openArrowImport}>
-                    <Icon name="upload" />
-                    {` ${t("data.arrow")}`}
-                  </button>
-                ) : null}
                 {last ? (
                   <button
-                    className="btn btn-secondary btn-block mt-8"
+                    className="btn btn-secondary btn-block"
                     data-act="undoImport"
                     style={{
                       flexWrap: "wrap",

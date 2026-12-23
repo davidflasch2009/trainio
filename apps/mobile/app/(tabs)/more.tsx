@@ -12,13 +12,13 @@ import {
 } from "@trainio/core/settings";
 import { restSounds } from "@trainio/core/sounds";
 import { plannedDays } from "@trainio/core/templates";
-import { fromUnit, toUnit } from "@trainio/core/units";
+import { weightInput, decimalText, fromUnit } from "@trainio/core/units";
 import { router } from "expo-router";
 import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AccountSection } from "../../src/account.tsx";
 import { Icon } from "../../src/icon.tsx";
-import { t } from "../../src/i18n.ts";
+import { language, t } from "../../src/i18n.ts";
 import { Picker } from "../../src/choices.tsx";
 import { useMinute } from "../../src/draft.ts";
 import {
@@ -63,12 +63,19 @@ export default function More() {
   const phases = phasesOf(f);
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: c.bg }}
-      contentContainerStyle={{ gap: 18, padding: 16, paddingTop: insets.top + 16 }}
+      style={{ flex: 1, marginTop: insets.top, backgroundColor: c.bg }}
+      contentContainerStyle={{ gap: 18, padding: 16 }}
       keyboardShouldPersistTaps="handled"
     >
       <Text style={{ color: c.text, fontSize: 28, fontWeight: "700" }}>{t("tab.more")}</Text>
       <AccountSection />
+      <Section head="">
+        <Pressable accessibilityRole="button" onPress={() => router.navigate("/exercises")}>
+          <Row title={t("more.library")}>
+            <Icon name="chevR" size={18} color={c.textFaint} />
+          </Row>
+        </Pressable>
+      </Section>
       <Section head={t("more.profile")}>
         <Row title={t("more.name")} sub={t("more.nameSub")}>
           <TextSetting
@@ -79,6 +86,7 @@ export default function More() {
         </Row>
         <Row title={t("more.sex")} sub={t("more.sexSub")}>
           <Seg
+            fit
             k="sex"
             opts={[
               ["m", t("more.man")],
@@ -127,6 +135,7 @@ export default function More() {
         </Row>
         <Row title={t("more.weekStart")} sub={t("more.weekStartSub")}>
           <Seg
+            fit
             k="weekStart"
             opts={[
               ["monday", t("more.mon")],
@@ -138,6 +147,7 @@ export default function More() {
       <Section head={t("more.weights")}>
         <Row title={t("more.unit")} sub={t("more.unitSub")}>
           <Seg
+            fit
             k="unit"
             opts={[
               ["kg", "kg"],
@@ -147,17 +157,18 @@ export default function More() {
         </Row>
         <Row title={t("more.step")} sub={t("more.stepSub")}>
           <Seg
+            fit
             k="weightSteps"
             opts={[
-              [1.25, "1,25"],
-              [2.5, "2,5"],
+              [1.25, decimalText(1.25, language)],
+              [2.5, decimalText(2.5, language)],
               [5, "5"],
             ]}
           />
         </Row>
         <Row title={t("more.bar")} sub={t("more.barSub")}>
           <NumberSetting
-            value={String(Math.round(toUnit(s.barKg, unit) * 100) / 100).replace(".", ",")}
+            value={weightInput(s.barKg, unit, language)}
             suffix={unit}
             commit={(v) =>
               void saveSettings({ barKg: Math.round(fromUnit(v, unit) * 1000) / 1000 })
@@ -223,17 +234,6 @@ export default function More() {
         ))}
       </Section>
       <Section head={t("more.view")}>
-        {feature(f, "f_focus") ? (
-          <Row title={t("more.woView")} sub={t("more.woViewSub")}>
-            <Seg
-              k="woView"
-              opts={[
-                ["list", t("more.list")],
-                ["focus", t("more.focus")],
-              ]}
-            />
-          </Row>
-        ) : null}
         {(["woCollapse", "autoScroll", "simpleRPE"] as const).map((k) => (
           <Row key={k} title={t(`more.t.${k}`)} sub={t(`more.t.${k}.sub`)}>
             <Toggle k={k} />
@@ -336,7 +336,11 @@ export default function More() {
       </Section>
       <Section head={t("more.g.look")}>
         <Row title={t("look.design")}>
-          <Choice k="design" opts={mobileDesigns.map((d) => [d, t(`design.${d}`)] as const)} />
+          <Picker
+            value={s.design}
+            options={mobileDesigns.map((d) => [d, t(`design.${d}`)] as const)}
+            onChange={(design) => void saveSettings({ design })}
+          />
         </Row>
         <Row title={t("look.mode")} sub={t("look.modeSub")} stack>
           <Seg
@@ -352,39 +356,11 @@ export default function More() {
         <Row title={t("look.accent")} sub={t("look.accentSub")} stack>
           <Swatches />
         </Row>
-        <Row title={t("look.radius")} stack>
-          <Seg
-            k="radius"
-            opts={[
-              ["auto", t("look.byDesign")],
-              ["sharp", t("look.sharp")],
-              ["medium", t("look.medium")],
-              ["round", t("look.round")],
-            ]}
-          />
-        </Row>
-        <Row title={t("look.contrast")} sub={t("look.contrastSub")}>
-          <Toggle k="contrast" />
-        </Row>
-        <Row title={t("look.navLabels")}>
-          <Toggle k="navLabels" />
-        </Row>
-        <Row title={t("look.startTab")} sub={t("look.startTabSub")} stack>
-          <Seg
-            k="startTab"
-            opts={[
-              ["start", t("tab.start")],
-              ["training", t("tab.training")],
-              ["last", t("look.lastTab")],
-            ]}
-          />
-        </Row>
-        <Row title={t("look.haptics")} sub={t("look.hapticsSub")}>
-          <Toggle k="haptics" />
-        </Row>
-        <Row title={t("look.tiles")} sub={t("look.tilesSub")} stack>
-          <TileChooser />
-        </Row>
+        {s.homeStats ? (
+          <Row title={t("look.tiles")} sub={t("look.tilesSub")} stack>
+            <TileChooser />
+          </Row>
+        ) : null}
         <Row title={t("look.recent")} sub={t("look.recentSub")} stack>
           <Seg
             k="homeRecent"
@@ -396,6 +372,11 @@ export default function More() {
             ]}
           />
         </Row>
+        <Pressable accessibilityRole="button" onPress={() => router.push("/look-more")}>
+          <Row title={t("more.g.lookMore")}>
+            <Icon name="chevR" size={18} color={c.textFaint} />
+          </Row>
+        </Pressable>
       </Section>
       {feature(f, "f_tools") ? (
         <Section head={t("more.g.tools")}>
@@ -420,15 +401,6 @@ export default function More() {
           </Pressable>
         ))}
       </Section>
-      {feature(f, "f_exercises") ? null : (
-        <Section head="">
-          <Pressable accessibilityRole="button" onPress={() => router.navigate("/exercises")}>
-            <Row title={t("more.library")}>
-              <Icon name="chevR" size={18} color={c.textFaint} />
-            </Row>
-          </Pressable>
-        </Section>
-      )}
       <Text style={{ color: c.textDim, marginHorizontal: 4 }}>{t("more.featuresIntro")}</Text>
       {featureList.map(([g, keys]) => (
         <Section key={g} head={`${t("more.g.features")} · ${t(`more.fg.${g}`)}`}>

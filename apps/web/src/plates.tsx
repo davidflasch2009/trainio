@@ -1,8 +1,9 @@
 import { entryName } from "@trainio/core/i18n";
 import { plateWeight, setValue, type DraftEntry } from "@trainio/core/draft";
 import type { Model } from "@trainio/core/model";
+import { contrast } from "@trainio/core/look";
 import { allPlates, plateColor, platesFor } from "@trainio/core/plates";
-import { fromUnit, parseNumber, toUnit } from "@trainio/core/units";
+import { decimalText, fromUnit, parseNumber, toUnit } from "@trainio/core/units";
 import { useState, useSyncExternalStore } from "react";
 import { nf } from "./charts.tsx";
 import { Modal, openDialog, type Dialog } from "./dialogs.tsx";
@@ -10,11 +11,11 @@ import { vibrate } from "./feedback.ts";
 import { Icon } from "./icons.tsx";
 import { saveSettings, useModel, workoutDraft } from "./store.ts";
 import { toast } from "./toast.tsx";
-import { t } from "./ui.tsx";
+import { language, t } from "./ui.tsx";
 import { contextOf } from "./workout-context.ts";
 
 const round = (value: number, digits: number) => Math.round(value * 10 ** digits) / 10 ** digits;
-const comma = (value: number) => String(value).replace(".", ",");
+const comma = (value: number) => decimalText(value, language);
 const sourceLabel = { last: "pl.fromLast", goal: "pl.fromGoal", prev: "pl.fromPrev" } as const;
 
 function setLabel(en: DraftEntry, si: number, drop = true) {
@@ -194,7 +195,7 @@ function Plates({
               background: plateColor(p),
             }}
           >
-            <em>{nf(p, 2)}</em>
+            <em className={contrast("#ffffff", plateColor(p)) < 2 ? "dark" : ""}>{nf(p, 2)}</em>
           </span>
         ))}
         <span className="sleeve" style={{ width: "26px", height: "12px", opacity: 0.6 }} />

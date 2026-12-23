@@ -1,4 +1,4 @@
-import { isDay } from "./dates.ts";
+import { compareDays, isDay } from "./dates.ts";
 import { entriesOf, keyOf, type Fields, type Put } from "./docs.ts";
 import {
   categories,
@@ -12,9 +12,20 @@ import {
 } from "./exercises.ts";
 import { isObject, type Json, type JsonObject } from "./json.ts";
 import type { Doc } from "./store.ts";
-import { measures } from "./body.ts";
 import type { Format } from "./format.ts";
 import { categoryLabel, muscleLabel, type Translate } from "./i18n.ts";
+
+/** Body measurements in cm, as legacy stores them. */
+const measures = [
+  "chestCm",
+  "waistCm",
+  "hipCm",
+  "armCm",
+  "thighCm",
+  "shoulderCm",
+  "neckCm",
+  "calfCm",
+] as const;
 
 type Docs = readonly Doc<Fields>[];
 
@@ -380,7 +391,7 @@ export function analyzeArrow(
       },
     ];
   });
-  items.sort((a, b) => a.date.localeCompare(b.date));
+  items.sort((a, b) => compareDays(a.date, b.date));
 
   const block = new Map(
     objects(json.exercises).flatMap((e) =>

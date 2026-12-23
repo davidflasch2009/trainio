@@ -13,9 +13,10 @@ import {
   featureList,
   hrMaxInput,
   repsInput,
+  type Settings,
 } from "@trainio/core/settings";
 import { plannedDays } from "@trainio/core/templates";
-import { fromUnit, parseNumber, toUnit } from "@trainio/core/units";
+import { decimalText, weightInput, fromUnit, parseNumber, toUnit } from "@trainio/core/units";
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import {
@@ -37,10 +38,10 @@ import { openPlates, openPlatesConfig } from "./plates.tsx";
 import { store, uiState, workoutDraft } from "./store.ts";
 import { toast } from "./toast.tsx";
 import { open1RM, openWarmupConfig } from "./tools.tsx";
-import { EmptyState, InfoBtn, goTab, motionFull, replay, t } from "./ui.tsx";
+import { language, EmptyState, InfoBtn, goTab, motionFull, replay, t } from "./ui.tsx";
 import { column } from "./workout-actions.tsx";
 import { contextOf } from "./workout-context.ts";
-import { lookPage } from "./look.tsx";
+import { lookPages } from "./look.tsx";
 import { dataPage } from "./data.tsx";
 import {
   LinkRow,
@@ -66,6 +67,7 @@ const groupIds = [
   "workout",
   "rest",
   "look",
+  "lookMore",
   "toasts",
   "features",
   "data",
@@ -83,7 +85,7 @@ type InstallPrompt = Event & { prompt: () => Promise<void>; userChoice: Promise<
 type State = {
   sub: GroupId | null;
   query: string;
-  /** The library is open from here while its tab is hidden: it acts as a page of More. */
+  /** The library is open: it acts as a page of More. */
   peek: boolean;
   install: InstallPrompt | null;
 };
@@ -100,6 +102,8 @@ const subscribe = (listener: () => void) => {
 export const useMore = () => useSyncExternalStore(subscribe, () => state);
 
 const asGroup = (v: unknown) => groupIds.find((id) => id === v) ?? null;
+/** The page a subpage of a page goes back to; the others go back to the overview. */
+export const parentOf = (id: GroupId) => (id === "lookMore" ? "look" : null);
 /** On the iPhone the system swipes through a web app's history itself, with old screenshots;
  * there a page gets no history entry, its back button closes it. */
 const isIOS =
@@ -119,6 +123,8 @@ function slide(kind: "fx-pg-fwd" | "fx-pg-back", update: () => void, top: number
 
 export function openMoreSub(id: GroupId) {
   if (!state.sub) overviewScroll = column()?.scrollTop ?? 0;
+  const parent = parentOf(id);
+  if (!isIOS && parent && state.sub !== parent) history.pushState({ moreSub: parent }, "");
   if (!isIOS) history.pushState({ moreSub: id }, "");
   if (uiState.get().tab !== "more") {
     set({ sub: id });
@@ -131,7 +137,8 @@ export function openMoreSub(id: GroupId) {
 export function closeMoreSub() {
   if (!state.sub) return;
   if (asGroup(history.state?.moreSub)) return history.back();
-  slide("fx-pg-back", () => set({ sub: null }), overviewScroll);
+  const parent = parentOf(state.sub);
+  slide("fx-pg-back", () => set({ sub: parent }), parent ? 0 : overviewScroll);
 }
 
 /** The More button again: a page closes, else the search clears. */
@@ -140,8 +147,7 @@ export function reselectMore() {
   else set({ query: "" });
 }
 
-function openLibrary(model: Model) {
-  if (feature(model.settingsFields, "f_exercises")) return goTab("exercises");
+function openLibrary() {
   overviewScroll = column()?.scrollTop ?? 0;
   slide(
     "fx-pg-fwd",
@@ -166,8 +172,9 @@ export function edgeBack() {
   if (uiState.get().tab === "more" && sub)
     return {
       show: () => {
-        flushSync(() => set({ sub: null }));
-        col?.scrollTo({ top: overviewScroll });
+        const parent = parentOf(sub);
+        flushSync(() => set({ sub: parent }));
+        col?.scrollTo({ top: parent ? 0 : overviewScroll });
       },
       undo: () => {
         flushSync(() => set({ sub }));
@@ -199,7 +206,8 @@ addEventListener("popstate", () => {
   if (isIOS || !state.sub) return;
   const sub = asGroup(history.state?.moreSub);
   if (uiState.get().tab !== "more") return set({ sub });
-  slide(sub ? "fx-pg-fwd" : "fx-pg-back", () => set({ sub }), sub ? 0 : overviewScroll);
+  const back = !sub || parentOf(state.sub) === sub;
+  slide(back ? "fx-pg-back" : "fx-pg-fwd", () => set({ sub }), sub ? 0 : overviewScroll);
 });
 
 /** Another tab: the open page and the search close, More starts at the overview again. */
@@ -211,7 +219,7 @@ uiState.subscribe(() => {
   if (!state.sub && !state.query) return;
   const open = state.sub;
   set({ sub: null, query: "" });
-  if (open && asGroup(history.state?.moreSub)) history.back();
+  if (open && asGroup(history.state?.moreSub)) history.go(parentOf(open) ? -2 : -1);
 });
 
 const isInstallPrompt = (e: Event): e is InstallPrompt => "prompt" in e && "userChoice" in e;
@@ -379,6 +387,13 @@ function openPlateTool(model: Model) {
 
 /* ---------- The groups ---------- */
 
+const watchFinale = async (from: Element, settings: Settings) => {
+  const show = await import("./finale/finale.ts")
+    .then((m) => m.play(from, settings))
+    .catch(() => null);
+  if (!show) toast(t("more.finaleNot"), "info", { cat: "always" });
+};
+
 const restOptions = [45, 60, 90, 120, 150, 180, 240, 300];
 const toastCats = ["confirm", "workout", "pr", "sync", "update"] as const;
 type ToggleKey =
@@ -390,6 +405,7 @@ type ToggleKey =
   | "simpleRPE"
   | "numpad"
   | "carryNext"
+  | "animeFinale"
   | "woCollapse"
   | "autoScroll"
   | "wakeLock"
@@ -398,11 +414,6 @@ type ToggleKey =
   | "sound";
 
 const before = (n: number) => t("more.secBefore", { n });
-const inputWeight = (kg: number, unit: "kg" | "lb") =>
-  String(
-    Math.round(toUnit(kg, unit) * (unit === "lb" ? 10 : 100)) / (unit === "lb" ? 10 : 100),
-  ).replace(".", ",");
-
 function groupsOf(
   model: Model,
   today: number,
@@ -413,6 +424,7 @@ function groupsOf(
   const f = model.settingsFields;
   const s = model.settings;
   const on = (k: string) => feature(f, k);
+  const look = lookPages(model, openMoreSub);
   const unit = s.unit;
   const plans = model.plans.toSorted((a, b) => a.name.localeCompare(b.name, "de"));
   const active = model.activePlan;
@@ -421,12 +433,13 @@ function groupsOf(
   const phases = phasesOf(f);
   const period = settingText(f, "progPeriod");
   const hidden = featureList.flatMap(([, items]) => items).filter((k) => !on(k)).length;
-  const bar = inputWeight(s.barKg, unit);
+  const bar = weightInput(s.barKg, unit, language);
   const plates = (unit === "lb" ? s.platesLb : s.platesKg).map((x) => nf(x, 2)).join(" · ");
   const warm = [
     ...s.warmupSteps.map(([p, r]) => `${p} %×${r}`),
     ...(s.warmupBar ? [t("more.emptyBar")] : []),
   ].join(" · ");
+  const still = !motionFull(s);
   const toggle = (k: ToggleKey, kw: string) =>
     mi(t(`more.t.${k}`), t(`more.t.${k}.sub`), <Toggle model={model} k={k} />, kw);
   return [
@@ -701,8 +714,8 @@ function groupsOf(
                 model={model}
                 k="weightSteps"
                 opts={[
-                  [1.25, "1,25"],
-                  [2.5, "2,5"],
+                  [1.25, decimalText(1.25, language)],
+                  [2.5, decimalText(2.5, language)],
                   [5, "5"],
                 ]}
               />,
@@ -859,19 +872,6 @@ function groupsOf(
         {
           head: t("more.view"),
           items: [
-            mi(
-              t("more.woView"),
-              t("more.woViewSub"),
-              <Seg
-                model={model}
-                k="woView"
-                opts={[
-                  ["list", t("more.list")],
-                  ["focus", t("more.focus")],
-                ]}
-              />,
-              "liste fokus",
-            ),
             toggle("woCollapse", "zuklappen einklappen"),
             toggle("autoScroll", "scrollen"),
             toggle("wakeLock", "display sperre wake lock"),
@@ -893,6 +893,24 @@ function groupsOf(
                 ]}
               />,
               "bestätigen nachfragen beenden offen",
+            ),
+            mv(
+              t("more.t.animeFinale"),
+              t(still ? "more.finaleStill" : "more.t.animeFinale.sub"),
+              <>
+                {still ? null : (
+                  <button
+                    className="btn-icon"
+                    data-act="finaleWatch"
+                    aria-label={t("more.finaleWatch")}
+                    onClick={(e) => void watchFinale(e.currentTarget, s)}
+                  >
+                    <Icon name="play" />
+                  </button>
+                )}
+                <Toggle model={model} k="animeFinale" />
+              </>,
+              "anime finale animation effekt explosion kampf schlag blitz",
             ),
           ],
         },
@@ -1000,7 +1018,8 @@ function groupsOf(
         },
       ],
     },
-    { id: "look", ...lookPage(model, () => openMoreSub("look")) },
+    { id: "look", ...look.look },
+    { id: "lookMore", ...look.lookMore },
     {
       id: "toasts",
       ic: "info",
@@ -1035,7 +1054,7 @@ function groupsOf(
               "funktion ausblenden einblenden",
             ),
           ),
-          ...(i === 0 && !on("f_exercises")
+          ...(i === 0
             ? [
                 mRow(
                   <NavRow
@@ -1043,7 +1062,7 @@ function groupsOf(
                     act="openLibrary"
                     ic="book"
                     title={t("more.library")}
-                    onClick={() => openLibrary(model)}
+                    onClick={openLibrary}
                   />,
                   t("more.library"),
                   t("more.librarySub"),
@@ -1054,7 +1073,7 @@ function groupsOf(
         ],
       })),
     },
-    { id: "data", ...dataPage(model) },
+    { id: "data", ...dataPage() },
     ...(on("f_tools")
       ? [
           {
@@ -1242,11 +1261,14 @@ export function More({ model, today }: { model: Model; today: number }) {
   const q = query.trim();
   const hits = q
     ? groups.flatMap((g) => {
+        const parent = parentOf(g.id);
         const title = t(`more.g.${g.id}`);
         const list = g.sections.flatMap((sec) =>
           sec.items.filter((it) => matches([title, sec.head, it.t, it.s, it.kw], q)),
         );
-        return list.length ? [{ g, title, list }] : [];
+        return list.length
+          ? [{ g, title: parent ? `${t(`more.g.${parent}`)} · ${title}` : title, list }]
+          : [];
       })
     : [];
   return (
@@ -1318,13 +1340,8 @@ export function More({ model, today }: { model: Model; today: number }) {
         </button>
         {blocks.map((ids, i) => (
           <div className="list mt-16" key={ids.join()}>
-            {i === 0 && !feature(model.settingsFields, "f_exercises") ? (
-              <NavRow
-                act="openLibrary"
-                ic="book"
-                title={t("more.library")}
-                onClick={() => openLibrary(model)}
-              />
+            {i === 0 ? (
+              <NavRow act="openLibrary" ic="book" title={t("more.library")} onClick={openLibrary} />
             ) : null}
             {ids.flatMap((id) => {
               const g = groups.find((x) => x.id === id);

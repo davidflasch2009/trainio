@@ -51,6 +51,7 @@ export function chartColors() {
     text: colorVar("--text"),
     dim: colorVar("--text-dim"),
     faint: colorVar("--text-faint"),
+    rest: colorVar("--border-strong"),
     grid: colorVar("--grid"),
     surface: colorVar("--surface"),
     danger: colorVar("--danger"),

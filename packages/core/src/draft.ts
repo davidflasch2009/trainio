@@ -65,8 +65,6 @@ export type Draft = {
   selected: { entry: number; set: number } | null;
   /** The exercise opened by hand while the others stay collapsed. */
   open: number | null;
-  /** The exercise the focus view shows. */
-  focus: number | null;
   /** The running rest, and the set it leads to, as it was when the rest started. */
   rest: {
     endsAt: number;
@@ -335,7 +333,6 @@ export function startDraft(
     entries,
     selected: null,
     open: null,
-    focus: null,
     rest: null,
     hiit: null,
   });
@@ -428,7 +425,6 @@ export function draftFromWorkout(
     entries,
     selected: null,
     open: null,
-    focus: null,
     rest: null,
     hiit: null,
   });
@@ -502,7 +498,6 @@ export function completeSet(
     d.selected = nextOpenAfter(d, entryIndex, setIndex);
     const exerciseDone = en.sets.every((x) => x.done);
     if (d.open === entryIndex && exerciseDone) d.open = null;
-    d.focus = exerciseDone && settings.autoScroll && d.selected ? d.selected.entry : entryIndex;
     const following = en.sets[setIndex + 1];
     if (
       settings.carryNext &&
@@ -727,7 +722,6 @@ export const addSet = (draft: Draft, ctx: DraftContext, entryIndex: number) =>
       ),
     );
     d.selected = { entry: entryIndex, set: e.sets.length - 1 };
-    d.focus = entryIndex;
   });
 
 export const addDropSet = (draft: Draft, ctx: DraftContext, entryIndex: number) =>
@@ -743,7 +737,6 @@ export const addDropSet = (draft: Draft, ctx: DraftContext, entryIndex: number) 
       : null;
     e.sets.push(newSet({ weightKg, durationSec: last?.durationSec ?? null, kind: "drop" }));
     d.selected = { entry: entryIndex, set: e.sets.length - 1 };
-    d.focus = entryIndex;
   });
 
 export const setKind = (
@@ -859,7 +852,7 @@ export const replaceExercise = (
   autoSelect(
     entryEdit(draft, entryIndex, (e, d) => {
       const fresh = entryFor(exercise, { ...e.target, sets: e.sets.length }, ctx);
-      d.entries[entryIndex] = { ...fresh, target: { ...e.target }, note: e.note };
+      d.entries[entryIndex] = { ...fresh, target: { ...e.target, weightKg: null }, note: e.note };
     }),
   );
 
@@ -867,11 +860,9 @@ export const moveEntry = (draft: Draft, entryIndex: number, to: number) =>
   edit(draft, (d) => {
     const at = (i: number | null) => (i === null ? undefined : d.entries[i]);
     const open = at(d.open);
-    const focus = at(d.focus);
     const [moved] = d.entries.splice(entryIndex, 1);
     if (moved) d.entries.splice(Math.max(0, Math.min(to, d.entries.length)), 0, moved);
     d.open = open ? d.entries.indexOf(open) : null;
-    d.focus = focus ? d.entries.indexOf(focus) : null;
   });
 
 export const removeEntry = (draft: Draft, entryIndex: number) =>
@@ -1024,25 +1015,6 @@ export const openIndex = (draft: Draft) =>
 export const openEntry = (draft: Draft, entryIndex: number): Draft => {
   const set = draft.entries[entryIndex]?.sets.findIndex((s) => !s.done) ?? -1;
   return { ...draft, open: entryIndex, selected: set >= 0 ? { entry: entryIndex, set } : null };
-};
-
-/** The exercise in the focus view: the one navigated to, else the selected one, else the last. */
-export const focusIndex = (draft: Draft) => {
-  const focus = draft.focus ?? -1;
-  if (draft.entries[focus]) return focus;
-  const selected = draft.selected?.entry ?? -1;
-  return draft.entries[selected] ? selected : Math.max(0, draft.entries.length - 1);
-};
-
-/** Shows the exercise in the focus view with its first open set, else its last. */
-export const focusOn = (draft: Draft, entryIndex: number): Draft => {
-  const sets = draft.entries[entryIndex]?.sets ?? [];
-  const open = sets.findIndex((s) => !s.done);
-  return {
-    ...draft,
-    focus: entryIndex,
-    selected: { entry: entryIndex, set: open >= 0 ? open : sets.length - 1 },
-  };
 };
 
 export const liveStats = (draft: Draft) => {

@@ -4,5 +4,6 @@ dist/
 *.tsbuildinfo
 .direnv/
 result
+firestore-debug.log
 apps/mobile/android/
 apps/mobile/ios/

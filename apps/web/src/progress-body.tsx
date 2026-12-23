@@ -1,9 +1,5 @@
 import {
-  bodyRatios,
-  fatSeries,
   goalWeightOut,
-  measures,
-  measureSeries,
   pickRateGoal,
   rateDefaults,
   rateForm,
@@ -16,13 +12,10 @@ import {
   validBodyWeight,
   weeklyChanges,
   weightTrend,
-  type Measure,
   type RateGoal,
   weightEntry,
   bodyEntryLabel,
   bodyForm,
-  comparePair,
-  photoPut,
   savedBodyEntry,
   type BodyForm,
 } from "@trainio/core/body";
@@ -31,7 +24,6 @@ import { keyOf } from "@trainio/core/docs";
 import type { Format } from "@trainio/core/format";
 import type { Model } from "@trainio/core/model";
 import { phasesOf, type Range } from "@trainio/core/progress";
-import { feature } from "@trainio/core/settings";
 import { newId } from "@trainio/core/store";
 import { fromUnit, parseNumber, toUnit, type Unit } from "@trainio/core/units";
 import { useState, type ReactNode } from "react";
@@ -52,7 +44,7 @@ import { Icon } from "./icons.tsx";
 import { editPhase } from "./period.tsx";
 import { rawDoc, saveSettings, store } from "./store.ts";
 import { toast, withUndo } from "./toast.tsx";
-import { Delta, Dropdown, EmptyState, InfoBtn, t } from "./ui.tsx";
+import { language, Delta, EmptyState, InfoBtn, t } from "./ui.tsx";
 import { inputWeight } from "./workout-actions.tsx";
 
 type Props = { model: Model; f: Format; today: number; range: Range; full: boolean };
@@ -60,8 +52,6 @@ type Props = { model: Model; f: Format; today: number; range: Range; full: boole
 const mean = (list: readonly number[]) => list.reduce((s, v) => s + v, 0) / list.length;
 const round = (v: number, digits: number) => Math.round(v * 10 ** digits) / 10 ** digits;
 const ddmm = { day: "2-digit", month: "2-digit" } as const;
-const shortDate = { day: "2-digit", month: "2-digit", year: "2-digit" } as const;
-const measureKey = (k: Measure) => `measure.${k}` as const;
 
 const rangeText = (lo: number, hi: number, unit: Unit) =>
   t("body.rateRange", { lo: rateText(lo, unit, nf), hi: rateText(hi, unit, nf) });
@@ -111,10 +101,10 @@ const weightRange = (unit: Unit) =>
 
 function RateGoalEditor({ dialog, model }: { dialog: Dialog<null>; model: Model }) {
   const unit = model.settings.unit;
-  const [form, setForm] = useState(() => rateForm(model.settingsFields, unit));
+  const [form, setForm] = useState(() => rateForm(model.settingsFields, unit, language));
   const { type, min, max } = form;
   const suggested = rateDefaults[type || "bulk"];
-  const pick = (next: RateGoal | "") => setForm(pickRateGoal(form, next, unit));
+  const pick = (next: RateGoal | "") => setForm(pickRateGoal(form, next, unit, language));
   const unitLabel = unit === "kg" ? "g" : "lb";
   return (
     <Modal
@@ -167,7 +157,7 @@ function RateGoalEditor({ dialog, model }: { dialog: Dialog<null>; model: Model 
                 className="input"
                 id="rtMin"
                 value={min}
-                placeholder={suggested ? rateIn(suggested[0], unit) : ""}
+                placeholder={suggested ? rateIn(suggested[0], unit, language) : ""}
                 autoComplete="off"
                 enterKeyHint="next"
                 onChange={(e) => setForm({ ...form, min: e.target.value })}
@@ -179,7 +169,7 @@ function RateGoalEditor({ dialog, model }: { dialog: Dialog<null>; model: Model 
                 className="input"
                 id="rtMax"
                 value={max}
-                placeholder={suggested ? rateIn(suggested[1], unit) : ""}
+                placeholder={suggested ? rateIn(suggested[1], unit, language) : ""}
                 autoComplete="off"
                 enterKeyHint="done"
                 onChange={(e) => setForm({ ...form, max: e.target.value })}
@@ -208,28 +198,6 @@ async function goalWeight(model: Model) {
   if (v !== null) void saveSettings({ bwGoal: goalWeightOut(v, unit) });
 }
 
-/** Shrinks a photo to at most `max` px on its long side as JPEG. */
-async function compressImage(file: File, max = 900, quality = 0.72) {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const i = new Image();
-      i.addEventListener("load", () => resolve(i));
-      i.addEventListener("error", () => reject(new Error(t("body.photoUnreadable"))));
-      i.src = url;
-    });
-    const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
-    const cv = document.createElement("canvas");
-    cv.width = Math.round(img.naturalWidth * scale);
-    cv.height = Math.round(img.naturalHeight * scale);
-    cv.getContext("2d")?.drawImage(img, 0, 0, cv.width, cv.height);
-    const data = cv.toDataURL("image/jpeg", quality);
-    return data.length > 850000 ? cv.toDataURL("image/jpeg", 0.5) : data;
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
-
 type Entry = Model["bodyEntries"][number];
 
 function BodyForm({
@@ -242,29 +210,17 @@ function BodyForm({
   entry: Entry | null;
 }) {
   const unit = model.settings.unit;
-  const on = (k: string) => feature(model.settingsFields, k);
   const today = isoDate();
   const lastWeight = model.bodyWeights.at(-1)?.kg ?? null;
-  const [d, setD] = useState(() => bodyForm(entry, lastWeight, unit, today));
+  const [d, setD] = useState(() => bodyForm(entry, lastWeight, unit, today, language));
   const set = (patch: Partial<BodyForm>) => setD({ ...d, ...patch });
-  const [photo, setPhoto] = useState<string | null>(null);
-  const existing = entry?.photoId ? model.photos.find((p) => p.id === entry.photoId) : undefined;
   const save = () => {
     const id = entry?.id ?? newId();
-    const photoId = entry?.photoId ?? (photo ? newId() : null);
-    const result = savedBodyEntry(d, unit, today, photoId, entry?.createdAt || Date.now());
+    const raw = entry ? rawDoc("progress", entry.id) : undefined;
+    const result = savedBodyEntry(d, unit, today, raw, entry?.createdAt || Date.now());
     if (result.problem === "weightRange")
       return toast(t("body.weightRange", { range: weightRange(unit) }), "warn");
     if (result.problem) return toast(t(`body.${result.problem}`), "warn");
-    const put = photoPut(
-      id,
-      photoId,
-      d.date,
-      photo,
-      photoId ? rawDoc("photos", photoId) : undefined,
-      Date.now(),
-    );
-    if (put) void store.put(put.fields, put.key);
     void store.put(result.fields, keyOf("progress", id));
     dialog.close();
     toast(t("body.saved"), "success");
@@ -283,12 +239,11 @@ function BodyForm({
       },
     );
   };
-  const preview = photo ?? existing?.data ?? null;
   return (
     <Modal
       dialog={dialog.id}
       title={t(entry ? "body.editTitle" : "body.newTitle")}
-      size={on("f_bodyFat") || on("f_measures") || on("f_photos") ? "lg" : "sm"}
+      size="sm"
       foot={
         <>
           {entry ? (
@@ -335,70 +290,6 @@ function BodyForm({
               onChange={(e) => set({ weight: e.target.value })}
             />
           </label>
-          <label className="field" hidden={!on("f_bodyFat")}>
-            <span>{t("body.fatLabel")}</span>
-            <input
-              className="input"
-              id="bfBf"
-              inputMode="decimal"
-              value={d.fat}
-              placeholder={t("body.optional")}
-              onChange={(e) => set({ fat: e.target.value })}
-            />
-          </label>
-        </div>
-        <div hidden={!on("f_measures")}>
-          <div className="field-label mb-8">{t("body.measuresLabel")}</div>
-          <div className="measure-grid">
-            {measures.map((k) => (
-              <label className="field" key={k}>
-                <span>{t(measureKey(k))}</span>
-                <input
-                  className="input"
-                  data-mk={k}
-                  inputMode="decimal"
-                  value={d.sizes[k] ?? ""}
-                  onChange={(e) => set({ sizes: { ...d.sizes, [k]: e.target.value } })}
-                />
-              </label>
-            ))}
-          </div>
-        </div>
-        <div className="field" hidden={!on("f_photos")}>
-          <span>{t("body.photo")}</span>
-          <div className="row">
-            <img
-              alt=""
-              id="bfPrev"
-              src={preview ?? undefined}
-              style={{
-                width: 64,
-                height: 84,
-                objectFit: "cover",
-                borderRadius: 10,
-                ...(preview ? {} : { display: "none" }),
-              }}
-            />
-            <label className="btn btn-secondary">
-              <Icon name="camera" />
-              {` ${t(existing ? "body.photoReplace" : "body.photoPick")}`}
-              <input
-                type="file"
-                accept="image/*"
-                id="bfPhoto"
-                hidden
-                onChange={async (e) => {
-                  const file = e.target.files?.[0];
-                  if (!file) return;
-                  try {
-                    setPhoto(await compressImage(file));
-                  } catch (error) {
-                    toast(error instanceof Error ? error.message : String(error), "error");
-                  }
-                }}
-              />
-            </label>
-          </div>
         </div>
         <label className="field">
           <span>{t("body.notes")}</span>
@@ -418,98 +309,13 @@ function BodyForm({
 const openBodyForm = (model: Model, entry: Entry | null) =>
   openDialog<null>((dialog) => <BodyForm dialog={dialog} model={model} entry={entry} />);
 
-const photoDate = (d: string) => formatDay(dayNumber(d), shortDate);
 const signedTick = (v: number) => `${v > 0 ? "+" : ""}${nf(v, 1)}`;
-
-function Compare({ dialog, model, id }: { dialog: Dialog<null>; model: Model; id: string }) {
-  const photos = model.photos;
-  const [pair, setPair] = useState(() => comparePair(photos, id));
-  const [cut, setCut] = useState(50);
-  const before = photos.find((p) => p.id === pair.before);
-  const after = photos.find((p) => p.id === pair.after);
-  if (!before || !after) return null;
-  const days = Math.abs(Math.round(dayNumber(after.date) - dayNumber(before.date)));
-  const drag = (e: React.PointerEvent<HTMLDivElement>) => {
-    const rc = e.currentTarget.getBoundingClientRect();
-    setCut(Math.min(100, Math.max(0, ((e.clientX - rc.left) / rc.width) * 100)));
-  };
-  return (
-    <Modal dialog={dialog.id} title={t("body.compareTitle")} size="lg">
-      <div className="form-grid mb-12">
-        <label className="field">
-          <span>{t("body.before")}</span>
-          <Dropdown
-            className="select"
-            ariaLabel={t("body.before")}
-            value={pair.before}
-            options={photos.map((p) => p.id)}
-            label={(k) => photoDate(photos.find((p) => p.id === k)?.date ?? "")}
-            onChange={(k) => setPair({ ...pair, before: k })}
-          />
-        </label>
-        <label className="field">
-          <span>{t("body.after")}</span>
-          <Dropdown
-            className="select"
-            ariaLabel={t("body.after")}
-            value={pair.after}
-            options={photos.map((p) => p.id)}
-            label={(k) => photoDate(photos.find((p) => p.id === k)?.date ?? "")}
-            onChange={(k) => setPair({ ...pair, after: k })}
-          />
-        </label>
-      </div>
-      <div
-        className="compare"
-        id="pcBox"
-        onPointerDown={(e) => {
-          e.currentTarget.setPointerCapture(e.pointerId);
-          drag(e);
-        }}
-        onPointerMove={(e) => {
-          if (e.currentTarget.hasPointerCapture(e.pointerId)) drag(e);
-        }}
-      >
-        <img src={after.data} alt={t("body.after")} />
-        <img
-          src={before.data}
-          alt={t("body.before")}
-          id="pcTop"
-          style={{ clipPath: `inset(0 ${100 - cut}% 0 0)` }}
-        />
-        <span className="cmp-line" id="pcLine" style={{ left: `${cut}%` }} />
-        <span className="cmp-tag" style={{ left: 10 }}>
-          {photoDate(before.date)}
-        </span>
-        <span className="cmp-tag" style={{ right: 10 }}>
-          {photoDate(after.date)}
-        </span>
-      </div>
-      <input
-        type="range"
-        min="0"
-        max="100"
-        value={cut}
-        id="pcRange"
-        className="mt-12"
-        style={{ width: "100%", accentColor: "var(--accent)", height: 32 }}
-        aria-label={t("body.compareSlider")}
-        onChange={(e) => setCut(Number(e.target.value))}
-      />
-      <p className="center dim small mt-8">{t("body.daysApart", { count: days })}</p>
-    </Modal>
-  );
-}
-
-const compare = (model: Model, id: string) =>
-  openDialog<null>((dialog) => <Compare dialog={dialog} model={model} id={id} />);
 
 /* ---------- The view ---------- */
 
 export function Body({ model, f, today, range, full }: Props) {
   const { settings, settingsFields } = model;
   const unit = settings.unit;
-  const on = (k: string) => feature(settingsFields, k);
   const c = chartColors();
   const all = model.bodyWeights;
   const inRange = all.filter((p) => p.day >= range.from && p.day <= range.to);
@@ -521,16 +327,6 @@ export function Body({ model, f, today, range, full }: Props) {
   const latest = all.at(-1) ?? null;
   const monthAgo = latest ? all.findLast((p) => p.day <= latest.day - 28) : undefined;
   const entries = model.bodyEntries;
-  const { fat, lean } = fatSeries(entries, range.from, range.to);
-  const { shoulderWaist, waistHip, waistHipHealthy, armThigh } = bodyRatios(
-    entries,
-    settingsFields.sex,
-  );
-  const sizeSeries = measureSeries(entries, range.from, range.to).map(({ k, data }) => ({
-    k,
-    data,
-    color: c.series[measures.indexOf(k)] ?? c.accent,
-  }));
   const goal =
     typeof settingsFields.bwGoal === "number" && settingsFields.bwGoal > 0
       ? settingsFields.bwGoal
@@ -565,9 +361,6 @@ export function Body({ model, f, today, range, full }: Props) {
   ]
     .filter(Boolean)
     .join(" · ");
-  const photos = model.photos;
-  const label = (p: Entry) =>
-    bodyEntryLabel(t, f, p, { fat: on("f_bodyFat"), measures: on("f_measures") });
   return (
     <>
       <div className="card mt-12 bw-quick">
@@ -804,147 +597,6 @@ export function Body({ model, f, today, range, full }: Props) {
             <p className="dim small mt-8">{t("body.noneInPeriod")}</p>
           )}
         </div>
-        {on("f_bodyFat") ? (
-          <>
-            <ChartCard
-              id="b2"
-              title={t("body.fat")}
-              info={t("body.fatInfo")}
-              big={fat.length ? `${nf(fat.at(-1)?.y ?? 0, 1)} %` : "–"}
-              version={version}
-              full={full}
-              draw={() =>
-                fat.length
-                  ? timeLine([lineDS(t("body.fatLegend"), fat, c.accent)], {
-                      tooltipFmt: (v) => `${nf(v, 1)} %`,
-                      ySuffix: " %",
-                    })
-                  : null
-              }
-            />
-            <ChartCard
-              id="b3"
-              title={t("body.lean")}
-              info={t("body.leanInfo")}
-              big={lean.length ? f.weight(lean.at(-1)?.y ?? 0) : "–"}
-              version={version}
-              full={full}
-              draw={() =>
-                lean.length
-                  ? timeLine(
-                      [
-                        lineDS(
-                          t("body.lean"),
-                          lean.map((p) => ({ x: p.x, y: u(p.y) })),
-                          c.accent,
-                        ),
-                      ],
-                      {
-                        tooltipFmt: (v) => f.weight(fromUnit(v, unit)),
-                      },
-                    )
-                  : null
-              }
-            />
-          </>
-        ) : null}
-        {on("f_measures") ? (
-          <>
-            <ChartCard
-              id="b4"
-              wide
-              title={t("body.sizesTitle")}
-              info={t("body.sizesInfo")}
-              size="lg"
-              sub={t("body.sizesSub")}
-              version={version}
-              full={full}
-              draw={() =>
-                sizeSeries.length
-                  ? timeLine(
-                      sizeSeries.map((s) => {
-                        const base = s.data[0]?.y ?? 0;
-                        return Object.assign(
-                          lineDS(
-                            t(measureKey(s.k)),
-                            s.data.map((p) => ({
-                              x: p.x,
-                              y: round(p.y - base, 1),
-                              label: `${nf(p.y, 1)} cm (${p.y - base >= 0 ? "+" : "−"}${nf(Math.abs(p.y - base), 1)})`,
-                            })),
-                            s.color,
-                          ),
-                          { fill: false, pointRadius: s.data.length <= 30 ? 3 : 0 },
-                        );
-                      }),
-                      {
-                        legend: true,
-                        tooltipFmt: (v) => `${nf(v, 1)} cm`,
-                        yFmt: (v) => `${v > 0 ? "+" : ""}${nf(v, 1)}`,
-                        thresholds: { axis: "y", lines: [{ value: 0, label: "", color: c.faint }] },
-                      },
-                    )
-                  : null
-              }
-            />
-            <div className="chart-card">
-              <div className="cc-head">
-                <span className="cc-title">{t("body.ratios")}</span>
-                <InfoBtn text={t("body.ratiosInfo")} />
-              </div>
-              <div className="ratio-row">
-                <span className="grow">{t("body.shoulderWaist")}</span>
-                <b>{shoulderWaist ? nf(shoulderWaist, 2) : "–"}</b>
-                <span className="tiny dim" />
-              </div>
-              <div className="ratio-row">
-                <span className="grow">{t("body.waistHip")}</span>
-                <b>{waistHip ? nf(waistHip, 2) : "–"}</b>
-                <span className="tiny dim">
-                  {waistHipHealthy === null
-                    ? ""
-                    : waistHipHealthy
-                      ? t("body.healthy")
-                      : t("body.raised")}
-                </span>
-              </div>
-              <div className="ratio-row">
-                <span className="grow">{t("body.armThigh")}</span>
-                <b>{armThigh ? nf(armThigh, 2) : "–"}</b>
-                <span className="tiny dim" />
-              </div>
-            </div>
-          </>
-        ) : null}
-        {on("f_photos") ? (
-          <div className="chart-card">
-            <div className="cc-head">
-              <span className="cc-title">{t("body.photos")}</span>
-              <InfoBtn text={t("body.photosInfo")} />
-            </div>
-            {photos.length ? (
-              <div className="photo-strip mt-8">
-                {photos.map((p) => (
-                  <button
-                    key={p.id}
-                    data-act="photoCompare"
-                    data-id={p.id}
-                    onClick={() => void compare(model, p.id)}
-                  >
-                    <img
-                      src={p.data}
-                      alt={t("body.photoOf", { date: formatDay(dayNumber(p.date), shortDate) })}
-                      loading="lazy"
-                    />
-                    {formatDay(dayNumber(p.date), shortDate)}
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <p className="dim small mt-8">{t("body.noPhotos")}</p>
-            )}
-          </div>
-        ) : null}
       </div>
       <div className="section-head">
         <h2>{t("body.history")}</h2>
@@ -981,7 +633,7 @@ export function Body({ model, f, today, range, full }: Props) {
             onClick={() => void openBodyForm(model, p)}
           >
             <span className="li-icon">
-              <Icon name={p.photoId && on("f_photos") ? "camera" : "scale"} />
+              <Icon name="scale" />
             </span>
             <span className="li-main">
               <span className="li-title">
@@ -992,7 +644,7 @@ export function Body({ model, f, today, range, full }: Props) {
                   year: "numeric",
                 })}
               </span>
-              <div className="li-sub">{label(p)}</div>
+              <div className="li-sub">{bodyEntryLabel(f, p)}</div>
             </span>
             <Icon name="chevR" className="li-chev" />
           </button>
