@@ -1531,6 +1531,12 @@ const en = {
   "more.finish": "Finish",
   "more.finishConfirm": "Ask before finishing",
   "more.finishConfirmSub": "Always · only when sets are still open · never",
+  "more.finale": "Finish animation",
+  "more.finale.off": "Off",
+  "more.finale.wave": "Wave",
+  "more.finale.fight": "Fight",
+  "more.finaleSub":
+    "Wave: a bolt strikes the button and sends a wave through the app. Fight: a whole anime fight. Careful, bright flashes!",
   "more.finaleWatch": "Watch the animation",
   "more.finaleStill": "Only plays with full animations, here and in the system settings",
   "more.finaleNot": "This device cannot draw the animation",
@@ -1612,8 +1618,6 @@ const en = {
   "more.t.autoScroll.sub": "To the next exercise when one is done",
   "more.t.wakeLock": "Keep the screen on",
   "more.t.wakeLock.sub": "During a workout (wake lock)",
-  "more.t.animeFinale": "Super super finish workout animation",
-  "more.t.animeFinale.sub": "An anime fight ends your workout. Careful, bright flashes!",
   "more.t.autoRest": "Rest timer",
   "more.t.autoRest.sub": "Starts automatically after every finished set",
   "more.t.notifyRestDone": "Rest notification",
@@ -1694,8 +1698,6 @@ const en = {
   "err.storage": "Trainio cannot open its storage",
   "err.storageText":
     "Your browser does not let Trainio read or save data right now, for example in private mode or when the disk is full. Nothing was deleted.",
-  "err.storageApp":
-    "Trainio cannot read or save data right now, for example because the phone’s storage is full. Nothing was deleted.",
   "err.reload": "Try again",
   "err.intro":
     "Errors that happened in the app land here (at most 30). Tap “Copy” and send the text to the developer – it holds version, device and error message, but no training data.",
@@ -1714,13 +1716,8 @@ const en = {
   "err.env": "Screen {w}×{h} · {mode} · not signed in · design {design}",
   "err.asApp": "as app",
   "err.inBrowser": "in the browser",
-  "design.balance": "Balance",
-  "design.balance.desc": "Pure's layout in black & white, actions with a fine outline",
   "design.pure": "Pure",
   "design.pure.desc": "Pure black & white, clear surfaces, accent only where needed",
-  "design.fokus": "Focus",
-  "design.fokus.desc":
-    "Black & white and calm – in the workout everything but the current exercise steps back",
   "design.schlicht": "Plain",
   "design.schlicht.desc":
     "Extremely plain: pure black & white, actions as text, lines instead of cards",
@@ -2129,10 +2126,6 @@ const en = {
   "auth.notLinked": "Not linked",
   "auth.link": "Link",
   "auth.unlink": "Unlink",
-  "mobile.signInSetup": "Sign-in on the phone is not set up yet – your data stays on this device.",
-  "mobile.githubText": "Enter this code on GitHub. Trainio waits here until you allow access.",
-  "mobile.githubOpen": "Copy code and open GitHub",
-  "mobile.githubExpired": "The code has expired – please try again.",
   "goals.pickTitle": "Exercise for the goal",
   "goals.onlyKg": "Goals only work for exercises with weight × reps",
   "goals.newTitle": "New goal",
@@ -3692,6 +3685,12 @@ const de: Record<Key, Message> = {
   "more.finish": "Beenden",
   "more.finishConfirm": "Nachfrage beim Beenden",
   "more.finishConfirmSub": "Immer · nur wenn noch Sätze offen sind · nie",
+  "more.finale": "Animation beim Beenden",
+  "more.finale.off": "Aus",
+  "more.finale.wave": "Welle",
+  "more.finale.fight": "Kampf",
+  "more.finaleSub":
+    "Welle: Ein Blitz schlägt in den Knopf ein und schickt eine Welle durch die App. Kampf: ein ganzer Anime-Kampf. Achtung, helle Blitze!",
   "more.finaleWatch": "Animation ansehen",
   "more.finaleStill": "Läuft nur mit vollen Animationen, hier und in den Systemeinstellungen",
   "more.finaleNot": "Dieses Gerät kann die Animation nicht zeichnen",
@@ -3772,8 +3771,6 @@ const de: Record<Key, Message> = {
   "more.t.autoScroll.sub": "Zur nächsten Übung, wenn eine fertig ist",
   "more.t.wakeLock": "Bildschirm anlassen",
   "more.t.wakeLock.sub": "Während eines Workouts (Wake Lock)",
-  "more.t.animeFinale": "Super super Workout beenden Animation",
-  "more.t.animeFinale.sub": "Ein Anime-Kampf beendet dein Workout. Achtung, helle Blitze!",
   "more.t.autoRest": "Pausen-Timer",
   "more.t.autoRest.sub": "Startet automatisch nach jedem erledigten Satz",
   "more.t.notifyRestDone": "Pausen-Benachrichtigung",
@@ -3853,8 +3850,6 @@ const de: Record<Key, Message> = {
   "err.storage": "Trainio kommt nicht an seinen Speicher",
   "err.storageText":
     "Der Browser lässt Trainio gerade keine Daten lesen oder speichern, zum Beispiel im privaten Modus oder wenn der Speicher voll ist. Es wurde nichts gelöscht.",
-  "err.storageApp":
-    "Trainio kann gerade keine Daten lesen oder speichern, zum Beispiel weil der Speicher des Handys voll ist. Es wurde nichts gelöscht.",
   "err.reload": "Erneut versuchen",
   "err.intro":
     'Hier landen Fehler, die in der App aufgetreten sind (höchstens 30). Tippe auf „Kopieren" und schick den Text an den Entwickler – er enthält Version, Gerät und Fehlermeldung, aber keine Trainingsdaten.',
@@ -3873,13 +3868,8 @@ const de: Record<Key, Message> = {
   "err.env": "Bildschirm {w}×{h} · {mode} · nicht angemeldet · Design {design}",
   "err.asApp": "als App",
   "err.inBrowser": "im Browser",
-  "design.balance": "Balance",
-  "design.balance.desc": "Das Pure-Layout in Schwarz & Weiß, Aktionen mit feinem Rahmen",
   "design.pure": "Pure",
   "design.pure.desc": "Reines Schwarz & Weiß, klare Flächen, Akzent nur wo nötig",
-  "design.fokus": "Fokus",
-  "design.fokus.desc":
-    "Schwarz-weiß und ruhig – im Workout tritt alles außer der aktuellen Übung zurück",
   "design.schlicht": "Schlicht",
   "design.schlicht.desc":
     "Extrem schlicht: reines Schwarz & Weiß, Aktionen als Text, Linien statt Karten",
@@ -4296,12 +4286,6 @@ const de: Record<Key, Message> = {
   "auth.notLinked": "Nicht verknüpft",
   "auth.link": "Verknüpfen",
   "auth.unlink": "Trennen",
-  "mobile.signInSetup":
-    "Die Anmeldung auf dem Handy ist noch nicht eingerichtet – deine Daten bleiben auf diesem Gerät.",
-  "mobile.githubText":
-    "Gib diesen Code auf GitHub ein. Trainio wartet hier, bis du den Zugriff erlaubst.",
-  "mobile.githubOpen": "Code kopieren und GitHub öffnen",
-  "mobile.githubExpired": "Der Code ist abgelaufen – bitte noch einmal versuchen.",
   "goals.pickTitle": "Übung für das Ziel",
   "goals.onlyKg": "Ziele gehen nur bei Übungen mit Gewicht × Wdh.",
   "goals.newTitle": "Neues Ziel",
@@ -4352,25 +4336,6 @@ export function translator(language: Language) {
 
 export type Translate = ReturnType<typeof translator>;
 
-const weekdayKeys = ["wd.0", "wd.1", "wd.2", "wd.3", "wd.4", "wd.5", "wd.6"] as const;
-const monthKeys = [
-  "month.0",
-  "month.1",
-  "month.2",
-  "month.3",
-  "month.4",
-  "month.5",
-  "month.6",
-  "month.7",
-  "month.8",
-  "month.9",
-  "month.10",
-  "month.11",
-] as const;
-/** The short name of a weekday, 0 being Sunday. */
-export const weekdayLabel = (t: Translate, day: number) => t(weekdayKeys[day] ?? "wd.0");
-/** The short name of a month, 0 being January. */
-export const monthLabel = (t: Translate, month: number) => t(monthKeys[month] ?? "month.0");
 export const categoryLabel = (t: Translate, category: Category) => t(`category.${category}`);
 export const equipmentLabel = (t: Translate, equipment: Equipment) => t(`equipment.${equipment}`);
 export const muscleLabel = (t: Translate, muscle: Muscle) => t(`muscle.${muscle}`);

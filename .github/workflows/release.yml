@@ -37,6 +37,9 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+      - name: The web app as one page
+        working-directory: apps/mobile
+        run: pnpm page
       - name: Native Android project
         working-directory: apps/mobile
         run: pnpm exec expo prebuild --platform android --no-install

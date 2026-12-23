@@ -108,7 +108,7 @@ export function confetti(
   const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
   const palette =
     colors ??
-    (settings.design === "fokus" || settings.design === "schlicht"
+    (settings.design === "schlicht"
       ? ["#ffffff", "#000000", "#8e8e8e", "#d6d6d6", "#4a4a4a"]
       : [accent, "#ffffff", "#ffb020", "#5aa9ff", "#ff6fae"]);
   const parts = Array.from({ length: 130 }, () => ({

@@ -1,2 +1,5 @@
 import "core-js/modules/es.array.to-sorted.js";
-import "expo-router/entry";
+import { registerRootComponent } from "expo";
+import { Shell } from "./src/shell.tsx";
+
+registerRootComponent(Shell);

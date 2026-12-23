@@ -34,8 +34,11 @@ export const schemeOf = (theme: Theme, systemDark: boolean, hour: number) =>
 
 export type Settings = ReturnType<typeof settingsOf>;
 
+/** What the end of a workout looks like: nothing special, a short wave, or a whole anime fight. */
+export const finales = ["off", "wave", "fight"] as const;
+
 /** The designs on offer; any other stored design (`archive/designs` keeps the former ones) shows the first. */
-export const designs = ["balance", "pure", "fokus", "schlicht"] as const;
+export const designs = ["pure", "schlicht"] as const;
 
 export const settingsOf = (fields: JsonObject | undefined) => {
   const f = fields ?? {};
@@ -67,7 +70,7 @@ export const settingsOf = (fields: JsonObject | undefined) => {
     prefill: f.prefillText === true,
     suggest: f.f_suggest !== false,
     finishConfirm: oneOf(["always", "open", "never"] as const, f.finishConfirm, "always"),
-    animeFinale: f.animeFinale === true,
+    finale: oneOf(finales, settingValue(f, "finale"), "off"),
     e1rmFormula: oneOf(e1rmFormulas, f.e1rmFormula, "epley"),
     restWarmSec: f.restWarmSec === "same" ? ("same" as const) : number(f.restWarmSec, 60),
     restDropSec:
@@ -110,7 +113,7 @@ export const settingsOf = (fields: JsonObject | undefined) => {
     contrast: f.contrast === true,
     navStyle: oneOf(["auto", "classic", "floating"] as const, f.navStyle, "auto"),
     navLabels: f.navLabels !== false,
-    design: oneOf(designs, f.design, "balance"),
+    design: oneOf(designs, f.design, "pure"),
   };
 };
 
@@ -134,7 +137,7 @@ export const settingDefaults: JsonObject = {
   defReps: "8-12",
   carryNext: true,
   finishConfirm: "always",
-  animeFinale: false,
+  finale: "off",
   e1rmFormula: "epley",
   progPeriod: "last",
   restWarmSec: 60,
@@ -154,7 +157,7 @@ export const settingDefaults: JsonObject = {
   displayName: "",
   barKg: 20,
   warmupBar: true,
-  design: "balance",
+  design: "pure",
   accent: "",
   radius: "auto",
   font: "auto",
@@ -176,9 +179,11 @@ export const settingDefaults: JsonObject = {
   autoRest: true,
   autoScroll: true,
 };
-/** A stored setting, else its default. */
+/** A stored setting, else its default. The fight was a switch of its own before there was a choice. */
 export const settingValue = (fields: JsonObject, key: string) =>
-  fields[key] ?? settingDefaults[key] ?? null;
+  fields[key] ??
+  (key === "finale" && fields.animeFinale === true ? "fight" : settingDefaults[key]) ??
+  null;
 /** A flag: on until switched off, unless legacy starts it off. */
 export const feature = (fields: JsonObject, key: string) => {
   const v = fields[key];

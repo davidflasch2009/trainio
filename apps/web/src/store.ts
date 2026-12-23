@@ -12,21 +12,24 @@ import { modelOf, settingsKey } from "@trainio/core/model";
 import { createStore, newId } from "@trainio/core/store";
 import { guestState, legacySync, syncStateOf } from "@trainio/core/sync";
 import { useSyncExternalStore } from "react";
+import { device } from "./device.ts";
 
-const db = new Promise<IDBDatabase>((resolve, reject) => {
-  const open = indexedDB.open("trainio", 1);
-  open.addEventListener("upgradeneeded", () =>
-    open.result.createObjectStore("docs", { keyPath: "id" }),
-  );
-  open.addEventListener("success", () => resolve(open.result));
-  open.addEventListener("error", () => reject(open.error));
-});
+const openDb = () =>
+  new Promise<IDBDatabase>((resolve, reject) => {
+    const open = indexedDB.open("trainio", 1);
+    open.addEventListener("upgradeneeded", () =>
+      open.result.createObjectStore("docs", { keyPath: "id" }),
+    );
+    open.addEventListener("success", () => resolve(open.result));
+    open.addEventListener("error", () => reject(open.error));
+  });
+let db: ReturnType<typeof openDb> | null = null;
 
 const request = async <R>(
   mode: IDBTransactionMode,
   run: (docs: IDBObjectStore) => IDBRequest<R>,
 ) => {
-  const tx = (await db).transaction("docs", mode);
+  const tx = (await (db ??= openDb())).transaction("docs", mode);
   return new Promise<R>((resolve, reject) => {
     const req = run(tx.objectStore("docs"));
     // A full disk fails the commit, after the request itself succeeded.
@@ -35,11 +38,15 @@ const request = async <R>(
   });
 };
 
-export const store = createStore<Fields>({
-  load: () => request<unknown[]>("readonly", (docs) => docs.getAll()),
-  save: async (doc) => void (await request("readwrite", (docs) => docs.put(doc))),
-  clear: async () => await request("readwrite", (docs) => docs.clear()),
-});
+export const store = createStore<Fields>(
+  device
+    ? { load: device.load, save: device.save, clear: device.clear }
+    : {
+        load: () => request<unknown[]>("readonly", (docs) => docs.getAll()),
+        save: async (doc) => void (await request("readwrite", (docs) => docs.put(doc))),
+        clear: async () => await request("readwrite", (docs) => docs.clear()),
+      },
+);
 
 /** The stored fields of one document, as written (not normalised by the model). */
 export const rawDoc = (collection: Collection, id: string) =>

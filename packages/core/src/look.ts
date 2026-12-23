@@ -1,13 +1,8 @@
 /** Card colour of each design per mode, for the contrast of a chosen accent colour. */
 export const designSurfaces: Record<string, { dark: string; light: string }> = {
-  balance: { dark: "#111112", light: "#f4f4f4" },
   pure: { dark: "#161618", light: "#f5f5f7" },
-  fokus: { dark: "#0e0e0e", light: "#ffffff" },
   schlicht: { dark: "#000000", light: "#ffffff" },
 };
-
-/** The corner factor (`--rs`) a chosen radius sets instead of the design's. */
-export const radiusFactors = { sharp: 0.3, medium: 1, round: 1.5 } as const;
 
 /** The preset accent colours. */
 export const accents = [
@@ -74,47 +69,7 @@ export function accentVars(color: string, mode: "dark" | "light", surface: strin
     "--btn-ink": ink,
     "--btn-bg": color,
     "--btn-fg": ink,
-    "--btn-line": color,
     "--accent-soft": `rgba(${r},${g},${b},${mode === "dark" ? 0.16 : 0.13})`,
     "--accent-dim": mix(color, surface, 0.42),
-  };
-}
-
-type Tokens = {
-  bg: string;
-  surface: string;
-  text: string;
-  textDim: string;
-  textFaint: string;
-  border: string;
-  borderStrong: string;
-  accent: string;
-  accentText: string;
-  accentInk: string;
-  accentSoft: string;
-};
-
-/** A design's colours with the look settings on top: an own accent colour, high contrast. */
-export function lookColors<T extends Tokens>(
-  base: T,
-  mode: "dark" | "light",
-  accent: unknown,
-  high: boolean,
-): T {
-  const own = validHex(accent) ? accentVars(accent.toLowerCase(), mode, base.surface) : null;
-  return {
-    ...base,
-    ...(own && {
-      accent: own["--accent"],
-      accentText: own["--accent-text"],
-      accentInk: own["--accent-ink"],
-      accentSoft: own["--accent-soft"],
-    }),
-    ...(high && {
-      textDim: mix(base.text, base.bg, 0.14),
-      textFaint: mix(base.text, base.bg, 0.32),
-      border: mix(base.text, base.bg, 0.72),
-      borderStrong: mix(base.text, base.bg, 0.55),
-    }),
   };
 }

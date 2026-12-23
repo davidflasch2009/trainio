@@ -3,7 +3,7 @@ import type { JsonObject } from "./json.ts";
 import type { Language } from "./i18n.ts";
 import { decimalText, fromUnit, parseNumber, toUnit, type Unit } from "./units.ts";
 
-export type WorkoutMetaForm = {
+type WorkoutMetaForm = {
   name: string;
   date: string;
   time: string;

@@ -37,8 +37,55 @@ function serviceWorker(): Plugin {
   };
 }
 
-export default defineConfig({
-  base: "./",
-  plugins: [react(), serviceWorker()],
-  server: { port: 5190, strictPort: true },
-});
+/** Everything in one HTML file: the phone app shows it from inside the app, without a server. */
+function oneFile(): Plugin {
+  let publicDir = "";
+  return {
+    name: "one-file",
+    apply: "build",
+    configResolved: (config) => void (publicDir = config.publicDir),
+    generateBundle: {
+      order: "post",
+      handler(_, bundle) {
+        const page = bundle["index.html"];
+        const entry = Object.values(bundle).find((out) => out.type === "chunk" && out.isEntry);
+        if (page?.type !== "asset" || entry?.type !== "chunk") throw new Error("No page to inline");
+        const icon = `data:image/png;base64,${readFileSync(join(publicDir, "icons/icon-192.png"), "base64")}`;
+        const html = String(page.source)
+          .replace(/<script type="module"[^>]*><\/script>/, "")
+          .replaceAll(/\s*<link rel="(?:manifest|apple-touch-icon|icon|modulepreload)"[^>]*>/g, "")
+          .replaceAll(
+            /<link rel="stylesheet" href="(?:\.\/)?(css\/[^"]+)"[^>]*>/g,
+            (_tag, file: string) => `<style>${readFileSync(join(publicDir, file), "utf8")}</style>`,
+          )
+          .replace(
+            "</body>",
+            () =>
+              `<script type="module">${entry.code.replaceAll(/<(?=!--|\/?script)/gi, "\\x3C")}</script></body>`,
+          )
+          .replaceAll("icons/icon-192.png", icon);
+        for (const file of Object.keys(bundle)) delete bundle[file];
+        this.emitFile({ type: "asset", fileName: "web.html", source: html });
+      },
+    },
+  };
+}
+
+export default defineConfig(({ mode }) =>
+  mode === "phone"
+    ? {
+        base: "./",
+        plugins: [react(), oneFile()],
+        build: {
+          outDir: "../mobile/assets/web",
+          emptyOutDir: false,
+          copyPublicDir: false,
+          rolldownOptions: { output: { codeSplitting: false } },
+        },
+      }
+    : {
+        base: "./",
+        plugins: [react(), serviceWorker()],
+        server: { port: 5190, strictPort: true },
+      },
+);
