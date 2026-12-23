@@ -2,7 +2,7 @@
   "expo": {
     "name": "Trainio",
     "slug": "trainio",
-    "scheme": "trainio",
+    "scheme": ["trainio", "app.trainio"],
     "version": "1.41.4",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -52,10 +52,11 @@
     },
     "extra": {
       "googleClientIds": {
-        "android": "",
-        "ios": "",
+        "android": "455774047701-djn878o5t7g3na8ca2gig5g5egh3k58m.apps.googleusercontent.com",
+        "ios": "455774047701-pvd2jasofctommotsjo9inma3bb0soad.apps.googleusercontent.com",
         "web": ""
-      }
+      },
+      "githubClientId": ""
     }
   }
 }
