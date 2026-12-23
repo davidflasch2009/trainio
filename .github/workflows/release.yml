@@ -89,6 +89,9 @@ jobs:
         with:
           node-version: "24"
           cache: true
+      - name: The web app as one page
+        working-directory: apps/mobile
+        run: pnpm page
       - name: Native iOS project
         working-directory: apps/mobile
         run: |
