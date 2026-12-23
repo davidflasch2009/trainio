@@ -28,7 +28,7 @@ import type { Model } from "@trainio/core/model";
 import { newId } from "@trainio/core/store";
 import { withoutExercise } from "@trainio/core/templates";
 import { toUnit } from "@trainio/core/units";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ChartBox, chartColors, fixLines, lineDS, nf, timeLine } from "./charts.tsx";
 import { Modal, openDialog, promptDialog, type Dialog } from "./dialogs.tsx";
 import { Icon } from "./icons.tsx";
@@ -105,6 +105,10 @@ function ExerciseDetail({ dialog, id }: { dialog: Dialog<string>; id: string }) 
   const [showAll, setShowAll] = useState(false);
   const [chart, setChart] = useState(ui.exChart);
   const exercise = model.exerciseById.get(id);
+  const { close } = dialog;
+  useEffect(() => {
+    if (!exercise) close();
+  }, [exercise, close]);
   if (!exercise) return null;
   const sessions = model.index.sessions.get(id) ?? [];
   const pr = model.records.get(id);
