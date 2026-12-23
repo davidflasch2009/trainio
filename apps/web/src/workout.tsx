@@ -376,7 +376,6 @@ function SimpleCard({
   const uni = en.uni;
   const generic = t(kind === "sec" ? "wo.secShort" : "wo.repsShort");
   const unitHead = kind === "kg" ? settings.unit : `+${settings.unit}`;
-  const nextSet = current ? en.sets.findIndex((s) => !s.done) : -1;
   const fixed = en.sets.flatMap((s, i) =>
     s.fix && !s.warmup ? [en.sets.slice(0, i + 1).filter((x) => !x.warmup).length] : [],
   );
@@ -484,7 +483,7 @@ function SimpleCard({
           return (
             <div
               key={s.uid}
-              className={`set-row ${s.done ? "done" : ""}${si === nextSet ? " set-next" : ""}${lit === key ? " sel" : ""}`}
+              className={`set-row ${s.done ? "done" : ""}${lit === key ? " sel" : ""}`}
               {...d}
             >
               <button
@@ -637,7 +636,6 @@ export function CardioCard({
   const dist = info.mode === "dist";
   const level = info.level;
   const columns = `30px repeat(${1 + (dist ? 1 : 0) + (level ? 1 : 0)}, minmax(0, 1fr)) 48px`;
-  const nextSet = current ? en.sets.findIndex((s) => !s.done) : -1;
   const sum = cardioSum(f, en, info, t);
   const goal = cardioGoal(f, en, t);
   const heart = feature(model.settingsFields, "f_heart");
@@ -743,7 +741,7 @@ export function CardioCard({
           return (
             <div
               key={s.uid}
-              className={`set-row ${s.done ? "done" : ""}${si === nextSet ? " set-next" : ""}${lit === key ? " sel" : ""}`}
+              className={`set-row ${s.done ? "done" : ""}${lit === key ? " sel" : ""}`}
               {...d}
             >
               <button

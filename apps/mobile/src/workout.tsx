@@ -657,8 +657,6 @@ function Entry({
         ...c.card,
         padding: 14,
         gap: 10,
-        // Fokus: only the exercise being trained stands out.
-        opacity: c.design === "fokus" && draft.selected && draft.selected.entry !== ei ? 0.45 : 1,
       }}
     >
       <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>

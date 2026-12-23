@@ -38,7 +38,7 @@ export type Settings = ReturnType<typeof settingsOf>;
 export const finales = ["off", "wave", "fight"] as const;
 
 /** The designs on offer; any other stored design (`archive/designs` keeps the former ones) shows the first. */
-export const designs = ["balance", "pure", "fokus", "schlicht"] as const;
+export const designs = ["pure", "schlicht"] as const;
 
 export const settingsOf = (fields: JsonObject | undefined) => {
   const f = fields ?? {};
@@ -113,7 +113,7 @@ export const settingsOf = (fields: JsonObject | undefined) => {
     contrast: f.contrast === true,
     navStyle: oneOf(["auto", "classic", "floating"] as const, f.navStyle, "auto"),
     navLabels: f.navLabels !== false,
-    design: oneOf(designs, f.design, "balance"),
+    design: oneOf(designs, f.design, "pure"),
   };
 };
 
@@ -157,7 +157,7 @@ export const settingDefaults: JsonObject = {
   displayName: "",
   barKg: 20,
   warmupBar: true,
-  design: "balance",
+  design: "pure",
   accent: "",
   radius: "auto",
   font: "auto",
