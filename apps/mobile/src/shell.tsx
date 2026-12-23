@@ -85,6 +85,7 @@ export function Shell() {
       if (m.key === "trainio.draft") followRest(m.value);
     } else if (m.type === "vibrate") vibrate(m.pattern);
     else if (m.type === "look") setLook({ background: m.background, dark: m.dark });
+    else if (m.type === "open") void Linking.openURL(m.url);
     else if (m.type === "reload") load();
     else if (m.type === "leave") BackHandler.exitApp();
     else if (m.on) void activateKeepAwakeAsync("workout");

@@ -22,6 +22,7 @@ export type Notice =
   | { type: "vibrate"; pattern: number[] }
   | { type: "awake"; on: boolean }
   | { type: "look"; background: string; dark: boolean }
+  | { type: "open"; url: string }
   | { type: "reload" }
   | { type: "leave" };
 

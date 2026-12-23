@@ -41,6 +41,7 @@ export const device = boot
       },
       saveFile: (blob: Blob, name: string) => shareBlob(blob, name),
       reload: () => tell({ type: "reload" }),
+      open: (url: string) => tell({ type: "open", url }),
     }
   : null;
 
@@ -122,6 +123,13 @@ function standIn({ values, notify }: Boot) {
     },
   });
 
+  // Asked about a link, Android waits a moment for the app's answer and then loads it over the page.
+  document.addEventListener("click", (event) => {
+    const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
+    if (!(link instanceof HTMLAnchorElement) || link.target !== "_blank") return;
+    event.preventDefault();
+    tell({ type: "open", url: link.href });
+  });
   // What is on top closes first, then the page, then the tab; from the start tab it leaves the app.
   window.trainioBack = () => {
     const start = document.querySelector<HTMLElement>('#bottomNav [data-tab="start"]:not(.active)');

@@ -78,7 +78,7 @@ export default defineConfig(({ mode }) =>
         plugins: [react(), oneFile()],
         build: {
           outDir: "../mobile/assets/web",
-          emptyOutDir: true,
+          emptyOutDir: false,
           copyPublicDir: false,
           rolldownOptions: { output: { codeSplitting: false } },
         },
