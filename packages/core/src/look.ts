@@ -1,8 +1,6 @@
 /** Card colour of each design per mode, for the contrast of a chosen accent colour. */
 export const designSurfaces: Record<string, { dark: string; light: string }> = {
-  balance: { dark: "#111112", light: "#f4f4f4" },
   pure: { dark: "#161618", light: "#f5f5f7" },
-  fokus: { dark: "#0e0e0e", light: "#ffffff" },
   schlicht: { dark: "#000000", light: "#ffffff" },
 };
 
@@ -74,7 +72,6 @@ export function accentVars(color: string, mode: "dark" | "light", surface: strin
     "--btn-ink": ink,
     "--btn-bg": color,
     "--btn-fg": ink,
-    "--btn-line": color,
     "--accent-soft": `rgba(${r},${g},${b},${mode === "dark" ? 0.16 : 0.13})`,
     "--accent-dim": mix(color, surface, 0.42),
   };

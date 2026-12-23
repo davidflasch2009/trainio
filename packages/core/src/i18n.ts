@@ -1719,13 +1719,8 @@ const en = {
   "err.env": "Screen {w}×{h} · {mode} · not signed in · design {design}",
   "err.asApp": "as app",
   "err.inBrowser": "in the browser",
-  "design.balance": "Balance",
-  "design.balance.desc": "Pure's layout in black & white, actions with a fine outline",
   "design.pure": "Pure",
   "design.pure.desc": "Pure black & white, clear surfaces, accent only where needed",
-  "design.fokus": "Focus",
-  "design.fokus.desc":
-    "Black & white and calm – in the workout everything but the current exercise steps back",
   "design.schlicht": "Plain",
   "design.schlicht.desc":
     "Extremely plain: pure black & white, actions as text, lines instead of cards",
@@ -3883,13 +3878,8 @@ const de: Record<Key, Message> = {
   "err.env": "Bildschirm {w}×{h} · {mode} · nicht angemeldet · Design {design}",
   "err.asApp": "als App",
   "err.inBrowser": "im Browser",
-  "design.balance": "Balance",
-  "design.balance.desc": "Das Pure-Layout in Schwarz & Weiß, Aktionen mit feinem Rahmen",
   "design.pure": "Pure",
   "design.pure.desc": "Reines Schwarz & Weiß, klare Flächen, Akzent nur wo nötig",
-  "design.fokus": "Fokus",
-  "design.fokus.desc":
-    "Schwarz-weiß und ruhig – im Workout tritt alles außer der aktuellen Übung zurück",
   "design.schlicht": "Schlicht",
   "design.schlicht.desc":
     "Extrem schlicht: reines Schwarz & Weiß, Aktionen als Text, Linien statt Karten",

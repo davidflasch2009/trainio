@@ -22,9 +22,6 @@ export function Goals({ model, f, c }: { model: Model; f: Format; c: Palette }) 
   const name = (g: Goal) =>
     exerciseName(t, model.exerciseById.get(g.exerciseId)) || t("exercise.unknown");
   const w = (kg: number) => f.weight(kg, 1);
-  /** Balance lists the goals like Schlicht: flush, fine lines, thin bars. */
-  const flat = c.design === "balance";
-  const bar = flat ? 3 : 6;
   return (
     <>
       <View
@@ -45,11 +42,7 @@ export function Goals({ model, f, c }: { model: Model; f: Format; c: Palette }) 
         </Pressable>
       </View>
       {goals.length ? (
-        <View
-          style={
-            flat ? { paddingVertical: 4 } : { ...c.card, paddingHorizontal: 14, paddingVertical: 4 }
-          }
-        >
+        <View style={{ ...c.card, paddingHorizontal: 14, paddingVertical: 4 }}>
           {goals.map((g, i) => {
             const { current, best, progress, reached } = goalState(g, model.index, model.workouts);
             const wr = g.type === "wr";
@@ -100,12 +93,12 @@ export function Goals({ model, f, c }: { model: Model; f: Format; c: Palette }) 
                   </View>
                   <Text style={{ color: c.textDim, fontSize: 12 }}>{right}</Text>
                 </View>
-                <View style={{ height: bar, borderRadius: bar / 2, backgroundColor: c.surface2 }}>
+                <View style={{ height: 6, borderRadius: 3, backgroundColor: c.surface2 }}>
                   <View
                     style={{
                       width: `${Math.round(progress * 100)}%`,
-                      height: bar,
-                      borderRadius: bar / 2,
+                      height: 6,
+                      borderRadius: 3,
                       backgroundColor: c.accent,
                     }}
                   />
@@ -120,9 +113,8 @@ export function Goals({ model, f, c }: { model: Model; f: Format; c: Palette }) 
           accessibilityRole="button"
           onPress={() => openGoal("new")}
           style={{
-            ...(flat ? { borderTopWidth: 1, borderBottomWidth: 1, borderColor: c.border } : c.card),
-            padding: flat ? 0 : 16,
-            paddingVertical: 16,
+            ...c.card,
+            padding: 16,
             flexDirection: "row",
             alignItems: "center",
             gap: 8,

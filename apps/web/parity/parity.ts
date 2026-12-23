@@ -1180,8 +1180,8 @@ mkdirSync(out, { recursive: true });
 const keep = Boolean(process.env.KEEP);
 const only = process.env.ONLY?.split(",");
 const chosen = steps.filter((step) => !only || only.includes(step.name));
-// DESIGNS=pure,fokus limits the designs.
-const designs = process.env.DESIGNS?.split(",") ?? ["balance", "pure", "fokus", "schlicht"];
+// DESIGNS=pure limits the designs.
+const designs = process.env.DESIGNS?.split(",") ?? ["pure", "schlicht"];
 const looks = designs.flatMap((design) =>
   (["dark", "light"] as const).map((theme) => ({
     design,

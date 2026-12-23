@@ -41,7 +41,7 @@
 }
 
 /* ---------- Pure: reines Schwarz & Weiß, klare Flächen, Akzent nur wo nötig ---------- */
-:is([data-design="pure"], [data-design="balance"]) {
+[data-design="pure"] {
   --rs: 1.15;
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", Roboto, system-ui, sans-serif;
   --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", Roboto, system-ui, sans-serif;
@@ -69,58 +69,6 @@
   --success: #30d158; --info: #64b5ff;
   --shadow: 0 24px 60px rgba(0, 0, 0, .8), 0 0 0 1px #222225; --grid: #1e1e21;
   --knob: #48484c; --on: #30d158; --field: #232326;
-}
-
-/* ---------- Balance: das Pure-Layout in Schwarz, Weiß und Grau ----------
-   Aktionen mit feinem Rahmen statt Fläche (designs.css); eine eigene Akzentfarbe überschreibt das (accentVars). */
-[data-design="balance"] { --btn-bg: transparent; --btn-fg: var(--text); }
-[data-design="balance"][data-theme="dark"] {
-  --bg: #000000; --surface: #111112; --surface-2: #1e1e20; --surface-3: #333336;
-  --border: #222222; --border-strong: #3a3a3c;
-  --text: #f5f5f5; --text-dim: #bcbcbc; --text-faint: #878787;
-  --accent: #f5f5f5; --accent-dim: #4a4a4a; --accent-text: #f5f5f5; --accent-ink: #000000; --accent-soft: rgba(255, 255, 255, .08);
-  --danger: #ff453a; --danger-soft: rgba(255, 69, 58, .15); --warning: #ffb340; --warning-soft: rgba(255, 179, 64, .14);
-  --success: #f5f5f5; --info: #d4d4d4;
-  --shadow: 0 24px 60px rgba(0, 0, 0, .8), 0 0 0 1px #222222; --grid: #1c1c1c;
-  --knob: #ffffff; --on: #8a8a8a; --field: #1e1e20;
-  --c1: #f5f5f5; --c2: #b0b0b0; --c3: #5e5e5e; --c4: #d6d6d6; --c5: #7d7d7d; --c6: #474747; --c7: #c4c4c4; --c8: #969696;
-}
-[data-design="balance"][data-theme="light"] {
-  --bg: #ffffff; --surface: #f4f4f4; --surface-2: #e8e8e8; --surface-3: #d4d4d4;
-  --border: #e4e4e4; --border-strong: #c4c4c4;
-  --text: #1d1d1f; --text-dim: #464646; --text-faint: #757575;
-  --accent: #1f1f1f; --accent-dim: #bdbdbd; --accent-text: #1f1f1f; --accent-ink: #ffffff; --accent-soft: rgba(0, 0, 0, .06);
-  --danger: #d10115; --danger-soft: rgba(215, 0, 21, .08); --warning: #a35201; --warning-soft: rgba(201, 104, 0, .1);
-  --success: #1d1d1f; --info: #3d3d3d;
-  --shadow: 0 24px 60px rgba(0, 0, 0, .14), 0 2px 10px rgba(0, 0, 0, .05); --grid: #ececec;
-  --knob: #ffffff; --on: #8e8e8e; --field: #ffffff;
-  --c1: #1d1d1f; --c2: #4a4a4a; --c3: #a0a0a0; --c4: #333333; --c5: #888888; --c6: #c6c6c6; --c7: #5e5e5e; --c8: #b3b3b3;
-}
-
-/* ---------- Fokus: schwarz-weiß und ruhig ----------
-   Nur Schwarz, Weiß und Grau (auch Knöpfe und Diagramme), Systemschrift, keine Effekte. Farbe tragen nur Signale:
-   Rot/Grün für schlechter/besser und Fehler. Im Workout zählt die aktuelle Übung (Spotlight, siehe unten). */
-[data-design="fokus"][data-theme="dark"] {
-  --bg: #000000; --surface: #0e0e0e; --surface-2: #1a1a1a; --surface-3: #262626;
-  --border: #1c1c1c; --border-strong: #333333;
-  --text: #f5f5f5; --text-dim: #8e8e8e; --text-faint: #848484;
-  --accent: #ffffff; --accent-dim: #4a4a4a; --accent-text: #ffffff; --accent-ink: #000000; --accent-soft: rgba(255, 255, 255, .08);
-  --danger: #ff5a5a; --danger-soft: rgba(255, 90, 90, .14); --warning: #f2b23c; --warning-soft: rgba(242, 178, 60, .12);
-  --success: #3fcf86; --info: #d4d4d4;
-  --shadow: 0 24px 60px rgba(0, 0, 0, .8), 0 0 0 1px #262626; --grid: #161616;
-  --card-shadow: none;
-  --c1: #ffffff; --c2: #9e9e9e; --c3: #626262; --c4: #d6d6d6; --c5: #7d7d7d; --c6: #474747; --c7: #bdbdbd; --c8: #8c8c8c;
-}
-[data-design="fokus"][data-theme="light"] {
-  --bg: #f2f2f2; --surface: #ffffff; --surface-2: #f0f0f0; --surface-3: #e2e2e2;
-  --border: #e6e6e6; --border-strong: #c4c4c4;
-  --text: #0a0a0a; --text-dim: #6b6b6b; --text-faint: #6b6b6b;
-  --accent: #0a0a0a; --accent-dim: #bdbdbd; --accent-text: #0a0a0a; --accent-ink: #ffffff; --accent-soft: rgba(0, 0, 0, .06);
-  --danger: #ce2929; --danger-soft: rgba(212, 42, 42, .08); --warning: #9a5a00; --warning-soft: rgba(154, 90, 0, .09);
-  --success: #157a46; --info: #3d3d3d;
-  --shadow: 0 24px 60px rgba(0, 0, 0, .16), 0 0 0 1px rgba(0, 0, 0, .06); --grid: #ededed;
-  --card-shadow: none;
-  --c1: #0a0a0a; --c2: #6e6e6e; --c3: #a8a8a8; --c4: #3d3d3d; --c5: #8a8a8a; --c6: #c6c6c6; --c7: #525252; --c8: #b3b3b3;
 }
 
 /* ---------- Schlicht: extrem schlicht in reinem Schwarz & Weiß ----------

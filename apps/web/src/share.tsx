@@ -84,10 +84,8 @@ async function shareImage(model: Model, workout: Workout): Promise<Blob> {
   const numbers = v("--font-num") || body;
   const bold = v("--fw-x") || "700";
   const upper = v("--title-transform") === "uppercase";
-  const design = root.dataset.design;
-  const plainBlack = design === "balance" || design === "fokus" || design === "schlicht";
-  /** Schlicht draws rules in the border colour instead of cards. */
-  const ruled = design === "schlicht";
+  /** Schlicht draws rules in the border colour instead of cards, on a plain background. */
+  const ruled = root.dataset.design === "schlicht";
   const radiusScale = Number.parseFloat(v("--rs"));
   const rs = Number.isFinite(radiusScale) ? radiusScale : 1;
   await Promise.race([
@@ -154,7 +152,7 @@ async function shareImage(model: Model, workout: Workout): Promise<Blob> {
     x.restore();
   };
 
-  /** A card; Schlicht draws a rule on top instead, Pure and Balance leave the border out. */
+  /** A card; Schlicht draws a rule on top instead. */
   const card = (X: number, Y: number, w: number, h: number, r: number) => {
     if (ruled) {
       x.fillStyle = C.border;
@@ -164,15 +162,11 @@ async function shareImage(model: Model, workout: Workout): Promise<Blob> {
     rounded(X, Y, w, h, r);
     x.fillStyle = C.surf;
     x.fill();
-    if (design === "pure" || design === "balance") return;
-    x.lineWidth = 2;
-    x.strokeStyle = C.border;
-    x.stroke();
   };
 
   x.fillStyle = C.bg;
   x.fillRect(0, 0, W, H);
-  if (!plainBlack) {
+  if (!ruled) {
     glow(W * 0.12, H * 0.06, 980, C.accent, dark ? 0.2 : 0.1);
     glow(W * 0.95, H * 0.92, 1100, C.accent, dark ? 0.13 : 0.07);
   }
@@ -270,7 +264,7 @@ async function shareImage(model: Model, workout: Workout): Promise<Blob> {
       arc = g;
     }
     x.save();
-    if (!plainBlack) {
+    if (!ruled) {
       x.shadowColor = withAlpha(perfect ? "#f6bb2a" : C.accent, 0.55);
       x.shadowBlur = 34;
     }
