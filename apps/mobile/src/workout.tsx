@@ -38,8 +38,20 @@ import { workoutOf } from "@trainio/core/workouts";
 import { router } from "expo-router";
 import { newId } from "@trainio/core/store";
 import { decimalText, fromUnit, parseNumber, weightInput, type Unit } from "@trainio/core/units";
+import type { Box } from "@trainio/core/wave";
 import { useEffect, useRef, useState, useSyncExternalStore, type ComponentRef } from "react";
-import { Alert, Keyboard, Pressable, ScrollView, Text, View } from "react-native";
+import {
+  Alert,
+  Animated,
+  Keyboard,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type GestureResponderEvent,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Segments } from "./choices.tsx";
 import { useMinute, useNow, workoutDraft } from "./draft.ts";
@@ -54,10 +66,11 @@ import { ExercisePicker } from "./exercise-picker.tsx";
 import { ActionMenu } from "./menu.tsx";
 import { PlateSheet } from "./plates.tsx";
 import { WorkoutDetailsSheet } from "./workout-details.tsx";
-import { Prompt } from "./prompt.tsx";
+import { Prompt, Question } from "./prompt.tsx";
 import { useRestAlarm } from "./rest-alarm.ts";
 import { Swipe } from "./swipe.tsx";
 import { signedPad, TypedInput } from "./ui.tsx";
+import { dimmed, Loose, pressed, useMotionFull, Wave } from "./wave.tsx";
 import { Collapsed } from "./workout-view.tsx";
 import {
   addExercisesSheet,
@@ -111,25 +124,64 @@ async function finish(model: Model) {
   router.push("/summary");
 }
 
-/** Asks before finishing as the setting says; a workout with nothing done always asks. */
-function askFinish(model: Model, draft: Draft) {
-  const open = draft.entries.reduce((n, e) => n + e.sets.filter((s) => !s.done).length, 0);
-  const done = draft.entries.some((e) => e.sets.some((s) => s.done));
-  const ask = model.settings.finishConfirm;
-  if (done && !(ask === "always" || (ask === "open" && open))) {
+/** Asks before finishing. With `waves` something strikes the button, or `from` without a question,
+ *  and the workout is saved once the wave has died down. */
+function Finish({
+  model,
+  draft,
+  from,
+  waves,
+  onClose,
+}: {
+  model: Model;
+  draft: Draft;
+  from: Box | null;
+  waves: boolean;
+  onClose: () => void;
+}) {
+  const [struck, strike] = useState(from);
+  const sets = draft.entries.flatMap((e) => e.sets);
+  const open = sets.filter((s) => !s.done).length;
+  const done = open < sets.length;
+  const save = () => {
+    onClose();
     void finish(model);
-    return;
-  }
-  Alert.alert(
-    done ? t(draft.editing ? "fin.saveTitle" : "fin.title") : t("fin.noneTitle"),
-    done ? (open ? t("fin.open", { count: open }) : t("fin.allDone")) : t("fin.noneText"),
-    [
-      { text: t("dialog.cancel"), style: "cancel" },
-      {
-        text: t(done && !draft.editing ? "fin.ok" : "wo.save"),
-        onPress: () => void finish(model),
-      },
-    ],
+  };
+  return (
+    <Modal
+      visible
+      transparent
+      statusBarTranslucent
+      navigationBarTranslucent
+      animationType={from ? "none" : "fade"}
+      onRequestClose={() => (struck ? undefined : onClose())}
+    >
+      {from ? null : (
+        // A view of its own, or on iOS the tilted card would cut through the light.
+        <View collapsable={false} style={{ flex: 1, justifyContent: "center", padding: 24 }}>
+          <Animated.View
+            style={[
+              StyleSheet.absoluteFill,
+              { backgroundColor: "rgba(0,0,0,0.45)", opacity: dimmed },
+            ]}
+          />
+          <Question
+            title={done ? t(draft.editing ? "fin.saveTitle" : "fin.title") : t("fin.noneTitle")}
+            text={
+              done ? (open ? t("fin.open", { count: open }) : t("fin.allDone")) : t("fin.noneText")
+            }
+            okLabel={t(done && !draft.editing ? "fin.ok" : "wo.save")}
+            ok={(event) => {
+              const button = waves && pressed(event);
+              if (button) strike(button);
+              else save();
+            }}
+            cancel={onClose}
+          />
+        </View>
+      )}
+      {waves ? <Wave from={struck} onCalm={save} /> : null}
+    </Modal>
   );
 }
 
@@ -705,7 +757,7 @@ function Rest({ draft, c }: { draft: Draft; c: Palette }) {
   if (left === null || !draft.rest) return null;
   const next = draft.rest.next;
   return (
-    <View
+    <Loose
       style={{
         flexDirection: "row",
         alignItems: "center",
@@ -742,7 +794,7 @@ function Rest({ draft, c }: { draft: Draft; c: Palette }) {
       >
         <Text style={{ color: c.text, fontWeight: "600" }}>{t("rest.skip")}</Text>
       </Pressable>
-    </View>
+    </Loose>
   );
 }
 
@@ -785,9 +837,18 @@ export function Workout({ draft }: { draft: Draft }) {
   };
   const sets = draft.entries.flatMap((e) => e.sets);
   const done = sets.filter((s) => s.done).length;
+  const motion = useMotionFull(model.settings);
+  const waves = motion && model.settings.finale === "wave" && done > 0 && !draft.editing;
+  const askFinish = (event: GestureResponderEvent) => {
+    const ask = model.settings.finishConfirm;
+    if (!done || ask === "always" || (ask === "open" && done < sets.length))
+      open({ kind: "finish", from: null });
+    else if (waves) open({ kind: "finish", from: pressed(event) });
+    else void finish(model);
+  };
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <View
+      <Loose
         style={{
           flexDirection: "row",
           alignItems: "center",
@@ -809,30 +870,34 @@ export function Workout({ draft }: { draft: Draft }) {
             {`  ·  ${done}/${sets.length} ${t("wo.sets")}`}
           </Text>
         </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t("wo.more")}
-          onPress={() => open(workoutMenu(model, draft, open))}
-          style={{ minWidth: 40, minHeight: 40, alignItems: "center", justifyContent: "center" }}
-        >
-          <Icon name="dots" size={22} color={c.text} />
-        </Pressable>
-        <Pressable
-          onPress={() => askFinish(model, draft)}
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 6,
-            ...c.btn,
-            borderRadius: c.radius,
-            paddingHorizontal: 14,
-            paddingVertical: 10,
-          }}
-        >
-          <Icon name="check" size={18} color={c.btnFg} />
-          <Text style={{ color: c.btnFg, fontWeight: "700" }}>{t("wo.done")}</Text>
-        </Pressable>
-      </View>
+        <Loose inside>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("wo.more")}
+            onPress={() => open(workoutMenu(model, draft, open))}
+            style={{ minWidth: 40, minHeight: 40, alignItems: "center", justifyContent: "center" }}
+          >
+            <Icon name="dots" size={22} color={c.text} />
+          </Pressable>
+        </Loose>
+        <Loose inside>
+          <Pressable
+            onPress={askFinish}
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 6,
+              ...c.btn,
+              borderRadius: c.radius,
+              paddingHorizontal: 14,
+              paddingVertical: 10,
+            }}
+          >
+            <Icon name="check" size={18} color={c.btnFg} />
+            <Text style={{ color: c.btnFg, fontWeight: "700" }}>{t("wo.done")}</Text>
+          </Pressable>
+        </Loose>
+      </Loose>
       <ScrollView
         ref={scroller}
         style={{ flex: 1 }}
@@ -841,7 +906,7 @@ export function Workout({ draft }: { draft: Draft }) {
       >
         <Rest draft={draft} c={c} />
         {draft.entries.map((en, ei) => (
-          <View
+          <Loose
             key={en.uid}
             onLayout={(e) => {
               tops.current.set(en.uid, e.nativeEvent.layout.y);
@@ -860,62 +925,56 @@ export function Workout({ draft }: { draft: Draft }) {
                 c={c}
               />
             )}
-          </View>
+          </Loose>
         ))}
         {done && done === sets.length ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => askFinish(model, draft)}
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 8,
-              ...c.btn,
-              borderRadius: c.radius,
-              paddingVertical: 14,
-            }}
-          >
-            <Icon name="check" size={18} color={c.btnFg} />
-            <Text style={{ color: c.btnFg, fontWeight: "700" }}>
-              {t(draft.editing ? "wo.saveChanges" : "wo.finish")}
-            </Text>
-          </Pressable>
+          <Loose>
+            <Pressable
+              accessibilityRole="button"
+              onPress={askFinish}
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 8,
+                ...c.btn,
+                borderRadius: c.radius,
+                paddingVertical: 14,
+              }}
+            >
+              <Icon name="check" size={18} color={c.btnFg} />
+              <Text style={{ color: c.btnFg, fontWeight: "700" }}>
+                {t(draft.editing ? "wo.saveChanges" : "wo.finish")}
+              </Text>
+            </Pressable>
+          </Loose>
         ) : null}
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => open(addExercisesSheet(model))}
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 8,
-            borderRadius: c.radius,
-            borderWidth: 1,
-            borderColor: c.border,
-            paddingVertical: 14,
-          }}
-        >
-          <Icon name="plus" size={18} color={c.text} />
-          <Text style={{ color: c.text, fontWeight: "600" }}>{t("wo.addExercise")}</Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push("/cardio-start")}
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 8,
-            borderRadius: c.radius,
-            borderWidth: 1,
-            borderColor: c.border,
-            paddingVertical: 14,
-          }}
-        >
-          <Icon name="heart" size={18} color={c.text} />
-          <Text style={{ color: c.text, fontWeight: "600" }}>{t("wo.addCardio")}</Text>
-        </Pressable>
+        {(
+          [
+            ["plus", "wo.addExercise", () => open(addExercisesSheet(model))],
+            ["heart", "wo.addCardio", () => router.push("/cardio-start")],
+          ] as const
+        ).map(([icon, label, add]) => (
+          <Loose key={label}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={add}
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 8,
+                borderRadius: c.radius,
+                borderWidth: 1,
+                borderColor: c.border,
+                paddingVertical: 14,
+              }}
+            >
+              <Icon name={icon} size={18} color={c.text} />
+              <Text style={{ color: c.text, fontWeight: "600" }}>{t(label)}</Text>
+            </Pressable>
+          </Loose>
+        ))}
       </ScrollView>
       {undo ? (
         <View
@@ -978,6 +1037,9 @@ export function Workout({ draft }: { draft: Draft }) {
       ) : null}
       {sheet?.kind === "plates" ? (
         <PlateSheet model={model} kg={sheet.kg} at={sheet.at} onClose={close} />
+      ) : null}
+      {sheet?.kind === "finish" ? (
+        <Finish model={model} draft={draft} from={sheet.from} waves={waves} onClose={close} />
       ) : null}
     </View>
   );

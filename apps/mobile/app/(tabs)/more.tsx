@@ -7,14 +7,17 @@ import {
   birthYearInput,
   feature,
   featureList,
+  finales,
   hrMaxInput,
   repsInput,
 } from "@trainio/core/settings";
 import { restSounds } from "@trainio/core/sounds";
 import { plannedDays } from "@trainio/core/templates";
 import { weightInput, decimalText, fromUnit } from "@trainio/core/units";
+import type { Box } from "@trainio/core/wave";
 import { router } from "expo-router";
-import { Alert, Pressable, ScrollView, Text, View } from "react-native";
+import { useState } from "react";
+import { Alert, Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AccountSection } from "../../src/account.tsx";
 import { Icon } from "../../src/icon.tsx";
@@ -34,6 +37,7 @@ import { playSound } from "../../src/sound.ts";
 import { TileChooser } from "../../src/tile-chooser.tsx";
 import { refreshRecords, saveSettings, useModel } from "../../src/store.ts";
 import { mobileDesigns, usePalette } from "../../src/theme.ts";
+import { Loose, pressed, useMotionFull, Wave } from "../../src/wave.tsx";
 
 const restOptions = [45, 60, 90, 120, 150, 180, 240, 300];
 
@@ -61,6 +65,8 @@ export default function More() {
   const year = new Date(useMinute()).getFullYear();
   const max = maxHeartRate(f, year);
   const phases = phasesOf(f);
+  const motion = useMotionFull(s);
+  const [struck, strike] = useState<Box | null>(null);
   return (
     <ScrollView
       style={{ flex: 1, marginTop: insets.top, backgroundColor: c.bg }}
@@ -269,6 +275,40 @@ export default function More() {
               ["never", t("more.never")],
             ]}
           />
+        </Row>
+        <Row
+          title={t("more.finale")}
+          sub={
+            s.finale === "fight"
+              ? t("more.finaleWeb")
+              : s.finale === "wave" && !motion
+                ? t("more.finaleStill")
+                : ""
+          }
+          stack
+        >
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+            <View style={{ flex: 1 }}>
+              <Seg k="finale" opts={finales.map((v) => [v, t(`more.finale.${v}`)] as const)} />
+            </View>
+            {s.finale === "wave" && motion ? (
+              <Loose inside>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t("more.finaleWatch")}
+                  hitSlop={8}
+                  onPress={(event) => strike(pressed(event))}
+                >
+                  <Icon name="play" size={20} color={c.text} />
+                </Pressable>
+              </Loose>
+            ) : null}
+          </View>
+          {struck ? (
+            <Modal visible transparent statusBarTranslucent navigationBarTranslucent>
+              <Wave from={struck} onCalm={() => strike(null)} />
+            </Modal>
+          ) : null}
         </Row>
       </Section>
       <Section head={t("more.g.rest")}>
