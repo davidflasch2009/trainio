@@ -57,12 +57,16 @@ const vibrate = (pattern: number[]) => {
 /** The web app, full screen, with the phone behind it (`apps/web/src/device.ts` is its other end). */
 export function Shell() {
   const view = useRef<WebView<object>>(null);
-  const [page, setPage] = useState<{ html: string; at: number } | null>(null);
+  // One object per load: a new one on each render would send the whole page to the web view again.
+  const [page, setPage] = useState<{
+    source: { html: string; baseUrl: string };
+    at: number;
+  } | null>(null);
   const [look, setLook] = useState({ background: "#0c111c", dark: true });
   const signIn = useGoogle();
   const load = () => {
     loadPage().then(
-      (html) => setPage({ html, at: Date.now() }),
+      (html) => setPage({ source: { html, baseUrl }, at: Date.now() }),
       (error: unknown) => console.error("[Trainio]", error),
     );
   };
@@ -104,8 +108,12 @@ export function Shell() {
         return undefined;
     }
   };
+  // In a frame of its own: sent from the end of a database call, React Native can leave it lying
+  // until something else happens, and the page waits for seconds.
   const reply = (r: Reply) =>
-    view.current?.injectJavaScript(`trainioReply(${scriptJson(JSON.stringify(r))});true`);
+    requestAnimationFrame(() =>
+      view.current?.injectJavaScript(`trainioReply(${scriptJson(JSON.stringify(r))});true`),
+    );
   const receive = async (data: string) => {
     const message: Message = JSON.parse(data);
     if (!("id" in message)) {
@@ -127,7 +135,7 @@ export function Shell() {
         <WebView<object>
           key={page.at}
           ref={view}
-          source={{ html: page.html, baseUrl }}
+          source={page.source}
           originWhitelist={["*"]}
           style={{ flex: 1, backgroundColor: look.background }}
           onMessage={(e) => void receive(e.nativeEvent.data)}

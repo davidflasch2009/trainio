@@ -137,13 +137,11 @@ function standIn({ values, notify }: Boot) {
 
   const color = document.querySelector('meta[name="theme-color"]');
   if (color)
-    new MutationObserver(() =>
-      tell({
-        type: "look",
-        background: color.getAttribute("content") ?? "",
-        dark: document.documentElement.dataset.theme === "dark",
-      }),
-    ).observe(color, { attributes: true });
+    new MutationObserver((changes) => {
+      const background = color.getAttribute("content") ?? "";
+      if (changes.some((c) => c.oldValue !== background))
+        tell({ type: "look", background, dark: document.documentElement.dataset.theme === "dark" });
+    }).observe(color, { attributes: true, attributeOldValue: true });
 }
 
 if (boot) standIn(boot);
