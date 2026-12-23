@@ -55,6 +55,7 @@ import {
   Select,
   SetLine,
   settingText,
+  st,
   Toggle,
   TypedSetting,
   save,
@@ -441,9 +442,6 @@ function groupsOf(
     ...(s.warmupBar ? [t("more.emptyBar")] : []),
   ].join(" · ");
   const still = !motionFull(s);
-  const finaleSub = t(
-    still && s.finale !== "off" ? "more.finaleStill" : `more.finaleSub.${s.finale}`,
-  );
   const toggle = (k: ToggleKey, kw: string) =>
     mi(t(`more.t.${k}`), t(`more.t.${k}.sub`), <Toggle model={model} k={k} />, kw);
   return [
@@ -898,8 +896,10 @@ function groupsOf(
               />,
               "bestätigen nachfragen beenden offen",
             ),
-            mRow(
-              <SetLine key="finale" stack title={t("more.finale")} sub={finaleSub}>
+            st(
+              t("more.finale"),
+              t(still ? "more.finaleStill" : "more.finaleSub"),
+              <>
                 <Seg
                   model={model}
                   k="finale"
@@ -915,9 +915,7 @@ function groupsOf(
                     <Icon name="play" />
                   </button>
                 )}
-              </SetLine>,
-              t("more.finale"),
-              finaleSub,
+              </>,
               "anime finale animation effekt explosion kampf schlag blitz welle druckwelle einschlag",
             ),
           ],

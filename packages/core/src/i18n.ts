@@ -1535,10 +1535,8 @@ const en = {
   "more.finale.off": "Off",
   "more.finale.wave": "Wave",
   "more.finale.fight": "Fight",
-  "more.finaleSub.off": "“Finish” leads straight to the summary",
-  "more.finaleSub.wave":
-    "A bolt strikes the button, and a wave runs through the app. Careful, bright flash!",
-  "more.finaleSub.fight": "An anime fight ends your workout. Careful, bright flashes!",
+  "more.finaleSub":
+    "Wave: a bolt strikes the button and sends a wave through the app. Fight: a whole anime fight. Careful, bright flashes!",
   "more.finaleWeb": "The fight only plays in the web app, nothing plays here",
   "more.finaleWatch": "Watch the animation",
   "more.finaleStill": "Only plays with full animations, here and in the system settings",
@@ -3703,10 +3701,8 @@ const de: Record<Key, Message> = {
   "more.finale.off": "Aus",
   "more.finale.wave": "Welle",
   "more.finale.fight": "Kampf",
-  "more.finaleSub.off": "„Beenden“ führt direkt zur Zusammenfassung",
-  "more.finaleSub.wave":
-    "Ein Blitz schlägt in den Knopf ein, und eine Welle läuft durch die App. Achtung, sehr hell!",
-  "more.finaleSub.fight": "Ein Anime-Kampf beendet dein Workout. Achtung, helle Blitze!",
+  "more.finaleSub":
+    "Welle: Ein Blitz schlägt in den Knopf ein und schickt eine Welle durch die App. Kampf: ein ganzer Anime-Kampf. Achtung, helle Blitze!",
   "more.finaleWeb": "Der Kampf läuft nur in der Web-App, hier wird nichts abgespielt",
   "more.finaleWatch": "Animation ansehen",
   "more.finaleStill": "Läuft nur mit vollen Animationen, hier und in den Systemeinstellungen",
