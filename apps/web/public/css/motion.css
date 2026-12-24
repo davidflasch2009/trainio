@@ -106,6 +106,7 @@ html.look-swap *, html.look-swap *::before, html.look-swap *::after { transition
 .modal-wrap.closing .modal.alert { transform: scale(.97); opacity: 0; transition-duration: .2s; }
 .modal.alert .modal-head::before { display: none; }
 .modal.alert .modal-foot { padding-bottom: 12px; border-radius: 0 0 calc(20px * var(--rs)) calc(20px * var(--rs)); }
+.modal.alert .login-code { margin: 14px 0 4px; text-align: center; font-size: 28px; font-weight: 700; letter-spacing: 3px; user-select: text; -webkit-user-select: text; }
 .modal.alert .alert-stack { display: flex; flex-direction: column-reverse; gap: 8px; width: 100%; }
 
 /* Kleiner Titel in der Leiste, sobald der große Titel weggescrollt ist */

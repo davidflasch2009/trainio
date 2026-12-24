@@ -1,4 +1,5 @@
 import type { Fields } from "./docs.ts";
+import type { GithubCall } from "./github-device.ts";
 import type { Stored } from "./store.ts";
 
 /** What the phone app hands the page before it starts: every doc, the small values the page keeps
@@ -14,7 +15,8 @@ export type Request =
   | { type: "share"; title: string; text: string; file: SharedFile | null }
   | { type: "copy"; text: string }
   | { type: "permit" }
-  | { type: "signIn" };
+  | { type: "signIn" }
+  | { type: "github"; call: GithubCall };
 
 /** What the page tells the phone. */
 export type Notice =

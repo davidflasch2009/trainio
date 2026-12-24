@@ -46,6 +46,16 @@ async function share({ title, text, file }: Extract<Request, { type: "share" }>)
   await shareAsync(target.uri, { mimeType: file.type, dialogTitle: title });
 }
 
+async function askGithub({ path, body }: Extract<Request, { type: "github" }>["call"]) {
+  const response = await fetch(`https://github.com/login/${path}`, {
+    method: "POST",
+    headers: { Accept: "application/json", "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const answer: unknown = await response.json();
+  return answer;
+}
+
 /** The iPhone knows no lengths: a tick for a short one, the long buzz for the rest. */
 const vibrate = (pattern: number[]) => {
   const [first = 0] = pattern;
@@ -105,6 +115,8 @@ export function Shell() {
         return askToNotify();
       case "signIn":
         return signIn();
+      case "github":
+        return askGithub(m.call);
       default:
         return undefined;
     }

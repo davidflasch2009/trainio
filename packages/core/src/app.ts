@@ -3,6 +3,8 @@ export const app = {
   version: "1.41.4",
   repo: "https://github.com/davidflasch2009/trainio",
   contact: "https://github.com/davidflasch2009/trainio/issues",
+  /** The OAuth app Firebase signs in with, for GitHub's device flow; it needs no secret. */
+  githubClientId: "Ov23li1cvlBdyEP9Oh3S",
   /** The Firebase project `legacy/` shares; a web config is public by design. */
   firebase: {
     apiKey: "AIzaSyAGkOgibkXi4c-ictrl6mqZufjYX4KmHWg",

@@ -1,4 +1,5 @@
 import type { Boot, Message, Notice, Reply, Request, SharedFile } from "@trainio/core/bridge";
+import type { GithubCall } from "@trainio/core/github-device";
 
 declare global {
   interface Window {
@@ -60,6 +61,7 @@ export const device = boot
         const token = await ask({ type: "signIn" });
         return typeof token === "string" ? token : null;
       },
+      github: (call: GithubCall) => ask({ type: "github", call }),
       saveFile: (blob: Blob, name: string) => shareBlob(blob, name),
       reload: () => tell({ type: "reload" }),
       open: (url: string) => tell({ type: "open", url }),
