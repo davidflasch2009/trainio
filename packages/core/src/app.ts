@@ -1,6 +1,6 @@
 export const app = {
   name: "Trainio",
-  version: "1.41.4",
+  version: "1.42.0",
   repo: "https://github.com/davidflasch2009/trainio",
   contact: "https://github.com/davidflasch2009/trainio/issues",
   /** The OAuth app Firebase signs in with, for GitHub's device flow; it needs no secret. */
