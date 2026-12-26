@@ -309,10 +309,10 @@ const effortText = (en: WorkoutEntry) =>
 const faded = (s: WorkoutSet) => (s.done ? undefined : { opacity: 0.45 });
 const nameButton = { padding: 0, minHeight: 32, color: "var(--text)" };
 
-const Chg = ({ change }: { change: Change }) => (
-  <span className={`delta ${change.tone}`}>
-    {change.diff ? <Icon name={change.diff > 0 ? "arrowUp" : "arrowDown"} /> : null}
-    {change.text}
+const Chg = ({ change: { diff, text } }: { change: Change }) => (
+  <span className={`delta ${diff > 0 ? "up" : "down"}`}>
+    <Icon name={diff > 0 ? "arrowUp" : "arrowDown"} />
+    {text}
   </span>
 );
 
@@ -559,10 +559,10 @@ function WorkoutDetail({ dialog, id }: { dialog: Dialog<null>; id: string }) {
   const before = model.settings.showLast ? previousRun(model, workout) : undefined;
   const changes = workout.entries.map((_, i) => entryChanges(model, workout, i, f));
   const compared = changes.some((e) => e?.volume || e?.sets.some((s) => Object.keys(s).length));
-  const delta = (current: number, previous: number | undefined, neutral = false) =>
+  const delta = (current: number, previous: number | undefined) =>
     previous && current !== previous ? (
       <em>
-        <Delta current={current} previous={previous} f={f} neutral={neutral} />
+        <Delta current={current} previous={previous} f={f} />
       </em>
     ) : null;
   const tiles: Tile[] = [
@@ -575,11 +575,7 @@ function WorkoutDetail({ dialog, id }: { dialog: Dialog<null>; id: string }) {
         ] satisfies Tile[])),
     ...(row && (row.cardioSec || row.cardioKm)
       ? ([
-          [
-            t("sum.cardio"),
-            f.duration(row.cardioSec),
-            delta(row.cardioSec, before?.cardioSec, true),
-          ],
+          [t("sum.cardio"), f.duration(row.cardioSec)],
           ...(row.cardioKm
             ? [
                 [

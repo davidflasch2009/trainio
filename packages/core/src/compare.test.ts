@@ -43,30 +43,32 @@ test("each work set compares with the same one last time, warm-ups and equal val
   ]);
   expect(changes(0)).toBeNull();
   expect(changes(1)).toMatchObject({
-    sets: [
-      {},
-      {},
-      { reps: { text: "+1", tone: "up" }, e1rm: { text: "+2,8", tone: "up" } },
-      {},
-      {},
-    ],
-    volume: { text: "+50 %", tone: "up" },
+    sets: [{}, {}, { reps: { text: "+1" }, e1rm: { text: "+2,8" } }, {}, {}],
+    volume: { text: "+50 %" },
   });
   expect(changes(1)?.sets.map((s) => Object.keys(s).length)).toEqual([0, 0, 2, 0, 0]);
 });
 
-test("a minus is only bad when the set got weaker", () => {
-  const { changes } = setup([
-    [entry(bench, [set(7, 97.5)])],
-    [entry(bench, [set(6, 100)])],
-    [entry(bench, [set(5, 100)])],
+const against = (before: [number, number], now: [number, number]) => {
+  const runs = [before, now].map((values) => [entry(bench, [set(...values)])]);
+  const change = setup(runs).changes(1);
+  return [
+    Object.entries(change?.sets[0] ?? {}).map(([field, c]) => `${field} ${c.text}`),
+    change?.volume,
+  ];
+};
+
+test("trading weight for reps shows only when the strength moved", () => {
+  // The same strength, both ways, and lighter for more reps without losing any.
+  expect(against([7, 97.5], [6, 100])).toEqual([[], null]);
+  expect(against([6, 100], [7, 97.5])).toEqual([[], null]);
+  expect(against([8, 80], [15, 70])).toEqual([[], null]);
+  expect(against([8, 80], [9, 70])).toEqual([["weight -10", "e1rm -10,3"], null]);
+  expect(against([8, 80], [6, 90])).toEqual([["weight +10", "e1rm +6,7"], null]);
+  expect(against([6, 100], [5, 100])).toEqual([
+    ["reps -1", "e1rm -3,3"],
+    { diff: -17, text: "-17 %" },
   ]);
-  expect(changes(1)?.sets[0]).toMatchObject({
-    weight: { text: "+2,5", tone: "up" },
-    reps: { text: "-1", tone: "flat" },
-  });
-  expect(changes(1)?.volume?.tone).toBe("flat");
-  expect(changes(2)?.sets[0]?.reps).toMatchObject({ text: "-1", tone: "down" });
 });
 
 test("a form fix, the setting and a missing turn give no comparison", () => {
@@ -100,12 +102,14 @@ const run = (durationSec: number, distKm: number) => [
   entry("ex_laufen", [set(0, 0, { durationSec, distKm })]),
 ];
 
-test("a run compares distance and speed, its time is neutral", () => {
-  const { changes } = setup([run(1800, 5), run(1500, 5), run(1500, 4)]);
-  expect(changes(1)?.sets).toMatchObject([
-    { seconds: { text: "-5:00", tone: "flat" }, kmh: { text: "+2", tone: "up" } },
-  ]);
-  expect(changes(2)?.sets[0]?.km).toMatchObject({ text: "-1", tone: "down" });
+test("a run compares distance and speed, not its time", () => {
+  const { changes } = setup([run(1800, 5), run(1500, 5), run(1500, 4), run(2400, 5)]);
+  const texts = (at: number) =>
+    Object.entries(changes(at)?.sets[0] ?? {}).map(([field, c]) => `${field} ${c.text}`);
+  expect(texts(1)).toEqual(["kmh +2"]);
+  expect(texts(2)).toEqual(["km -1", "kmh -2,4"]);
+  // Further but slower says nothing.
+  expect(texts(3)).toEqual([]);
 });
 
 test("the previous run of a workout lies before it", () => {

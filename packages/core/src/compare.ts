@@ -12,7 +12,7 @@ import {
   type WorkoutSet,
 } from "./workouts.ts";
 
-export type Change = { diff: number; text: string; tone: "up" | "down" | "flat" };
+export type Change = { diff: number; text: string };
 export type SetField = "weight" | "reps" | "seconds" | "e1rm" | "km" | "kmh" | "level";
 export type SetChanges = Partial<Record<SetField, Change>>;
 export type EntryChanges = { sets: SetChanges[]; volume: Change | null };
@@ -45,10 +45,12 @@ const workSetsOf = (sets: readonly WorkoutSet[]) => sets.filter((s) => s.done &&
 const volumeOf = (sets: readonly WorkoutSet[]) =>
   sets.reduce((sum, s) => sum + volumeReps(s) * s.weightKg, 0);
 
-/** How far the e1RM may drop before a set counts as weaker, as in the workout score. */
+/** Below this share of the e1RM a set counts as weaker, as in the workout score. */
 const steady = 0.995;
 
-/** What changed in the entry against the last time its exercise was done, for each of its sets. */
+/** What got better or worse in the entry against the last time its exercise was done, for each of
+ * its sets. A trade (more reps with less weight) says nothing unless the strength moved with it:
+ * then only the values that went the same way are in. */
 export function entryChanges(
   model: Model,
   workout: Workout,
@@ -73,6 +75,7 @@ export function entryChanges(
   const timed = kind === "cardio" && exercise && cardioOf(exercise).mode !== "dist";
   const best = (s: WorkoutSet) => e1rm(s.weightKg, strengthReps(s), e1rmFormula);
 
+  let traded = false;
   const compare = (now: WorkoutSet, then: WorkoutSet): SetChanges => {
     const diffs: [SetField, number, string][] = [];
     const add = (
@@ -90,18 +93,16 @@ export function entryChanges(
       const b = sides(then, field);
       if (!a.some(Boolean) || !b.some(Boolean)) return;
       const each = a.map((n, i) => n - (b[i] ?? 0));
-      if (!each.some(Boolean)) return;
+      const total = each.reduce((sum, n) => sum + n, 0);
+      if (!total) return;
       const texts = each.map((n) => signed(n, text));
-      diffs.push([
-        field,
-        each.reduce((sum, n) => sum + n, 0),
-        new Set(texts).size === 1 ? (texts[0] ?? "") : texts.join("/"),
-      ]);
+      diffs.push([field, total, new Set(texts).size === 1 ? (texts[0] ?? "") : texts.join("/")]);
     };
     const old = best(then);
     const strength = kind !== "cardio" && kind !== "sec" && best(now) > 0 && old > 0;
     if (kind === "cardio") {
-      addSides("seconds", clock);
+      // A shorter time over a distance is faster, not less: the speed says it.
+      if (timed) addSides("seconds", clock);
       add("km", now.distKm || undefined, then.distKm || undefined, 2);
       add("kmh", speed(now) || undefined, speed(then) || undefined, 1);
       add("level", now.level, then.level, 1);
@@ -111,19 +112,18 @@ export function entryChanges(
       else addSides("reps", String);
       if (strength) add("e1rm", toUnit(best(now), unit), toUnit(old, unit), 1);
     }
-    const neutral = (field: SetField) => kind === "cardio" && field === "seconds" && !timed;
-    const holds = strength
-      ? best(now) >= old * steady
-      : diffs.some(([field, diff]) => diff > 0 && !neutral(field));
+    const up = diffs.some(([, diff]) => diff > 0);
+    const down = diffs.some(([, diff]) => diff < 0);
+    let shown = diffs;
+    if (up && down) {
+      traded = true;
+      const ratio = strength ? best(now) / old : 1;
+      const lighter = now.weightKg < then.weightKg;
+      const verdict = ratio < steady ? -1 : ratio > 2 - steady && !lighter ? 1 : 0;
+      shown = diffs.filter(([, diff]) => Math.sign(diff) === verdict);
+    }
     return Object.fromEntries(
-      diffs.map(([field, diff, text]) => [
-        field,
-        {
-          diff,
-          text,
-          tone: neutral(field) || diff === 0 ? "flat" : diff > 0 ? "up" : holds ? "flat" : "down",
-        } satisfies Change,
-      ]),
+      shown.map(([field, diff, text]) => [field, { diff, text } satisfies Change]),
     );
   };
 
@@ -143,16 +143,9 @@ export function entryChanges(
   const volumeBefore = volumeOf(doneBefore);
   const diff =
     volume && volumeBefore ? Math.round(((volume - volumeBefore) / volumeBefore) * 100) : 0;
-  const top = (list: readonly WorkoutSet[]) => Math.max(0, ...list.map(best));
   return {
     sets,
-    volume: diff
-      ? {
-          diff,
-          text: `${signed(diff, String)} %`,
-          tone: diff > 0 ? "up" : top(done) >= top(doneBefore) * steady ? "flat" : "down",
-        }
-      : null,
+    volume: diff && !traded ? { diff, text: `${signed(diff, String)} %` } : null,
   };
 }
 
