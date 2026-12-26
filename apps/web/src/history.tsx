@@ -1,5 +1,12 @@
 import { entryName, exerciseName } from "@trainio/core/i18n";
 import { e1rm, kmhValid, workoutScore, type Row } from "@trainio/core/analytics";
+import {
+  entryChanges,
+  previousRun,
+  type Change,
+  type EntryChanges,
+  type SetField,
+} from "@trainio/core/compare";
 import { formatClock, isoDate } from "@trainio/core/dates";
 import { keyOf, write } from "@trainio/core/docs";
 import { cardioOf, kindOf } from "@trainio/core/exercises";
@@ -32,7 +39,16 @@ import { rawDoc, store, uiState, useModel, type UiState } from "./store.ts";
 import { Breakdown, ScoreRing } from "./summary.tsx";
 import { shareWorkout } from "./share.tsx";
 import { toast, withUndo } from "./toast.tsx";
-import { Dropdown, EmptyState, language, motionFull, smallIcon, t, useMinute } from "./ui.tsx";
+import {
+  Delta,
+  Dropdown,
+  EmptyState,
+  language,
+  motionFull,
+  smallIcon,
+  t,
+  useMinute,
+} from "./ui.tsx";
 import { cardioText, loadWorkout } from "./workout-actions.tsx";
 
 const shortMonths = [
@@ -293,14 +309,48 @@ const effortText = (en: WorkoutEntry) =>
 const faded = (s: WorkoutSet) => (s.done ? undefined : { opacity: 0.45 });
 const nameButton = { padding: 0, minHeight: 32, color: "var(--text)" };
 
+const Chg = ({ change }: { change: Change }) => (
+  <span className={`delta ${change.tone}`}>
+    {change.diff ? <Icon name={change.diff > 0 ? "arrowUp" : "arrowDown"} /> : null}
+    {change.text}
+  </span>
+);
+
+/** A value's cells: the number, and next to it what changed, in a column of its own so the numbers
+ * stay aligned. The column is there once a set of the exercise needs it. */
+const cellsOf = (changes: EntryChanges | null) => {
+  const has = (field: SetField) => changes?.sets.some((s) => s[field]);
+  return {
+    head: (field: SetField, label: string) => (
+      <>
+        <th className="r">{label}</th>
+        {has(field) ? <th className="chg-col" /> : null}
+      </>
+    ),
+    cell: (field: SetField, i: number, value: ReactNode, className = "r") => {
+      const change = changes?.sets[i]?.[field];
+      return (
+        <>
+          <td className={className}>{value}</td>
+          {has(field) ? (
+            <td className="chg-col">{change ? <Chg change={change} /> : null}</td>
+          ) : null}
+        </>
+      );
+    },
+  };
+};
+
 function EntryTable({
   model,
   entry: en,
+  changes,
   hasRpe,
   f,
 }: {
   model: Model;
   entry: WorkoutEntry;
+  changes: EntryChanges | null;
   hasRpe: boolean;
   f: Format;
 }) {
@@ -309,6 +359,7 @@ function EntryTable({
   const name = exerciseName(t, exercise) || entryName(t, en) || t("exercise.unknown");
   const kind = kindOf(exercise);
   const w = (kg: number) => f.number(toUnit(kg, settings.unit), 1);
+  const { head: th, cell } = cellsOf(changes);
   const head = (
     <button
       className="link-btn"
@@ -334,7 +385,7 @@ function EntryTable({
   );
   if (kind === "cardio" && exercise) {
     const info = cardioOf(exercise);
-    const sections = en.sets.filter((s) => s.durationSec || s.distKm);
+    const sections = en.sets.flatMap((s, at) => (s.durationSec || s.distKm ? [{ s, at }] : []));
     const total = cardioTotals(en.sets);
     const effort = effortText(en);
     const dist = info.mode === "dist";
@@ -345,46 +396,54 @@ function EntryTable({
           <span className="tiny dim">{cardioText(f, total, info)}</span>
         </div>
         {effort ? <div className="tiny dim">{effort}</div> : null}
-        {sections.length > 1 || info.mode !== "time" ? (
+        {sections.length > 1 || info.mode !== "time" || changes?.sets.some((s) => s.seconds) ? (
           <div className="table-wrap">
             <table className="tbl">
               <thead>
                 <tr>
-                  <th>{t("wd.section")}</th>
-                  <th className="r">{t("wd.duration")}</th>
+                  {sections.length > 1 ? <th>{t("wd.section")}</th> : null}
+                  {th("seconds", t("wd.duration"))}
                   {dist ? (
                     <>
-                      <th className="r">km</th>
-                      <th className="r">km/h</th>
+                      {th("km", "km")}
+                      {th("kmh", "km/h")}
                     </>
                   ) : null}
-                  {info.level ? <th className="r">{t(`level.${info.level}`)}</th> : null}
+                  {info.level ? (
+                    <th className="r" colSpan={changes?.sets.some((s) => s.level) ? 2 : 1}>
+                      {t(`level.${info.level}`)}
+                    </th>
+                  ) : null}
                 </tr>
               </thead>
               <tbody>
-                {sections.map((s, i) => (
+                {sections.map(({ s, at }, i) => (
                   // Sections have no identity beyond their order.
                   // oxlint-disable-next-line react/no-array-index-key
                   <tr key={i} style={faded(s)}>
-                    <td>{i + 1}</td>
-                    <td className="r">{s.durationSec ? formatClock(s.durationSec) : "–"}</td>
+                    {sections.length > 1 ? <td>{i + 1}</td> : null}
+                    {cell("seconds", at, s.durationSec ? formatClock(s.durationSec) : "–")}
                     {dist ? (
                       <>
-                        <td className="r">{s.distKm ? nf(s.distKm, 2) : "–"}</td>
-                        <td className="r">
-                          {s.distKm && kmhValid(s.distKm, s.durationSec ?? 0)
+                        {cell("km", at, s.distKm ? nf(s.distKm, 2) : "–")}
+                        {cell(
+                          "kmh",
+                          at,
+                          s.distKm && kmhValid(s.distKm, s.durationSec ?? 0)
                             ? nf(s.distKm / ((s.durationSec ?? 0) / 3600), 1)
-                            : "–"}
-                        </td>
+                            : "–",
+                        )}
                       </>
                     ) : null}
-                    {info.level ? (
-                      <td className="r">
-                        {s.level !== undefined
-                          ? `${nf(s.level, 1)}${info.level === "incline" ? " %" : info.level === "weight" ? " kg" : ""}`
-                          : "–"}
-                      </td>
-                    ) : null}
+                    {info.level
+                      ? cell(
+                          "level",
+                          at,
+                          s.level !== undefined
+                            ? `${nf(s.level, 1)}${info.level === "incline" ? " %" : info.level === "weight" ? " kg" : ""}`
+                            : "–",
+                        )
+                      : null}
                   </tr>
                 ))}
               </tbody>
@@ -404,7 +463,10 @@ function EntryTable({
     <div className="mt-16">
       <div className="row between">
         {head}
-        <span className="tiny dim">{sec ? timedSummary(en.sets, en.uni) : f.volume(volume)}</span>
+        <span className="row" style={{ gap: 6 }}>
+          <span className="tiny dim">{sec ? timedSummary(en.sets, en.uni) : f.volume(volume)}</span>
+          {changes?.volume ? <Chg change={changes.volume} /> : null}
+        </span>
       </div>
       {en.formFix?.note ? <div className="tiny dim">{en.formFix.note}</div> : null}
       <div className="table-wrap">
@@ -412,14 +474,16 @@ function EntryTable({
           <thead>
             <tr>
               <th>{t("wd.set")}</th>
-              <th className="r">{sec ? t(en.uni ? "wd.timeLR" : "wd.time") : settings.unit}</th>
-              {sec && !weighted ? null : (
-                <th className="r">
-                  {weighted ? settings.unit : t(en.uni ? "wd.repsLR" : "wd.reps")}
-                </th>
-              )}
+              {sec
+                ? th("seconds", t(en.uni ? "wd.timeLR" : "wd.time"))
+                : th("weight", settings.unit)}
+              {sec && !weighted
+                ? null
+                : weighted
+                  ? th("weight", settings.unit)
+                  : th("reps", t(en.uni ? "wd.repsLR" : "wd.reps"))}
               {hasRpe ? <th className="r">RPE</th> : null}
-              {sec ? null : <th className="r">e1RM</th>}
+              {sec ? null : th("e1rm", "e1RM")}
             </tr>
           </thead>
           <tbody>
@@ -454,14 +518,14 @@ function EntryTable({
                       </>
                     ) : null}
                   </td>
-                  <td className="r">{sec ? secText(s) : w(s.weightKg)}</td>
-                  {sec && !weighted ? null : (
-                    <td className="r">
-                      {weighted ? (s.weightKg ? w(s.weightKg) : "–") : repsText(s)}
-                    </td>
-                  )}
+                  {sec ? cell("seconds", i, secText(s)) : cell("weight", i, w(s.weightKg))}
+                  {sec && !weighted
+                    ? null
+                    : weighted
+                      ? cell("weight", i, s.weightKg ? w(s.weightKg) : "–")
+                      : cell("reps", i, repsText(s))}
                   {hasRpe ? <td className="r">{s.rpe ?? "–"}</td> : null}
-                  {sec ? null : <td className="r dim">{!s.fix && best ? w(best) : "–"}</td>}
+                  {sec ? null : cell("e1rm", i, !s.fix && best ? w(best) : "–", "r dim")}
                 </tr>
               );
             })}
@@ -471,6 +535,8 @@ function EntryTable({
     </div>
   );
 }
+
+type Tile = readonly [label: string, value: ReactNode, change?: ReactNode];
 
 function WorkoutDetail({ dialog, id }: { dialog: Dialog<null>; id: string }) {
   const model = useModel();
@@ -490,23 +556,42 @@ function WorkoutDetail({ dialog, id }: { dialog: Dialog<null>; id: string }) {
   const hasRpe = workout.entries.some((en) => en.sets.some((s) => s.rpe !== null));
   const year = Number(workout.date.slice(0, 4));
   const notes = typeof fields.notes === "string" ? fields.notes : "";
-  const tiles = [
+  const before = model.settings.showLast ? previousRun(model, workout) : undefined;
+  const changes = workout.entries.map((_, i) => entryChanges(model, workout, i, f));
+  const compared = changes.some((e) => e?.volume || e?.sets.some((s) => Object.keys(s).length));
+  const delta = (current: number, previous: number | undefined, neutral = false) =>
+    previous && current !== previous ? (
+      <em>
+        <Delta current={current} previous={previous} f={f} neutral={neutral} />
+      </em>
+    ) : null;
+  const tiles: Tile[] = [
     ...(row?.cardioOnly
       ? []
-      : [
-          [t("sum.volume"), f.volume(row?.volume ?? 0)],
-          [t("sum.sets"), row?.sets ?? 0],
+      : ([
+          [t("sum.volume"), f.volume(row?.volume ?? 0), delta(row?.volume ?? 0, before?.volume)],
+          [t("sum.sets"), row?.sets ?? 0, delta(row?.sets ?? 0, before?.sets)],
           ...(row?.avgRpe ? [[t("sum.rpe"), nf(row.avgRpe, 1)] as const] : []),
-        ]),
+        ] satisfies Tile[])),
     ...(row && (row.cardioSec || row.cardioKm)
-      ? [
-          [t("sum.cardio"), f.duration(row.cardioSec)],
+      ? ([
+          [
+            t("sum.cardio"),
+            f.duration(row.cardioSec),
+            delta(row.cardioSec, before?.cardioSec, true),
+          ],
           ...(row.cardioKm
-            ? [[t("sum.distance"), `${nf(row.cardioKm, row.cardioKm < 100 ? 2 : 1)} km`] as const]
+            ? [
+                [
+                  t("sum.distance"),
+                  `${nf(row.cardioKm, row.cardioKm < 100 ? 2 : 1)} km`,
+                  delta(row.cardioKm, before?.cardioKm),
+                ] as const,
+              ]
             : []),
-        ]
+        ] satisfies Tile[])
       : []),
-  ] as const;
+  ];
   const n = tiles.length + 1;
   const editMenu = async () => {
     const key = await actionMenu(t("wd.editTitle"), [
@@ -601,10 +686,11 @@ function WorkoutDetail({ dialog, id }: { dialog: Dialog<null>; id: string }) {
           </span>
           <b>{n === 3 ? minutesOnly(workout.durationSec) : f.duration(workout.durationSec)}</b>
         </button>
-        {tiles.map(([label, value]) => (
+        {tiles.map(([label, value, change]) => (
           <div key={label} className="pr-box">
             <span>{label}</span>
             <b>{value}</b>
+            {change}
           </div>
         ))}
       </div>
@@ -624,10 +710,18 @@ function WorkoutDetail({ dialog, id }: { dialog: Dialog<null>; id: string }) {
           {notes}
         </div>
       ) : null}
+      {compared ? <div className="tiny dim mt-16">{t("wd.changes")}</div> : null}
       {workout.entries.map((en, i) => (
-        // An entry can repeat an exercise; its place is its identity.
-        // oxlint-disable-next-line react/no-array-index-key
-        <EntryTable key={i} model={model} entry={en} hasRpe={hasRpe} f={f} />
+        <EntryTable
+          // An entry can repeat an exercise; its place is its identity.
+          // oxlint-disable-next-line react/no-array-index-key
+          key={i}
+          model={model}
+          entry={en}
+          changes={changes[i] ?? null}
+          hasRpe={hasRpe}
+          f={f}
+        />
       ))}
     </Modal>
   );

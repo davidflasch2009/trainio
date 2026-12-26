@@ -1,4 +1,5 @@
 import { e1rm, kmhValid, workoutScore } from "./analytics.ts";
+import { previousRun } from "./compare.ts";
 import { formatClock } from "./dates.ts";
 import { cardioTotals as draftTotals, workSets, type Draft, type DraftEntry } from "./draft.ts";
 import { cardioOf, kindOf, norm, type Cardio } from "./exercises.ts";
@@ -130,13 +131,7 @@ export function workoutSummary(model: Model, workout: Workout, results: readonly
       ? results.filter((r) => (r.kind === "first" && !r.fix) || (r.kind === "cardio" && r.first))
       : [],
     fixes: results.filter((r) => r.kind === "first" && r.fix),
-    before: model.index.rows.findLast(
-      (r) =>
-        r.id !== workout.id &&
-        (workout.planId
-          ? r.planId === workout.planId && r.planDayName === workout.planDayName
-          : r.name === workout.name),
-    ),
+    before: previousRun(model, workout),
   };
 }
 
