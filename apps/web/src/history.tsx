@@ -558,7 +558,6 @@ function WorkoutDetail({ dialog, id }: { dialog: Dialog<null>; id: string }) {
   const notes = typeof fields.notes === "string" ? fields.notes : "";
   const before = model.settings.showLast ? previousRun(model, workout) : undefined;
   const changes = workout.entries.map((_, i) => entryChanges(model, workout, i, f));
-  const compared = changes.some((e) => e?.volume || e?.sets.some((s) => Object.keys(s).length));
   const delta = (current: number, previous: number | undefined) =>
     previous && current !== previous ? (
       <em>
@@ -706,7 +705,6 @@ function WorkoutDetail({ dialog, id }: { dialog: Dialog<null>; id: string }) {
           {notes}
         </div>
       ) : null}
-      {compared ? <div className="tiny dim mt-16">{t("wd.changes")}</div> : null}
       {workout.entries.map((en, i) => (
         <EntryTable
           // An entry can repeat an exercise; its place is its identity.
