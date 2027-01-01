@@ -425,6 +425,24 @@ const steps: Step[] = [
       if (target) await scrollTo(page, target);
     },
   })),
+  {
+    name: "body-keypad",
+    go: async (page) => {
+      await openBody(page);
+      await page.locator("#bwQuick").click();
+      if (await page.locator("#numpad.open").count()) await keys(page, "last");
+    },
+  },
+  {
+    name: "body-new-keypad",
+    fresh: true,
+    go: async (page) => {
+      await openBody(page);
+      await scrollTo(page, '[data-act="bodyNew"]');
+      await page.locator('[data-act="bodyNew"]').click();
+      await pick(page, ".modal-wrap.open #bfW");
+    },
+  },
   ...(
     [
       ["body-new", '[data-act="bodyNew"]', "#bfDate"],

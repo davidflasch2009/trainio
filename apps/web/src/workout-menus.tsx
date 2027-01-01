@@ -1,6 +1,6 @@
 import { entryName } from "@trainio/core/i18n";
 import { cardioGoal } from "@trainio/core/summary";
-import { formatClock } from "@trainio/core/dates";
+import { formatClock, isoDate } from "@trainio/core/dates";
 import {
   bumpEntryGoal,
   entryGoalApplied,
@@ -39,10 +39,11 @@ import {
 } from "@trainio/core/draft";
 import { cardioOf, withUnilateral } from "@trainio/core/exercises";
 import type { Format } from "@trainio/core/format";
-import type { Model } from "@trainio/core/model";
+import { lastBodyWeight, type Model } from "@trainio/core/model";
 import { feature } from "@trainio/core/settings";
-import { parseNumber, toUnit } from "@trainio/core/units";
+import { fromUnit, parseNumber, toUnit } from "@trainio/core/units";
 import { useState, useSyncExternalStore } from "react";
+import { BodyWeightInput } from "./body-weight.tsx";
 import { actionMenu, Modal, openDialog, promptDialog, type Dialog } from "./dialogs.tsx";
 import { openExerciseDetail } from "./exercise-detail.tsx";
 import { vibrate } from "./feedback.ts";
@@ -57,12 +58,13 @@ import {
   cancel,
   cardioText,
   cardOf,
-  Details,
   editPinNote,
   fillAt,
   goalReps,
+  inputWeight,
   kindIn,
   openCard,
+  patchDraft,
   rename,
   repsText,
   rowSelector,
@@ -73,6 +75,52 @@ import {
   workSets,
 } from "./workout-actions.tsx";
 import { contextOf } from "./workout-context.ts";
+
+function Details({ dialog, model }: { dialog: Dialog<null>; model: Model }) {
+  const { settings } = model;
+  const draft = workoutDraft.get();
+  return (
+    <Modal dialog={dialog.id} title={t("wo.detailsTitle")} size="sm">
+      <div className="form-grid">
+        <label className="field">
+          <span>{t("wo.bodyWeight", { unit: settings.unit })}</span>
+          <BodyWeightInput
+            settings={settings}
+            last={lastBodyWeight(model, draft?.editing ? draft.date : undefined)}
+            defaultValue={inputWeight(settings, draft?.bodyWeightKg ?? null)}
+            placeholder={t("wo.optional")}
+            onInput={(event) => {
+              const v = parseNumber(event.currentTarget.value);
+              patchDraft({ bodyWeightKg: v ? fromUnit(v, settings.unit) : null });
+            }}
+          />
+        </label>
+        <label className="field">
+          <span>{t("wo.date")}</span>
+          <input
+            className="input"
+            type="date"
+            defaultValue={draft?.date}
+            max={isoDate()}
+            onChange={(event) => {
+              if (/^\d{4}-\d{2}-\d{2}$/.test(event.currentTarget.value))
+                patchDraft({ date: event.currentTarget.value });
+            }}
+          />
+        </label>
+        <label className="field full">
+          <span>{t("wo.notes")}</span>
+          <textarea
+            className="textarea"
+            defaultValue={draft?.notes}
+            placeholder={t("wo.notesPlaceholder")}
+            onInput={(event) => patchDraft({ notes: event.currentTarget.value })}
+          />
+        </label>
+      </div>
+    </Modal>
+  );
+}
 
 const commit = (next: Draft) => save(autoSelect(next));
 
@@ -641,7 +689,7 @@ export async function moreMenu(model: Model, f: Format) {
     void openDialog<null>((dialog) => <Overview dialog={dialog} model={model} f={f} />);
   else if (key === "rename") void rename();
   else if (key === "notes")
-    void openDialog<null>((dialog) => <Details dialog={dialog} settings={model.settings} />);
+    void openDialog<null>((dialog) => <Details dialog={dialog} model={model} />);
   else if (key === "tpl") void saveAsTemplate(model, draft);
   else if (key === "cancel") cancel();
 }

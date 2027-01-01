@@ -20,6 +20,7 @@ import { Training } from "./training.tsx";
 import { RestDock } from "./workout.tsx";
 import { useWakeLock } from "./feedback.ts";
 import { hiitTicker } from "./hiit.tsx";
+import { keypad } from "./keypad.ts";
 import { closeLibrary, closeMoreSub, More, parentOf, reselectMore, useMore } from "./more.tsx";
 import { Progress } from "./progress.tsx";
 import { sync, useAccount } from "./account.ts";
@@ -128,6 +129,7 @@ function App() {
   const full = motionFull(model.settings);
   useWakeLock(Boolean(draft && !draft.editing && model.settings.wakeLock));
   useEffect(hiitTicker, []);
+  useEffect(keypad, []);
 
   useLayoutEffect(() => applyLook(model, systemLight, hour), [model, systemLight, hour]);
   useEffect(() => {

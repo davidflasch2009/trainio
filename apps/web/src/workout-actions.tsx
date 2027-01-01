@@ -35,9 +35,9 @@ import { recentBodyWeight, type Model } from "@trainio/core/model";
 import type { Settings } from "@trainio/core/settings";
 import { newId } from "@trainio/core/store";
 import type { Template } from "@trainio/core/templates";
-import { fromUnit, parseNumber, weightInput } from "@trainio/core/units";
+import { weightInput } from "@trainio/core/units";
 import { flushSync } from "react-dom";
-import { actionMenu, Modal, promptDialog, type Dialog } from "./dialogs.tsx";
+import { actionMenu, promptDialog } from "./dialogs.tsx";
 import { vibrate } from "./feedback.ts";
 import { pickExercises } from "./picker.tsx";
 import { rawDoc, store, workoutDraft } from "./store.ts";
@@ -361,51 +361,6 @@ export const patchDraft = (patch: Partial<Draft>) => {
   const current = workoutDraft.get();
   if (current) workoutDraft.set({ ...current, ...patch });
 };
-
-export function Details({ dialog, settings }: { dialog: Dialog<null>; settings: Settings }) {
-  const draft = workoutDraft.get();
-  return (
-    <Modal dialog={dialog.id} title={t("wo.detailsTitle")} size="sm">
-      <div className="form-grid">
-        <label className="field">
-          <span>{t("wo.bodyWeight", { unit: settings.unit })}</span>
-          <input
-            className="input"
-            inputMode="decimal"
-            defaultValue={inputWeight(settings, draft?.bodyWeightKg ?? null)}
-            placeholder={t("wo.optional")}
-            onInput={(event) => {
-              const v = parseNumber(event.currentTarget.value);
-              patchDraft({ bodyWeightKg: v ? fromUnit(v, settings.unit) : null });
-            }}
-          />
-        </label>
-        <label className="field">
-          <span>{t("wo.date")}</span>
-          <input
-            className="input"
-            type="date"
-            defaultValue={draft?.date}
-            max={isoDate()}
-            onChange={(event) => {
-              if (/^\d{4}-\d{2}-\d{2}$/.test(event.currentTarget.value))
-                patchDraft({ date: event.currentTarget.value });
-            }}
-          />
-        </label>
-        <label className="field full">
-          <span>{t("wo.notes")}</span>
-          <textarea
-            className="textarea"
-            defaultValue={draft?.notes}
-            placeholder={t("wo.notesPlaceholder")}
-            onInput={(event) => patchDraft({ notes: event.currentTarget.value })}
-          />
-        </label>
-      </div>
-    </Modal>
-  );
-}
 
 export async function saveAsTemplate(model: Model, draft: Draft) {
   const value = await promptDialog({

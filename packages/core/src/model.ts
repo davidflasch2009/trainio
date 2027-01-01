@@ -121,4 +121,8 @@ export const recentBodyWeight = (model: Model, today: number) => {
   return last && today - last.day < 14 ? last.kg : null;
 };
 
+/** The body weight recorded last, or last before the day of `before` ("2026-12-01"). */
+export const lastBodyWeight = (model: Model, before?: string) =>
+  model.bodyWeights.findLast((p) => before === undefined || p.day < dayNumber(before))?.kg ?? null;
+
 export const settingsKey = keyOf("meta", settingsId);
