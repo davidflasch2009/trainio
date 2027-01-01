@@ -13,7 +13,7 @@ import { cardioOf, kindOf } from "@trainio/core/exercises";
 import { formatter, type Format } from "@trainio/core/format";
 import { intervalLength } from "@trainio/core/heart";
 import { historyPage } from "@trainio/core/history";
-import { modelOf, type Model } from "@trainio/core/model";
+import { lastBodyWeight, modelOf, type Model } from "@trainio/core/model";
 import { cardioTotals } from "@trainio/core/records";
 import { workoutRemoval } from "@trainio/core/save";
 import { bodyWeightMax, bodyWeightMin } from "@trainio/core/body";
@@ -31,6 +31,7 @@ import {
   type WorkoutSet,
 } from "@trainio/core/workouts";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { BodyWeightInput } from "./body-weight.tsx";
 import { nf } from "./charts.tsx";
 import { actionMenu, Modal, openDialog, type Dialog } from "./dialogs.tsx";
 import { openExerciseDetail } from "./exercise-detail.tsx";
@@ -831,10 +832,10 @@ function WorkoutMeta({ dialog, id }: { dialog: Dialog<null>; id: string }) {
         </div>
         <label className="field full">
           <span>{t("wo.bodyWeight", { unit: settings.unit })}</span>
-          <input
-            className="input"
+          <BodyWeightInput
             id="wmBw"
-            inputMode="decimal"
+            settings={settings}
+            last={lastBodyWeight(model, form.date)}
             value={form.weight}
             placeholder={t("wo.optional")}
             onChange={set("weight")}

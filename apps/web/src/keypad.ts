@@ -11,17 +11,18 @@ import { motionFull, replay, t } from "./ui.tsx";
 import { column, completeAt, kindIn, minutesText, save } from "./workout-actions.tsx";
 import { contextOf } from "./workout-context.ts";
 
-/* The workout's own number pad on touch screens: big digits, ± fitting the field and one key that
-   walks weight → reps → tick. The fields stay real inputs (inputmode "none"); every key goes through
+/* The app's own number pad on touch screens, for the running workout and the body weight: big digits,
+   ± fitting the field (the last value for the body weight) and one key that walks weight → reps →
+   tick. The fields stay real inputs (inputmode "none"); every key goes through
    their own input handlers, as typing would. */
 
-const fields = ["setW", "setB", "setBR", "cdDur", "cdKm", "cdLvl"] as const;
+const fields = ["setW", "setB", "setBR", "cdDur", "cdKm", "cdLvl", "bodyWeight"] as const;
 type Field = (typeof fields)[number];
 const selector = fields.map((f) => `[data-in="${f}"]`).join(",");
 const isField = (name: string | undefined): name is Field => fields.some((f) => f === name);
 
 const keypadOn = (settings: Settings) => settings.numpad && matchMedia("(pointer: coarse)").matches;
-/** The inputmode of a workout number field: "none" while the own pad replaces the phone keyboard. */
+/** The inputmode of a field the pad serves: "none" while the own pad replaces the phone keyboard. */
 export const padMode = (settings: Settings, mode: "decimal" | "numeric") =>
   keypadOn(settings) ? "none" : mode;
 
@@ -78,6 +79,8 @@ function spec(field: Field, ei: number) {
       step: nf(0.5),
       own: (v: string, d: number) => nf(Math.max(0, (parseNumber(v) ?? 0) + d * 0.5), 3),
     };
+  if (field === "bodyWeight")
+    return { label: t("tile.bodyWeight"), sep: decimal, dec: 2, max: 6, step: "" };
   return {
     label: t("kp.level"),
     sep: decimal,
@@ -120,11 +123,12 @@ let downAt = 0;
 const sameTap = () => Date.now() - downAt < 700;
 const isOpen = () => root?.classList.contains("open") === true;
 const eligible = (el: unknown): el is HTMLInputElement =>
-  el instanceof HTMLInputElement &&
-  el.matches(selector) &&
-  el.inputMode === "none" &&
-  el.closest("#tab-training") !== null;
+  el instanceof HTMLInputElement && el.matches(selector) && el.inputMode === "none";
 const shown = (el: HTMLElement) => el.offsetParent !== null;
+
+/** A body weight field without a sheet and its save button: the big key saves it. */
+const savesOnEnter = (el: HTMLInputElement) =>
+  el.dataset.in === "bodyWeight" && el.enterKeyHint === "done";
 
 /** The pad fields of the same set row, in screen order. */
 const group = (el: HTMLInputElement) => {
@@ -167,6 +171,17 @@ function glide(to: number, ms: number) {
 
 /** Keeps the field in view: below the workout head, above the rest bar and the pad. */
 function reveal(el: HTMLElement, smooth: boolean) {
+  const sheet = el.closest(".modal-wrap");
+  if (sheet) {
+    // The sheet rises above the pad first; only then is it known what fits.
+    void Promise.allSettled(sheet.getAnimations().map((a) => a.finished)).then(() =>
+      el.scrollIntoView({
+        block: "center",
+        behavior: motionFull(model().settings) ? "smooth" : "auto",
+      }),
+    );
+    return;
+  }
   const sc = column();
   if (!root || !sc) return;
   const r = (el.closest(".set-row") ?? el).getBoundingClientRect();
@@ -180,6 +195,14 @@ function reveal(el: HTMLElement, smooth: boolean) {
   if (r.top - dy < top) dy = r.top - top;
   if (Math.abs(dy) > 1) glide(sc.scrollTop + dy, smooth ? 340 : 480);
 }
+
+/** What the big key says for each thing it does. */
+const goKeys = {
+  next: { text: "kp.next", aria: "kp.nextAria", tick: false },
+  done: { text: "kp.tick", aria: "kp.tickAria", tick: true },
+  save: { text: "phase.save", aria: "phase.save", tick: true },
+  close: { text: "kp.ok", aria: "kp.close", tick: false },
+} as const;
 
 /** Bar text, separator, ± and the big key, fitting the field. */
 function paint() {
@@ -214,23 +237,37 @@ function paint() {
     ["plus", "+"],
     ["minus", "−"],
   ] as const) {
-    const b = root.querySelector(`[data-k="${k}"]`);
+    const b = root.querySelector<HTMLElement>(`[data-k="${k}"]`);
     if (!b) continue;
+    b.hidden = !sp.step;
     b.textContent = sign + sp.step;
     b.setAttribute("aria-label", t(`kp.${k}`, { label: sp.label, step: sp.step }));
+  }
+  const last = root.querySelector<HTMLButtonElement>('[data-k="last"]');
+  if (last) {
+    const value = el.dataset.last ?? "";
+    last.hidden = Boolean(sp.step);
+    last.disabled = !value;
+    last.innerHTML = value && `<small>${t("kp.last")}</small><span>${value}</span>`;
+    last.setAttribute("aria-label", value && t("kp.lastAria", { value }));
   }
   const big = root.querySelector<HTMLElement>('[data-k="go"]');
   if (!big) return;
   const g = group(el);
-  const mode = g.indexOf(el) < g.length - 1 ? "next" : s && !s.done ? "done" : "close";
+  const mode =
+    g.indexOf(el) < g.length - 1
+      ? "next"
+      : s && !s.done
+        ? "done"
+        : savesOnEnter(el)
+          ? "save"
+          : "close";
   const changed = big.dataset.mode && big.dataset.mode !== mode;
   big.dataset.mode = mode;
-  big.innerHTML = `<span class="kp-go-in">${mode === "next" ? t("kp.next") : mode === "done" ? `${iconSvg("check")}<span>${t("kp.tick")}</span>` : t("kp.ok")}</span>`;
+  const { text: word, aria, tick } = goKeys[mode];
+  big.innerHTML = `<span class="kp-go-in">${tick ? `${iconSvg("check")}<span>${t(word)}</span>` : t(word)}</span>`;
   if (changed && big.firstElementChild) replay(big.firstElementChild, "fx-kp-swap");
-  big.setAttribute(
-    "aria-label",
-    t(mode === "next" ? "kp.nextAria" : mode === "done" ? "kp.tickAria" : "kp.close"),
-  );
+  big.setAttribute("aria-label", t(aria));
 }
 
 function attach(el: HTMLInputElement, reveals = true) {
@@ -238,6 +275,13 @@ function attach(el: HTMLInputElement, reveals = true) {
   if (target && target !== el) target.classList.remove("kp-target");
   const field = el.dataset.in;
   if (!isField(field)) return;
+  // In the field's sheet the pad lies above it, leaves with it and is part of the dialog.
+  const host = el.closest(".modal-wrap") ?? document.body;
+  if (pad.parentElement !== host) {
+    host.append(pad);
+    // Settle the start place, so the first opening slides in too.
+    void pad.offsetWidth;
+  }
   target = el;
   key = { field, ei: Number(el.dataset.ei), si: Number(el.dataset.si) };
   fresh = true;
@@ -247,8 +291,8 @@ function attach(el: HTMLInputElement, reveals = true) {
   clearTimeout(padTimer);
   pad.classList.add("open");
   document.body.classList.add("kp-open", "kp-dock");
-  document.documentElement.style.setProperty("--kp-h", `${pad.offsetHeight}px`);
   paint();
+  document.documentElement.style.setProperty("--kp-h", `${pad.offsetHeight}px`);
   if (reveals) requestAnimationFrame(() => reveal(el, wasOpen));
 }
 
@@ -323,7 +367,7 @@ function step(d: 1 | -1) {
   const sp = spec(key.field, key.ei);
   const m = model();
   if ("field" in sp) save(stepValue(draft, contextOf(m), key.ei, key.si, sp.field, d));
-  else write(sp.own(el.value || el.placeholder, d));
+  else if ("own" in sp) write(sp.own(el.value || el.placeholder, d));
   vibrate(m.settings, 8);
   replay(resolve(), d > 0 ? "fx-roll-up" : "fx-roll-down");
   // A digit after a step replaces the new value.
@@ -337,6 +381,11 @@ function go() {
   const g = group(el);
   const next = g[g.indexOf(el) + 1];
   if (next) return attach(next);
+  if (savesOnEnter(el)) {
+    close();
+    el.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    return;
+  }
   const { ei, si } = key;
   if (workoutDraft.get()?.entries[ei]?.sets[si]?.done !== false) return close();
   // While ticking, do not jump back into the old field (that would select the set again).
@@ -372,6 +421,9 @@ function press(k: string) {
   else if (k === "back") {
     fresh = false;
     write(el.value.slice(0, -1));
+  } else if (k === "last") {
+    write(el.dataset.last ?? "");
+    fresh = true;
   } else if (k === "plus" || k === "minus") return step(k === "plus" ? 1 : -1);
   else if (k === "go") return go();
   vibrate(model().settings, 5);
@@ -398,14 +450,11 @@ function build() {
   pad.setAttribute("aria-label", t("kp.name"));
   pad.innerHTML = `<div class="kp-bar"><span class="kp-what"></span><button type="button" tabindex="-1" class="kp-close" data-k="close" aria-label="${t("kp.close")}">${iconSvg("chevD")}</button></div>
       <div class="kp-grid">
-        ${k(1, 1)}${k(2, 2)}${k(3, 3)}${k("plus", "", "kp-pm")}
+        ${k(1, 1)}${k(2, 2)}${k(3, 3)}${k("plus", "", "kp-pm")}${k("last", "", "kp-pm kp-last")}
         ${k(4, 4)}${k(5, 5)}${k(6, 6)}${k("minus", "", "kp-pm")}
         ${k(7, 7)}${k(8, 8)}${k(9, 9)}${k("go", "", "kp-go")}
         ${k("sep", ",", "kp-dim")}${k(0, 0)}${k("back", iconSvg("backspace"), "kp-dim", t("kp.back"))}
       </div>`;
-  document.body.append(pad);
-  // Settle the start place, so the first opening slides in too.
-  void pad.offsetWidth;
   pad.addEventListener("pointerdown", keep);
   pad.addEventListener("mousedown", keep);
   pad.addEventListener("click", (e) => {
@@ -487,7 +536,7 @@ function build() {
   return pad;
 }
 
-/** After the workout redrew: stays on the same field, or closes when it is gone. */
+/** After the fields were redrawn or removed: stays on the same field, or closes when it is gone. */
 export function syncKeypad() {
   if (!isOpen()) return;
   const el = resolve();
@@ -525,7 +574,10 @@ const input = (e: Event) => {
   if (!own && e.target === target) fresh = false;
 };
 const keydown = (e: KeyboardEvent) => {
-  if (e.key === "Escape" && isOpen()) close();
+  if (e.key !== "Escape" || !isOpen()) return;
+  // Only the pad closes, not the sheet below it.
+  e.preventDefault();
+  close();
 };
 const popstate = () => close();
 const resize = () => {
@@ -534,14 +586,14 @@ const resize = () => {
 };
 // Whoever scrolls takes over at once.
 const stop = () => void glideId++;
-/** Listens for the workout's number fields; returns the cleanup. */
+/** Listens for the pad's fields; returns the cleanup. */
 export function keypad() {
   const sc = column();
   document.addEventListener("focusin", focusin);
   document.addEventListener("pointerdown", pointerdown, true);
   document.addEventListener("click", click, true);
   document.addEventListener("input", input, true);
-  document.addEventListener("keydown", keydown);
+  document.addEventListener("keydown", keydown, true);
   window.addEventListener("popstate", popstate);
   window.addEventListener("resize", resize);
   sc?.addEventListener("touchstart", stop, { passive: true });
@@ -551,7 +603,7 @@ export function keypad() {
     document.removeEventListener("pointerdown", pointerdown, true);
     document.removeEventListener("click", click, true);
     document.removeEventListener("input", input, true);
-    document.removeEventListener("keydown", keydown);
+    document.removeEventListener("keydown", keydown, true);
     window.removeEventListener("popstate", popstate);
     window.removeEventListener("resize", resize);
     sc?.removeEventListener("touchstart", stop);

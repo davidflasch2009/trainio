@@ -7,7 +7,7 @@ import { expect, test } from "vite-plus/test";
 import { dayNumber } from "./dates.ts";
 import { keyOf, type Fields } from "./docs.ts";
 import { fromLegacy, seedDocs } from "./legacy.ts";
-import { modelOf, recentBodyWeight } from "./model.ts";
+import { lastBodyWeight, modelOf, recentBodyWeight } from "./model.ts";
 
 const doc = (collection: Parameters<typeof keyOf>[0], id: string, data: Fields) => ({
   id: keyOf(collection, id),
@@ -52,6 +52,9 @@ test("the model reads every collection once per docs list", () => {
   ]);
   expect(recentBodyWeight(model, dayNumber("2026-12-16"))).toBe(79.5);
   expect(recentBodyWeight(model, dayNumber("2026-12-17"))).toBeNull();
+  expect(lastBodyWeight(model)).toBe(79.5);
+  expect(lastBodyWeight(model, "2026-12-03")).toBe(80);
+  expect(lastBodyWeight(model, "2026-12-01")).toBeNull();
 });
 
 test("data the PWA left in this browser becomes docs, keeping its times", () => {

@@ -64,7 +64,7 @@ import {
   workSets,
 } from "./workout-actions.tsx";
 import { contextOf } from "./workout-context.ts";
-import { keypad, padMode, syncKeypad } from "./keypad.ts";
+import { padMode, syncKeypad } from "./keypad.ts";
 import { swipeSets } from "./set-swipe.ts";
 import { HiitPill, setupHiit } from "./hiit.tsx";
 import { finishWorkout } from "./summary.tsx";
@@ -122,7 +122,7 @@ export function ActiveWorkout({ model, draft, f }: { model: Model; draft: Draft;
   const openUid = draft.entries[open]?.uid ?? null;
 
   useEffect(swipeSets, []);
-  useEffect(keypad, []);
+  useEffect(() => syncKeypad, []);
   useEffect(() => {
     void finaleOf(settings).then((finale) => void finale?.prepare());
   }, [settings]);

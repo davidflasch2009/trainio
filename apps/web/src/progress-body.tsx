@@ -22,11 +22,12 @@ import {
 import { dayNumber, dayOfNumber, isoDate, isoWeek, weekStartOf } from "@trainio/core/dates";
 import { keyOf } from "@trainio/core/docs";
 import type { Format } from "@trainio/core/format";
-import type { Model } from "@trainio/core/model";
+import { lastBodyWeight, type Model } from "@trainio/core/model";
 import { phasesOf, type Range } from "@trainio/core/progress";
 import { newId } from "@trainio/core/store";
 import { fromUnit, parseNumber, toUnit, type Unit } from "@trainio/core/units";
 import { useState, type ReactNode } from "react";
+import { BodyWeightInput } from "./body-weight.tsx";
 import {
   alpha,
   barChart,
@@ -211,8 +212,7 @@ function BodyForm({
 }) {
   const unit = model.settings.unit;
   const today = isoDate();
-  const lastWeight = model.bodyWeights.at(-1)?.kg ?? null;
-  const [d, setD] = useState(() => bodyForm(entry, lastWeight, unit, today, language));
+  const [d, setD] = useState(() => bodyForm(entry, lastBodyWeight(model), unit, today, language));
   const set = (patch: Partial<BodyForm>) => setD({ ...d, ...patch });
   const save = () => {
     const id = entry?.id ?? newId();
@@ -281,10 +281,10 @@ function BodyForm({
           </label>
           <label className="field">
             <span>{t("body.weightLabel", { unit })}</span>
-            <input
-              className="input"
+            <BodyWeightInput
               id="bfW"
-              inputMode="decimal"
+              settings={model.settings}
+              last={lastBodyWeight(model, entry?.date)}
               value={d.weight}
               placeholder={t("body.weightPh")}
               onChange={(e) => set({ weight: e.target.value })}
@@ -365,11 +365,11 @@ export function Body({ model, f, today, range, full }: Props) {
     <>
       <div className="card mt-12 bw-quick">
         <div className="row">
-          <input
-            className="input"
+          <BodyWeightInput
             id="bwQuick"
             ref={setQuick}
-            inputMode="decimal"
+            settings={settings}
+            last={lastBodyWeight(model)}
             placeholder={latest ? inputWeight(settings, latest.kg) : t("body.weightPh")}
             aria-label={t("body.todayAria", { unit })}
             enterKeyHint="done"

@@ -151,13 +151,22 @@
 .kp-k.kp-pm { background: var(--accent-soft); color: var(--accent-text); font-family: var(--font); font-size: min(calc(16px * var(--fs)), 4.4vw); font-weight: var(--fw-x); white-space: nowrap; }
 .kp-k.kp-go { grid-column: 4; grid-row: 3 / span 2; background: var(--accent); color: var(--accent-ink); font-family: var(--font); font-size: min(calc(17px * var(--fs)), 4.4vw); font-weight: var(--fw-x); flex-direction: column; gap: 2px; }
 .kp-k.kp-go svg { width: 24px; height: 24px; }
+/* Körpergewicht: eine hohe Taste mit dem letzten Wert statt ± */
+.kp-k.kp-last { grid-column: 4; grid-row: 1 / span 2; flex-direction: column; gap: 2px; font-size: min(calc(20px * var(--fs)), 5.4vw); }
+.kp-k.kp-last small { font-size: calc(13px * var(--fs)); font-weight: 600; }
+.kp-k.kp-last:disabled { background: transparent; }
 /* Platz unter dem Workout, damit jeder Satz über die Tastatur gescrollt werden kann; Pausen-Leiste sitzt darüber */
 body.kp-open .view { padding-bottom: calc(var(--kp-h, 300px) + 24px); }
 .rest-dock { transition: bottom .42s var(--ease-ios); }
 body.kp-dock .rest-dock { bottom: calc(var(--kp-h, 300px) + 8px); }
 body.kp-open .fab { display: none; }
+/* Fenster (Körpergewicht) sitzen über der Tastatur und gehen mit ihr zusammen zu */
+.modal-wrap { transition: padding-bottom .42s var(--ease-ios); }
+body.kp-open .modal-wrap { padding-bottom: var(--kp-h, 300px); }
+body.kp-open .modal-wrap .modal { max-height: calc(100% - env(safe-area-inset-top) - 24px); }
+.modal-wrap.closing .numpad { transform: translateY(105%); transition: transform .3s var(--ease-ios); }
 /* Feld, in das die Tastatur gerade schreibt */
-.set-in.kp-target { box-shadow: 0 0 0 2px var(--accent); }
+:is(.set-in, .input).kp-target { box-shadow: 0 0 0 2px var(--accent); }
 @media (min-width: 900px) { .numpad { left: auto; right: 0; width: 420px; border-left: var(--bw) solid var(--border); border-top-left-radius: calc(18px * var(--rs)); } }
 /* Tastatur passend zum Design */
 [data-design="pure"] .numpad { box-shadow: none; }
